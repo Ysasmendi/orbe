@@ -18,11 +18,41 @@ El buscador reconoce países, códigos, parejas de vecinos, accidentes geográfi
 
 [![El Everest al amanecer con la frontera entre China y Nepal](docs/amanecer.jpg)](https://orbe.jaimedelatorre.com/#viaje/everest/amanecer)
 
+## Diez relatos, cien paradas
+
+Abre [**Relatos**](https://orbe.jaimedelatorre.com/#relatos) para seguir una historia sobre el globo. Elige un número, pulsa el nombre del lugar o avanza con las flechas de la ficha. **Ruta** aleja la cámara para situar las paradas. En el recorrido de la plata muestra la travesía de Cebú a Acapulco. La mira devuelve la cámara al lugar elegido. **Reproducir** avanza cada 30 segundos, se detiene cuando mueves el mapa y espera si cambias de pestaña.
+
+[![Biblioteca de relatos históricos de Orbe](docs/relatos.jpg)](https://orbe.jaimedelatorre.com/#relatos)
+
+| Relato | Una parada para empezar |
+| --- | --- |
+| La Grecia de las polis | [Mileto y las dos orillas del Egeo · 500 a. C.](https://orbe.jaimedelatorre.com/#relato/grecia/mileto) |
+| Alejandro Magno | [La llanura de Gaugamela · 331 a. C.](https://orbe.jaimedelatorre.com/#relato/alejandro-magno/gaugamela) |
+| Roma y sus fronteras | [El muro de Adriano · 122 d. C.](https://orbe.jaimedelatorre.com/#relato/roma/adriano) |
+| La Europa de Carlomagno | [La coronación en Roma · 800 d. C.](https://orbe.jaimedelatorre.com/#relato/carlomagno/roma) |
+| Colón y el Atlántico | [Guanahaní y los lucayos · 1492](https://orbe.jaimedelatorre.com/#relato/colon/guanahani) |
+| La España imperial | [El Camino Español de Milán a Bruselas · 1567](https://orbe.jaimedelatorre.com/#relato/espana-imperial/milan) |
+| La plata y los dos océanos | [El tornaviaje del Pacífico · 1565](https://orbe.jaimedelatorre.com/#relato/ruta-de-la-plata/acapulco) |
+| La East India Company | [El derecho a recaudar impuestos en Bengala · 1765](https://orbe.jaimedelatorre.com/#relato/east-india-company/allahabad) |
+| Las Trece Colonias | [La Declaración de Independencia · 1776](https://orbe.jaimedelatorre.com/#relato/trece-colonias/filadelfia) |
+| El destino manifiesto | [John L. O’Sullivan y la anexión de Texas · 1845](https://orbe.jaimedelatorre.com/#relato/destino-manifiesto/osullivan) |
+
+La fecha de la **ficha** corresponde al acontecimiento. La **barra inferior** muestra la fecha del mapa disponible que ayuda a explicarlo. En Gaugamela puedes leer sobre la batalla de 331 a. C. y ver hasta dónde llegó el imperio en 323 a. C. Las zonas anaranjadas sitúan los territorios del episodio. Las líneas blancas discontinuas resumen viajes concretos y las posiciones son orientativas. La imagen de portada enlaza a su ficha en Wikimedia Commons mediante el icono de ilustración.
+
+Al final del texto hay fuentes y enlaces entre relatos. Desde [el té de Boston](https://orbe.jaimedelatorre.com/#relato/east-india-company/boston) puedes pasar de los intereses de la Compañía a la respuesta de las colonias. En [el mapa de los trece estados](https://orbe.jaimedelatorre.com/#relato/trece-colonias/paris) un selector te lleva a cada uno. El enlace de la ficha conserva la parada y el encuadre.
+
+[![El Camino Español entre Milán y Bruselas en el mapa de 1600](docs/camino.jpg)](https://orbe.jaimedelatorre.com/#relato/espana-imperial/milan)
+
 ## El tiempo y las capas
 
 En **Historia**, toca el mapa en Viena y cambia de 1914 a 1919 sin mover la cámara. **Comparar con hoy** añade las fronteras actuales en azul discontinuo sobre las antiguas en dorado. El enlace conserva la fecha, la cámara, la comparación y el punto elegido.
 
-Hay 14 mapas históricos, de 1815 a 2019, además del atlas actual. Las fechas representan cortes independientes en el tiempo. El mapa de 1914 corresponde al 1 de junio. Los dos mapas del siglo XIX son reconstrucciones aproximadas. Un cambio entre dos cortes puede reflejar diferencias de fuente o de escala.
+Pulsa el año para elegir una fecha. La línea del tiempo incluye el atlas actual y dos series independientes. Las marcas indican mapas disponibles, con intervalos de tiempo desiguales.
+
+- **45 mapas mundiales** desde [500 a. C.](https://orbe.jaimedelatorre.com/#tiempo/-500) hasta 2019. Hasta 1871 son reconstrucciones aproximadas, con regiones culturales y lagunas. De 1900 a 2019 se utiliza el 31 de diciembre de los años elegidos, con una excepción, el 1 de junio de 1914.
+- **15 mapas de Estados Unidos** desde [1783](https://orbe.jaimedelatorre.com/#tiempo/eeuu-1783) hasta [1869](https://orbe.jaimedelatorre.com/#tiempo/eeuu-1869). Muestran estados, territorios y reclamaciones a 31 de diciembre. Las divisiones administrativas omiten los territorios de las naciones indígenas.
+
+La costa y el relieve son los actuales. Las diferencias entre mapas también pueden reflejar cambios de fuente o de escala. **Contexto y fuente** explica cada fecha y da acceso a los relatos relacionados.
 
 ![Mapa de 1914 en dorado y límites actuales en azul discontinuo](docs/tiempo.jpg)
 
@@ -89,7 +119,7 @@ Hay **258 países y territorios**, **341 parejas fronterizas**, **1.446 tramos**
 - **Trazado** da prioridad a los ríos y lagos, las montañas y las alineaciones geométricas. Donde no se identifica uno de estos rasgos, indica el contexto histórico predominante. El filtro separa las fronteras naturales de las políticas y trazadas. Pulsar un color lo aísla.
 - **Origen** utiliza una categoría editorial por pareja. Distingue herencias coloniales, límites históricos, acuerdos políticos y conflictos o armisticios. Una misma frontera puede responder a varios procesos.
 - Las fichas de países y fronteras comparan los dos criterios con una barra de colores. Los porcentajes representan la longitud aproximada de las líneas dibujadas, calculada sobre el elipsoide WGS84. Están redondeados y pueden diferir de las cifras oficiales. En la ficha de un país, pulsa una categoría para filtrar también sus vecinos.
-- Cada frontera tiene una nota y una cronología propia. Hay 1.466 hitos, con enlaces a los mapas disponibles más próximos desde 1815. En 182 fichas hay un enlace a un documento del archivo *International Boundary Studies*. Algunos acontecimientos también enlazan directamente a un tratado, un estudio geográfico o una sentencia. La fuente geométrica se indica en el tramo.
+- Cada frontera tiene una nota y una cronología propia. Hay 1.466 hitos, con enlaces a los mapas mundiales más próximos desde 500 a. C. En 182 fichas hay un enlace a un documento del archivo *International Boundary Studies*. Algunos acontecimientos también enlazan directamente a un tratado, un estudio geográfico o una sentencia. La fuente geométrica se indica en el tramo.
 - Las cronologías incluyen 364 lugares, con al menos uno por pareja. Cada lugar lleva al punto más cercano de la línea representada. Las ubicaciones son orientativas. Los textos sin lugar se refieren al conjunto de la frontera. El vuelo recorre por separado los sectores discontinuos, incluidos los enclaves. El perfil usa alturas aproximadas de ETOPO a lo largo del trazado, sin sumar la distancia del salto entre sectores.
 
 La clasificación combina interpretación histórica con estimaciones sobre la forma de la línea, la elevación y la proximidad de ríos y lagos. Los contornos están simplificados, con detalle adicional de LSIB en 281 parejas. La línea en la isla de Hans es esquemática. Las categorías pueden fallar, en particular en tramos muy cortos, cauces móviles y territorios disputados. El atlas tiene finalidad educativa, sin validez jurídica ni actualización militar en tiempo real.
@@ -101,6 +131,7 @@ La clasificación combina interpretación histórica con estimaciones sobre la f
 ![Vista de mediodía del Everest desde el visor de Orbe en Calidad Ultra](docs/himalaya.jpg)
 
 - El motor usa WebGL 2, Three.js y una malla esférica con niveles de detalle, casquetes polares y alturas exageradas para facilitar la lectura. Si WebGL 2 no está disponible, se usa una proyección interactiva sobre Canvas sin desplazamiento del terreno.
+- Las **curvas de nivel** marrones unen puntos de la misma altitud. En WebGL, el intervalo cambia entre 100, 250 y 500 metros con el zoom. Las teselas de detalle comparten muestras de elevación en sus bordes. El motor decodifica cada altura antes de interpolarla para que el redondeo de los canales de color no produzca curvas falsas.
 - La base local combina ETOPO 2022 a 60 segundos de arco, colores de NASA Blue Marble y cartografía física de Natural Earth. **Calidad Ultra** aumenta la densidad de la malla, la resolución de imagen y el muestreo de sombras y nubes según las capacidades del dispositivo.
 - El reloj solar simula un equinoccio en el meridiano central. Puedes elegir la hora o reproducir el día completo. La luz, la bruma, las nubes volumétricas y los reflejos en el agua son simulaciones. El tiempo meteorológico y las imágenes de satélite no son en directo.
 - Al acercarte, el navegador puede solicitar elevación a Mapzen Terrain Tiles en AWS, cobertura de suelo a ESA WorldCover a través de Terrascope y textura de Sentinel-2 a EOxCloudless 2016. Una máscara limita el uso de las imágenes a superficies naturales. La cobertura, su precisión y la resolución varían por zona. Pueden quedar trazas de actividad humana. Puedes quitar la **Textura satelital**. Hay teselas de detalle incluidas para una selección de vuelos. Si falla la red, se conserva la mejor vista local disponible.
@@ -133,6 +164,6 @@ npm run test:e2e
 
 Las pruebas de integración usan Chromium. Si no está instalado en `/usr/bin/chromium`, indica su ejecutable en `CHROMIUM_PATH` o instala el navegador de Playwright con `npx playwright install chromium`. Usan el puerto local 4173 y simulan indisponibilidad de los servicios externos para comprobar el funcionamiento con los datos incluidos.
 
-Consulta la [guía de generación](tools/README.md), los [créditos generales](public/creditos.txt) y las [fuentes y licencias de cada capa](public/layers/sources/sources.txt). Los mapas de 1900 a 2019 usan CShapes 2.0 y se distribuyen bajo **CC BY-NC-SA 4.0**, que limita su uso a fines no comerciales. Los de 1815 y 1871 se distribuyen bajo GPL 3.0. Las adaptaciones de las fallas y los impactos se distribuyen bajo CC BY-SA 4.0.
+Consulta la [guía de generación](tools/README.md), los [créditos generales](public/creditos.txt) y las [fuentes y licencias de cada capa](public/layers/sources/sources.txt). Los mapas mundiales de 500 a. C. a 1871 adaptan Historical Basemaps bajo GPL 3.0. Los de 1900 a 2019 usan CShapes 2.0 bajo **CC BY-NC-SA 4.0**, que limita su uso a fines no comerciales. La serie estadounidense procede del [Atlas of Historical County Boundaries de la Newberry Library](https://digital.newberry.org/ahcb/downloads/index.html). Las adaptaciones de las fallas y los impactos se distribuyen bajo CC BY-SA 4.0.
 
 La idea parte del mapa «What Is the Origin of Every Border?» de Tomás Pueyo, de *Uncharted Territories*.

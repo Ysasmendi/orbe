@@ -31,6 +31,8 @@ import type { Destination, Result, BorderFilter } from "../explore"
 import { Close, Dialog, Stroke } from "./common"
 import { fetchBook } from "../records"
 import { chronicleSearch } from "../chronicleSearch"
+import { searchHistory } from "../stories"
+import type { HistoricalResult } from "../stories"
 
 type Travel = { atlas: Atlas; go: (d: Destination) => void; close: () => void }
 type Tab = "viajes" | "fronteras" | "paises" | "paisajes" | "guardados"
@@ -94,12 +96,14 @@ export function SearchBox({
   close,
   open,
   activate,
+  past,
 }: {
   atlas?: Atlas
   go: Travel["go"]
   close: () => void
   open: boolean
   activate: () => void
+  past: (value: HistoricalResult["history"]) => void
 }) {
   const ref = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState("")
@@ -123,7 +127,7 @@ export function SearchBox({
       disposed = true
     }
   }, [atlas, open, historyIndex])
-  const suggestions = useMemo(() => {
+  const suggestions = useMemo<(Result | HistoricalResult)[]>(() => {
     if (!atlas || !search) return []
     if (!query.trim())
       return ["pirineos", "everest", "paralelo-49", "rio-bravo", "coreas"].map((id) =>
@@ -131,15 +135,22 @@ export function SearchBox({
       )
     const atlasRows = search(query, 32)
     if (
-      !historyIndex ||
-      atlasRows.length >= 32 ||
-      (atlasRows.length === 1 &&
-        atlasRows[0].target.kind === "border" &&
-        normalize(atlasRows[0].title) === normalize(query))
+      atlasRows.length === 1 &&
+      atlasRows[0].target.kind === "border" &&
+      normalize(atlasRows[0].title) === normalize(query)
     )
       return atlasRows
-    const history = historyIndex(query)
-    return [...atlasRows.slice(0, 5), ...history, ...atlasRows.slice(5)].slice(0, 32)
+    const history = historyIndex?.(query) ?? []
+    const times = searchHistory(query)
+    const first = atlasRows.findIndex((r) => normalize(r.title) === normalize(query))
+    const split = first === 0 ? 1 : times.length ? 0 : 5
+    return [
+      ...atlasRows.slice(0, split),
+      ...times,
+      ...atlasRows.slice(split, 5),
+      ...history,
+      ...atlasRows.slice(5),
+    ].slice(0, 32)
   }, [query, atlas, search, historyIndex])
   useEffect(() => {
     if (open) {
@@ -179,7 +190,9 @@ export function SearchBox({
           onKeyDown={(e) => {
             if (e.key === "Enter" && suggestions[active]) {
               e.preventDefault()
-              go(suggestions[active].target)
+              const chosen = suggestions[active]
+              if ("history" in chosen) past(chosen.history)
+              else go(chosen.target)
             }
             if ((e.key === "ArrowDown" || e.key === "ArrowUp") && suggestions.length) {
               e.preventDefault()
@@ -208,9 +221,37 @@ export function SearchBox({
         <div className="suggestions glass">
           <h3 className="eyebrow">{query.trim() ? "Resultados" : "Viajes sugeridos"}</h3>
           <div role="listbox" id="suggestions" className="result-list">
-            {suggestions.map((r, i) => (
-              <ResultRow key={linkOf(r.target)} index={i} active={active === i} result={r} go={go} listbox />
-            ))}
+            {suggestions.map((r, i) =>
+              "history" in r ? (
+                <button
+                  key={r.id}
+                  id={"result-" + i}
+                  role="option"
+                  aria-selected={active === i}
+                  className={"result-row" + (active === i ? " active" : "")}
+                  tabIndex={-1}
+                  onClick={() => past(r.history)}
+                >
+                  <span className="result-symbol">
+                    {"year" in r.history ? <Earth size={18} /> : <BookOpen size={18} />}
+                  </span>
+                  <div>
+                    <strong>{r.title}</strong>
+                    <small>{r.subtitle}</small>
+                  </div>
+                  <ChevronRight size={16} />
+                </button>
+              ) : (
+                <ResultRow
+                  key={linkOf(r.target)}
+                  index={i}
+                  active={active === i}
+                  result={r}
+                  go={go}
+                  listbox
+                />
+              ),
+            )}
           </div>
           {!atlas || (historyBusy && !suggestions.length) ? (
             <p className="empty-search">Cargando el atlas…</p>

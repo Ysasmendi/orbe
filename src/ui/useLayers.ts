@@ -1,22 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from "react"
+import type { Scene } from "../stories/model"
 import { countryAt } from "../atlas"
 import type { Position } from "../geo"
-import { collection, epochByYear, groupKeys, snapshot } from "../layers"
-import type { Discovery, Group, Overlay, Snapshot } from "../layers"
+import { collection, groupKeys, snapshot } from "../layers"
+import type { Discovery, Epoch, Group, Overlay, Snapshot } from "../layers"
 
 export function useLayers(notify: (message: string) => void) {
   const [visible, setVisible] = useState<Group[]>([])
   const [catalogues, setCatalogues] = useState<Partial<Record<Group, Discovery[]>>>({})
   const [selected, select] = useState<Discovery>()
-  const [year, setYear] = useState<number>()
+  const [scene, setScene] = useState<Scene>()
+  const [epoch, setEpoch] = useState<Epoch>()
   const [compare, setCompare] = useState(false)
   const [spot, setSpot] = useState<Position>()
   const [past, setPast] = useState<Snapshot>()
   const [error, setError] = useState(false)
   const [retry, setRetry] = useState(0)
   const [browse, setBrowse] = useState<Group>()
-  const epoch = year !== undefined ? epochByYear.get(year) : undefined
-  const historic = year && past?.year === year ? past : undefined
+  const historic =
+    epoch?.year && past?.year === epoch.year && past.regional === epoch.regional ? past : undefined
   const pending = useRef(new Set<Group>())
 
   function switchLayer(key: Group, on: boolean) {
@@ -39,20 +41,18 @@ export function useLayers(notify: (message: string) => void) {
   }
 
   useEffect(() => {
-    if (!year) return
-    let disposed = false
+    if (!epoch?.year) return
+    const request = new AbortController()
     setError(false)
-    snapshot(year)
+    snapshot(epoch, request.signal)
       .then((v) => {
-        if (!disposed) setPast(v)
+        if (!request.signal.aborted) setPast(v)
       })
       .catch(() => {
-        if (!disposed) setError(true)
+        if (!request.signal.aborted) setError(true)
       })
-    return () => {
-      disposed = true
-    }
-  }, [year, retry])
+    return () => request.abort()
+  }, [epoch, retry])
 
   const overlay: Overlay = useMemo(() => {
     const keys = visible.filter((k) => k !== "fault")
@@ -73,19 +73,21 @@ export function useLayers(notify: (message: string) => void) {
       points,
       faults: visible.includes("fault") ? (catalogues.fault ?? []) : [],
       selected,
+      scene,
       epoch,
       snapshot: historic,
       compare,
       territory: spot && historic ? countryAt(historic.areas, spot) : undefined,
     }
-  }, [visible, catalogues, epoch, historic, compare, selected, spot])
+  }, [visible, catalogues, scene, epoch, historic, compare, selected, spot])
 
   function showGroup(key?: Group) {
     if (key) switchLayer(key, true)
     setBrowse(key)
   }
   function exitTime() {
-    setYear(undefined)
+    setScene(undefined)
+    setEpoch(undefined)
     setSpot(undefined)
     setError(false)
   }
@@ -102,13 +104,15 @@ export function useLayers(notify: (message: string) => void) {
     browse,
     showGroup,
     switchLayer,
+    scene,
+    setScene,
     epoch,
     compare,
     setCompare,
     setSpot,
     spot,
     overlay,
-    setYear,
+    setEpoch,
     error,
     retry: () => setRetry((n) => n + 1),
     exitTime,

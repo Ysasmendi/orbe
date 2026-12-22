@@ -3,6 +3,9 @@ import type { Place, Position, Vector } from "../geo.ts"
 
 export type Pose = Position & { range: number; bearing: number; tilt: number }
 export type Pixel = { x: number; y: number }
+// The remaining viewport can change while a story is open, e.g. when
+// the reader is folded or a mobile timeline gains a second row.
+export type Viewport = Pixel & { width: number; height: number }
 export type ScreenPoint = Pixel & { visible: boolean; facing: number }
 export const MIN_RANGE = 10
 export const MAX_TILT = 81
@@ -114,6 +117,7 @@ export class CameraRig {
   reducedMotion = false
   autoSpin = false
   sheet = false
+  readingArea?: Viewport
   sampleGround?: (p: Position) => number
   flying?: Flight
   private anchored?: Pixel
@@ -194,6 +198,30 @@ export class CameraRig {
     const range = clamp((this.projection.focal * place.span) / available, MIN_RANGE, this.home * 0.975)
     this.tiltLock = angle !== undefined
     this.move({ ...place, range, bearing, tilt: angle ?? defaultTilt(range) })
+  }
+
+  // Fit a set of places on the visible spherical cap. Unlike a flat
+  // longitude box this also works across the Pacific or over a pole.
+  frame(center: Position, points: Position[]) {
+    const { lon, lat } = center
+    const basis = unit(lon, lat),
+      east = unit(lon + 90, 0),
+      north = unit(lon, lat + 90)
+    const { width, height } = this.readingArea ?? this
+    const kx = this.projection.focal / Math.max(50, width / 2 - 26)
+    const ky = this.projection.focal / Math.max(50, height / 2 - 26)
+    let range = MIN_RANGE
+    for (const point of points) {
+      const p = unit(point.lon, point.lat)
+      const dot = (v: Vector) => v[0] * p[0] + v[1] * p[1] + v[2] * p[2]
+      const z = dot(basis)
+      const extent = Math.max(Math.abs(dot(east)) * kx, Math.abs(dot(north)) * ky)
+      // Depth is range + R*(1-z). Keep every pin both inside the
+      // rectangle and slightly in front of the horizon.
+      range = Math.max(range, R * (extent - 1 + z), R * (1.09 / Math.max(0.05, z) - 1))
+    }
+    this.tiltLock = true
+    this.move({ lat, lon, range, tilt: 0, bearing: 0 })
   }
 
   reset() {
@@ -322,8 +350,15 @@ export class CameraRig {
     const easing = this.reducedMotion ? 1 : 1 - Math.exp(-dt / 110)
     const adjust = (a: number, b: number) => (Math.abs(a - b) < 0.08 ? b : mix(a, b, easing))
     const slim = this.bottomSheet
-    const dx = this.sheet && !slim ? (this.sideInset - 50) / 2 : 0
-    const dy = slim ? (this.sheet ? 26 - Math.min(this.height * 0.22, 210) : -33) : 0
+    const area = this.sheet ? this.readingArea : undefined
+    const dx = area ? area.x - this.width / 2 : this.sheet && !slim ? (this.sideInset - 50) / 2 : 0
+    const dy = area
+      ? area.y - this.height / 2
+      : slim
+        ? this.sheet
+          ? 26 - Math.min(this.height * 0.22, 210)
+          : -33
+        : 0
     if (this.offset.x !== dx || this.offset.y !== dy) {
       this.offset = { x: adjust(this.offset.x, dx), y: adjust(this.offset.y, dy) }
       dirty = true

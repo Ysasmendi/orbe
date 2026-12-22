@@ -1,4 +1,128 @@
 {
+  "-500.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_bc500.geojson",
+    "sha256": "f72bc06ca45a9f680f20ef6007aaccd13a929cd1b632bd0fb41f161cb51ba3f6"
+  },
+  "-400.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_bc400.geojson",
+    "sha256": "7c657b265b2896744efa2c56dd66f0f4a8e647f9dd3c3fbe2c4575515e4b260b"
+  },
+  "-323.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_bc323.geojson",
+    "sha256": "3e90c33ce668d9559b52b501a8a8d5607e4cc86c4131dac30ae9aa4d6e9a7616"
+  },
+  "-300.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_bc300.geojson",
+    "sha256": "2183b95488761080d15bf01ce6a07dfed0c07e2ed2b9effd6783af7931019302"
+  },
+  "-200.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_bc200.geojson",
+    "sha256": "e192a3330a7e51358b61a6bfffaf6ff3e9ebf4eb96b532a23632316e86066a80"
+  },
+  "-100.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_bc100.geojson",
+    "sha256": "80ce07508ef86b4c4943193d7562578dc1150976bd0eb07581c620acf3044874"
+  },
+  "-1.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_bc1.geojson",
+    "sha256": "830fac0104ebafff7b576333cd5ab4a9bf4b6f732ddf828cec47797cf65047cb"
+  },
+  "100.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_100.geojson",
+    "sha256": "d3dba3d4988e481d6438821b7fad847946f7d549c602ebc5a3b49c508358f6ef"
+  },
+  "200.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_200.geojson",
+    "sha256": "ef811868efee04b5ae7cfe23538091f1cfa75534ecfad14d754d9cc690b2d2c7"
+  },
+  "300.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_300.geojson",
+    "sha256": "86e6a21cd7a26230184abc57ed042bd9264b569b76406f79ace8618d625b3297"
+  },
+  "400.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_400.geojson",
+    "sha256": "3a3cf57e1d117e81b49b9344af49b73fec0674aa14e7d1d1f1d345d08f9ce1f7"
+  },
+  "500.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_500.geojson",
+    "sha256": "06f7512efec9151b91b5967e8bee3e2dacf8c623e8719de8c64a996bec5ec2c1"
+  },
+  "600.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_600.geojson",
+    "sha256": "e8d285de5d4257c55158979e866191d13464abc74e3082fb5f2065b357beec7a"
+  },
+  "700.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_700.geojson",
+    "sha256": "bb66ebee15e57f5d43b0ca524dd9a230651bb821e7e002882b1981a25fd42a38"
+  },
+  "800.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_800.geojson",
+    "sha256": "9d046cdc4662109c3f803ae46e2c8cba941aa092ec86eccc7823e6cf1554920c"
+  },
+  "900.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_900.geojson",
+    "sha256": "f483b93e799d6518830ed6da6c3772c49170872d0f07515981a53e71d8dbc74c"
+  },
+  "1000.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_1000.geojson",
+    "sha256": "2140776fd7888c1d4a30e8f6debdaf56192cdf49587f3b6bb67841930ca82d29"
+  },
+  "1100.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_1100.geojson",
+    "sha256": "8b038ee5ec8f032d01a67293e7cf08b7bd3ed58e00defc06af9144e67e708a86"
+  },
+  "1200.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_1200.geojson",
+    "sha256": "2d6913ecedb38e269e41d249c87874d81e3e8d7351754821f57e627442d91525"
+  },
+  "1279.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_1279.geojson",
+    "sha256": "839f48f61d984dd58f70f312dfe626c3988d4d4822e78d68a123fd0784e852e2"
+  },
+  "1300.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_1300.geojson",
+    "sha256": "a27985e60d936611d7933f0c30f1b52c36ef4a17225dfac25fb96abe40fa496f"
+  },
+  "1400.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_1400.geojson",
+    "sha256": "c6b0efcb42d9520a1a724f981373296e84ea2c0a0527de7a06f8f9e2465eb6ec"
+  },
+  "1492.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_1492.geojson",
+    "sha256": "b0e6b0f299fc7b191fd427547c83dec9808087d390304a37a32bc0357e97c1b8"
+  },
+  "1500.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_1500.geojson",
+    "sha256": "140a2824df2427ef33ff2afaed0abe7cdb54d0cd5a0aa0ff178cce77b6b2a480"
+  },
+  "1530.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_1530.geojson",
+    "sha256": "cf6cc73050a2a4f2927e0a2c9476732fdfe9396aa5fef6fe989d6de3401dea6d"
+  },
+  "1600.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_1600.geojson",
+    "sha256": "a93f7fd80caad1866ecacf6aa38ad92453e668f0da2660e45387bda43fca15f5"
+  },
+  "1650.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_1650.geojson",
+    "sha256": "95c0717f7650fe535982ea5b3d4871be23dedf97d702c38122263abee0b2a56a"
+  },
+  "1700.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_1700.geojson",
+    "sha256": "bf9c8e2a43a1dc8ec1c576b199871474fd576d8753b3500eb1f0beddbe709d76"
+  },
+  "1715.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_1715.geojson",
+    "sha256": "f8ec89b735618a682c23681562e0abc6ca0957797daa46c02af4db515342b651"
+  },
+  "1783.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_1783.geojson",
+    "sha256": "aff40cbd92ec3cbd75d68c2d1fd78f7c02c1fef4ce65d6e19fc791aead930f5e"
+  },
+  "1800.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_1800.geojson",
+    "sha256": "eedf4d6fb07746fc038211b94a214053c9b9af5d27ca7b38ccd86af2ff3f6258"
+  },
   "1815.geojson": {
     "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_1815.geojson",
     "sha256": "9f7e5deb9bcd0f196a734beb77059bfdf0ad40dd7b99edf5739faaabd2d45d24"
@@ -26,5 +150,9 @@
   "impacts.html": {
     "url": "https://en.wikipedia.org/wiki/List_of_impact_structures_on_Earth",
     "sha256": "5ba7c02d92e6ac5745e9835e7abeeaaf64a849cf0bf4970eef13dab27f00034a"
+  },
+  "states.zip": {
+    "url": "https://digital.newberry.org/ahcb/downloads/gis/US_AtlasHCB_StateTerr_Gen001.zip",
+    "sha256": "d70a70307bc2dbd30145e35144d1643e5976f8f658b1ae545cbffcf6d9006b4d"
   }
 }

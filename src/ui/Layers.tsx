@@ -3,7 +3,7 @@ import {
   Activity,
   ArrowLeft,
   ArrowUpRight,
-  ChevronLeft,
+  BookOpen,
   ChevronRight,
   CircleDotDashed,
   Clock3,
@@ -19,8 +19,9 @@ import {
   Swords,
   Waypoints,
 } from "lucide-react"
-import { closestEpoch, epochs, groupKeys, groups } from "../layers"
-import type { Discovery, Epoch, Group } from "../layers"
+import { groupKeys, groups } from "../layers"
+import { closestEpoch, yearLabel } from "../epochs"
+import type { Discovery, Group } from "../layers"
 import { normalize } from "../explore"
 import { coordinate } from "../geo"
 import type { LayerState } from "./useLayers"
@@ -46,11 +47,15 @@ export function LayerDock({
   state,
   layers,
   time,
+  stories,
+  library,
   open,
 }: {
   state: LayerState
   layers: () => void
   time: () => void
+  stories: () => void
+  library: boolean
   open: boolean
 }) {
   return (
@@ -63,6 +68,10 @@ export function LayerDock({
       <button aria-pressed={!!state.epoch} aria-label="Viajar en el tiempo" onClick={time}>
         <History size={17} />
         Historia
+      </button>
+      <i />
+      <button aria-expanded={library} aria-label="Relatos históricos" onClick={stories}>
+        <BookOpen size={17} /> Relatos
       </button>
     </div>
   )
@@ -272,7 +281,7 @@ export function Finding({
         {date && (
           <button className="year-link" onClick={() => time(date.year)}>
             <Clock3 size={15} />
-            Ver mapa de {date.year}
+            Ver mapa de {yearLabel(date.year)}
             <ChevronRight size={15} />
           </button>
         )}
@@ -289,143 +298,5 @@ export function Finding({
         </button>
       </div>
     </article>
-  )
-}
-
-export function Timeline({
-  state,
-  change,
-  close,
-  copy,
-}: {
-  state: LayerState
-  change: Change
-  close: () => void
-  copy: () => void
-}) {
-  const [reading, read] = useState(false)
-  const epoch = state.epoch!
-  const idx = epochs.indexOf(epoch)
-  const early = epoch.year === 1815 || epoch.year === 1871
-  const loading = !!epoch.year && !state.overlay.snapshot
-  const title = (e: Epoch) => e.year || "Hoy"
-  const source = early
-    ? "https://github.com/aourednik/historical-basemaps"
-    : "https://icr.ethz.ch/data/cshapes/"
-  return (
-    <section className="time-machine glass" data-window aria-label="Fronteras a través del tiempo">
-      <div className="time-title">
-        <strong>{title(epoch)}</strong>
-        <button aria-expanded={reading} onClick={() => read(!reading)}>
-          <span>{epoch.name}</span>
-          <small>{reading ? "Ocultar contexto" : "Contexto y fuente"}</small>
-        </button>
-        {epoch.year !== 0 && (
-          <button
-            className="compare"
-            aria-pressed={state.compare}
-            onClick={() => state.setCompare(!state.compare)}
-            aria-label="Comparar con las fronteras actuales"
-          >
-            <i />
-            Comparar <span>con hoy</span>
-          </button>
-        )}
-        <IconButton label="Copiar enlace histórico" tip="top" className="bare share-time" onClick={copy}>
-          <Link2 size={16} />
-        </IconButton>
-        <Close label="Salir del mapa histórico" onClick={close} />
-      </div>
-      {reading && (
-        <div className="era-text">
-          <p>{epoch.story}</p>
-          {epoch.year !== 0 && (
-            <p>
-              {early
-                ? "Reconstrucción con vacíos. Incluye pueblos y regiones culturales con límites aproximados."
-                : "Estados y dependencias según el catálogo, con límites generalizados a fecha de " +
-                  (epoch.year === 1914 ? "1 de junio." : "31 de diciembre.")}{" "}
-              <a href={source} target="_blank" rel="noopener noreferrer">
-                {early ? "A. Ourednik · Historical Basemaps" : "Schvitz et al. · CShapes 2.0"} ↗
-              </a>
-            </p>
-          )}
-        </div>
-      )}
-      <div className="time-scrub">
-        <IconButton
-          className="bare"
-          label="Época anterior"
-          tip="none"
-          disabled={idx === 0}
-          onClick={() => change(epochs[idx - 1].year)}
-        >
-          <ChevronLeft size={20} />
-        </IconButton>
-        <div className="ticks">
-          <div aria-hidden className="tick-rule">
-            {epochs.map((e) => (
-              <i key={e.year} className={e.year === epoch.year ? "here" : ""} />
-            ))}
-          </div>
-          <input
-            aria-label="Año del mapa"
-            type="range"
-            min={0}
-            max={epochs.length - 1}
-            step={1}
-            value={idx}
-            aria-valuetext={String(title(epoch))}
-            onChange={(e) => change(epochs[Number(e.currentTarget.value)].year)}
-          />
-          <div className="years">
-            {epochs.map((e, i) => (
-              <button
-                onClick={() => change(e.year)}
-                key={e.year}
-                aria-label={"Mapa de " + String(title(e)).toLowerCase()}
-                aria-pressed={idx === i}
-                className={i % 2 ? "intermediate" : ""}
-              >
-                {title(e)}
-              </button>
-            ))}
-          </div>
-        </div>
-        <IconButton
-          className="bare"
-          label="Época siguiente"
-          tip="none"
-          disabled={idx === epochs.length - 1}
-          onClick={() => change(epochs[idx + 1].year)}
-        >
-          <ChevronRight size={20} />
-        </IconButton>
-      </div>
-      <div role="status" className="time-hint">
-        {loading ? (
-          state.error ? (
-            <button onClick={state.retry}>No se pudo leer el mapa. Reintentar</button>
-          ) : (
-            "Cargando el mapa…"
-          )
-        ) : !epoch.year ? (
-          "Atlas actual · Pulsa una frontera para ver su historia"
-        ) : (
-          <>
-            <b>
-              {state.spot ? (state.overlay.territory ?? "Sin territorio registrado") : "Pulsa un territorio"}
-            </b>{" "}
-            ·{" "}
-            {early
-              ? "Límites aproximados y regiones culturales"
-              : epoch.year === 1914
-                ? "1 de junio"
-                : "31 de diciembre"}
-            {state.compare && <span> · Hoy en azul</span>}
-          </>
-        )}
-      </div>
-    </section>
   )
 }

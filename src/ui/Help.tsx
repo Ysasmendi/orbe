@@ -58,7 +58,17 @@ const gestures = [
   {
     icon: Clock3,
     title: "Comparar épocas",
-    body: "Abre Historia y recorre las fechas. Toca un territorio para leer su nombre. Activa la comparación para superponer, en azul discontinuo, las fronteras actuales. El enlace conserva la fecha, el encuadre, la comparación y el punto elegido.",
+    body: "Abre «Historia» y pulsa el año para elegir entre 45 mapas mundiales desde 500 a. C., 15 de Estados Unidos y el atlas de hoy. Toca un territorio para leer su nombre. «Comparar» superpone las fronteras actuales en azul discontinuo. El enlace conserva la fecha, el encuadre, la comparación y el punto elegido.",
+  },
+  {
+    icon: BookOpen,
+    title: "Seguir un relato",
+    body: "En «Relatos» hay diez historias con cien paradas. Pulsa los números en el mapa o elige un lugar en la ficha. «Ruta» muestra el conjunto y la mira vuelve a la parada. «Reproducir» avanza cada 30 segundos y se pausa al mover el mapa. Desplaza el texto para consultar las fuentes y saltar a relatos relacionados.",
+  },
+  {
+    icon: Mountain,
+    title: "Distinguir las líneas",
+    body: "Las líneas marrones unen lugares con la misma altitud. Puedes ocultarlas en «Ajustes del mapa» con «Curvas de nivel». En los relatos, el dorado destaca territorios y las líneas blancas discontinuas señalan recorridos aproximados. La ficha fecha el episodio y la barra inferior fecha el mapa que lo acompaña.",
   },
   {
     icon: Mountain,
@@ -111,9 +121,14 @@ const sources = [
     "Fechas, criterios de selección, versiones y derechos de cada colección. Las fichas de fronteras y batallas incluyen lecturas complementarias.",
   ],
   [
-    "Historical Basemaps · 1815 y 1871",
+    "Historical Basemaps · 500 a. C. a 1871",
     "https://github.com/aourednik/historical-basemaps",
     "André Ourednik y colaboradores. Reconstrucciones históricas aproximadas. Adaptación bajo GPL 3.0.",
+  ],
+  [
+    "Newberry Library · EE. UU. de 1783 a 1869",
+    "https://digital.newberry.org/ahcb/downloads/united_states.html",
+    "Atlas of Historical County Boundaries. Estados, territorios y reclamaciones a 31 de diciembre. Las divisiones administrativas omiten la geografía política de los pueblos indígenas.",
   ],
   [
     "CShapes 2.0 · 1900 a 2019",
@@ -304,10 +319,16 @@ export function Help({ method, close }: { method: boolean; close: () => void }) 
               ficha.
             </p>
             <p>
-              Los mapas históricos reflejan cortes concretos. Los dos más antiguos son reconstrucciones
-              aproximadas. Después de 1900 se usa el cierre de cada año, salvo el 1 de junio de 1914. Las
-              diferencias también pueden deberse a la escala, al criterio de la fuente o a la ausencia de
-              territorios pequeños. La geografía física que hay debajo es la misma en todas las épocas.
+              Los mapas históricos reflejan fechas concretas. Hasta 1871, los mapas mundiales son
+              reconstrucciones aproximadas que incluyen pueblos y regiones culturales. Desde 1900 se usa el
+              cierre de cada año, salvo el 1 de junio de 1914. Las diferencias también pueden deberse a la
+              escala, al criterio de la fuente o a la ausencia de territorios pequeños. La geografía física
+              que hay debajo es la misma en todas las épocas.
+            </p>
+            <p>
+              La fecha de un episodio puede quedar entre dos mapas. La barra inferior identifica la
+              reconstrucción elegida. Los recorridos son esquemáticos y los puntos indican lugares de
+              referencia. Las ilustraciones reflejan la época y la mirada de quienes las crearon.
             </p>
             <p>
               El perfil de vuelo se calcula con el modelo global ETOPO. Una cima estrecha puede quedar por

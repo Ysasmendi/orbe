@@ -220,6 +220,7 @@
   margin-top: 16px;
 }
 .time-machine {
+  container: clock / inline-size;
   position: absolute;
   left: 50%;
   bottom: var(--bottom);
@@ -239,13 +240,41 @@
   align-items: center;
   gap: 10px;
 }
+.map-select {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  cursor: pointer;
+  gap: 5px;
+  white-space: nowrap;
+  color: var(--gold);
+}
+.map-select:has(select:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.map-select select {
+  position: absolute;
+  cursor: pointer;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font-size: 16px;
+  color: var(--text);
+  background: #101927;
+}
+.time-title .long-year {
+  font-size: 25px;
+}
 .time-title strong {
   font: 500 32px/1 var(--serif);
   color: var(--gold);
   padding-left: 7px;
   font-variant-numeric: tabular-nums;
 }
-.time-title button[aria-expanded] {
+.time-title .era-title {
   text-align: left;
   display: grid;
   padding-left: 6px;
@@ -326,7 +355,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 5px;
+  padding: 0 8px;
 }
 .tick-rule::before {
   position: absolute;
@@ -337,29 +366,53 @@
   background: #93959d;
 }
 .tick-rule i {
-  width: 6px;
+  flex: 0 0 0;
   height: 6px;
-  background: #a4a9b5;
-  border-radius: 50%;
+  overflow: visible;
   position: relative;
 }
-.tick-rule i.here {
+.tick-rule i::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -1px;
+  width: 2px;
+  height: 6px;
+  background: #a4a9b5;
+  border-radius: 5px;
+}
+.tick-rule i.tick--1::before {
+  background: #9098a4;
+  top: 1px;
+  height: 4px;
+  width: 1px;
+}
+.tick-rule i.tick-0::before {
+  height: 12px;
+  top: -3px;
+  background: #ddd6cf;
+}
+.tick-rule i.here::before {
+  width: 6px;
+  left: -3px;
+  z-index: 1;
   background: var(--gold);
   box-shadow:
     0 0 0 3px var(--gold),
     0 0 0 7px #f4cb8a29;
 }
 .years {
-  display: flex;
-  justify-content: space-between;
+  position: relative;
   height: 25px;
   margin: 26px 8px 0;
 }
 .years button {
-  width: 30px;
-  margin-inline: -15px;
-  position: relative;
-  font-size: 11px;
+  position: absolute;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  font-size: 12px;
+  height: 25px;
+  min-width: 32px;
   line-height: 1;
   font-weight: 640;
   color: var(--secondary);
@@ -375,7 +428,7 @@
 }
 .era-text {
   padding: 10px 8px;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.5;
   color: var(--cream);
 }
@@ -384,9 +437,36 @@
   font-size: 12px;
   color: var(--secondary);
 }
+.era-text a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: bottom;
+}
+.era-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.era-links:not(:empty) {
+  margin: 12px 0 2px;
+}
+.era-links button {
+  border: 1px solid #eec58c50;
+  padding: 6px 10px;
+  color: var(--gold);
+  border-radius: 17px;
+  gap: 7px;
+  font-size: 12px;
+  text-align: left;
+  font-weight: 640;
+}
+.era-links button:hover {
+  background: var(--hover);
+}
 .time-hint {
   margin: 6px 2px 0;
-  font-size: 11px;
+  font-size: 12px;
   color: #b9c9de;
   text-align: center;
 }
@@ -416,9 +496,6 @@
     width: min(650px, 100% - 192px);
     left: var(--margin);
     transform: none;
-  }
-  .years .intermediate {
-    visibility: hidden;
   }
   .compare span {
     display: none;
@@ -473,9 +550,6 @@
   }
   .time-scrub {
     gap: 4px;
-  }
-  .years button {
-    font-size: 10px;
   }
   .history-mode .nav-tools {
     bottom: calc(180px + env(safe-area-inset-bottom));
@@ -544,5 +618,90 @@
   }
   .history-mode .search-wrapper:not(.expanded) {
     display: block;
+  }
+}
+@container clock (min-width: 660px) {
+  .years:not(.us-years) .level-1 {
+    display: none;
+  }
+}
+@container clock (max-width: 659px) {
+  .years .level-2,
+  .compare span {
+    display: none;
+  }
+}
+@container clock (max-width: 540px) {
+  .time-title {
+    gap: 5px;
+  }
+  .time-title .era-title {
+    padding-left: 1px;
+    min-width: 0;
+  }
+  .map-select {
+    gap: 1px;
+  }
+  .time-title .map-select strong {
+    font-size: 24px;
+    padding-left: 0;
+  }
+  .time-title .map-select .long-year {
+    font-size: 19px;
+  }
+  .time-title small {
+    font-size: 11px;
+  }
+  .time-title .era-title span {
+    font-size: 12px;
+  }
+  .years .level-1 {
+    display: none;
+  }
+  .time-hint {
+    font-size: 11px;
+    margin-top: 3px;
+  }
+}
+@container clock (max-width: 402px) {
+  .time-title {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    column-gap: 4px;
+  }
+  .time-title .era-title {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: flex;
+    text-align: left;
+    justify-content: space-between;
+    width: 100%;
+    gap: 4px;
+  }
+  .time-title .era-title small {
+    margin-top: 0;
+    flex-shrink: 0;
+  }
+  .time-title .map-select {
+    grid-column: span 2;
+  }
+  .time-title .map-select strong {
+    font-size: 24px;
+  }
+  .time-title .map-select .long-year {
+    font-size: 21px;
+  }
+  .time-title .share-time {
+    grid-column: 4;
+  }
+  .time-title .compare {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  .time-scrub {
+    margin-top: 3px;
+  }
+  .years button {
+    font-size: 11px;
   }
 }

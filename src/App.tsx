@@ -1,11 +1,11 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react"
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
 import { Bookmark, Check, CircleHelp, Eye, Maximize, Minimize, SlidersHorizontal } from "lucide-react"
 import { categories, fetchAreas, fetchAtlas, types } from "./atlas"
 import type { Areas, Atlas, Category, Selection } from "./atlas"
 import { byChapter, chapters, forMap, fromLink, linkOf } from "./explore"
 import type { Destination } from "./explore"
 import { HOME, clamp } from "./geo"
-import type { Pose } from "./globe/camera"
+import type { Pose, Viewport } from "./globe/camera"
 import { sunBearing } from "./globe/lighting"
 import { Flight } from "./ui/Flight"
 import { Expedition } from "./globe/flight"
@@ -23,12 +23,20 @@ import { Help } from "./ui/Help"
 import { Music } from "./ui/Music"
 import { atRest } from "./score"
 
-import { LayerDock, LayerPanel, Finding, Timeline, SymbolFor } from "./ui/Layers"
+import { Timeline } from "./ui/Timeline"
+import { StoryLibrary, StoryReader } from "./ui/Stories"
+import { overview, readScene, stopFrame } from "./stories/index"
+import { storyLink } from "./stories/model"
+import type { Scene } from "./stories/model"
+import { LayerDock, LayerPanel, Finding, SymbolFor } from "./ui/Layers"
 import { useLayers } from "./ui/useLayers"
-import { collection, epochByYear, groups, groupKeys, planetLink } from "./layers"
+import { collection, groups, groupKeys, planetLink } from "./layers"
+import { epochByYear, epochById, mapId } from "./epochs"
+import type { Epoch } from "./epochs"
 import type { Discovery, Group } from "./layers"
 
-type WindowName = "layers" | "settings" | "search" | "music" | "legend" | "catalog" | "help" | "method"
+type WindowName =
+  "layers" | "settings" | "search" | "music" | "legend" | "catalog" | "help" | "method" | "stories"
 type Hover = Parameters<ConstructorParameters<typeof Globe>[3]["hover"]>[0]
 const startPose = { ...HOME, bearing: 0, tilt: 0, range: 23500 }
 const savedList = () => {
@@ -76,7 +84,12 @@ export default function App() {
   const onPick = useRef<(s?: Selection) => void>(() => {})
   const toggleMusic = useRef<() => void>(() => {})
   const world = useLayers(notify)
-  const { overlay, selected: discovery, epoch } = world
+  const { overlay, selected: discovery, epoch, scene } = world
+  const onStop = useRef<(index: number) => void>(() => {})
+  const frameStory = useCallback((frame?: Viewport) => {
+    if (map.current) map.current.rig.readingArea = frame
+  }, [])
+  const [reading, play] = useState(false)
   const [expedition, setExpedition] = useState<Expedition>()
   const sheet = (!!target || !!discovery) && !epoch && !expedition
   const onDiscover = useRef<(item: Discovery) => void>(() => {})
@@ -84,6 +97,7 @@ export default function App() {
   const interrupt = () => {
     setSpin(false)
     setTour(false)
+    play(false)
   }
 
   useEffect(() => {
@@ -103,6 +117,7 @@ export default function App() {
       pick: (s) => onPick.current(s),
       hover: setHover,
       discover: (item) => onDiscover.current(item),
+      stop: (index) => onStop.current(index),
       territory: world.setSpot,
       error: setError,
       interrupt,
@@ -149,7 +164,7 @@ export default function App() {
         overlay: expedition ? undefined : overlay,
       },
       layers,
-      sheet && !hidden,
+      (sheet || !!scene) && !hidden,
       spin,
     )
   }, [enabled, shown, byOrigin, target, layers, spin, hidden, sheet, overlay, epoch, expedition])
@@ -265,7 +280,7 @@ export default function App() {
     world.showGroup(group)
     setPanel("layers")
   }
-  function timeHash(year: number, p = map.current?.rig.pose) {
+  function timeHash(date: Epoch, p = map.current?.rig.flying?.to ?? map.current?.rig.pose) {
     const tail = p
       ? "/" +
         [
@@ -278,50 +293,107 @@ export default function App() {
       : ""
     const point = world.spot
     const options =
-      year && (world.compare || point)
+      date.year && (world.compare || point)
         ? "/" +
           (world.compare ? "comparar" : "ver") +
           (point ? "/" + [point.lat.toFixed(4), point.lon.toFixed(4)].join(",") : "")
         : ""
-    return "#tiempo/" + (year || "hoy") + tail + options
+    return (scene ? storyLink(scene) : "#tiempo/" + mapId(date)) + tail + options
   }
-  function time(year: number, remote?: Pose) {
+  const restoredView = useRef<Pose | undefined>(undefined)
+  // Measure the reader and clock before framing a distant territory.
+  // An explicitly shared camera takes precedence over that default.
+  useLayoutEffect(() => {
     const globe = map.current
-    if (!globe || !epochByYear.has(year)) return
+    if (!globe || !scene) return
+    const step = scene.book.stops[scene.index]
+    const remote = restoredView.current
+    restoredView.current = undefined
+    const wide = stopFrame(step)
+    if (remote) globe.rig.move(remote)
+    else if (wide) globe.rig.frame(wide.center, wide.points)
+    else globe.fly(step, globe.hardware && step.span < 900 ? 14 : 0)
+  }, [scene])
+  function read(next: Scene, automatic = false, remote?: Pose) {
+    const globe = map.current
+    const step = next.book.stops[next.index]
+    if (!globe || !step) return
     stopExpedition()
     close()
     interrupt()
-    world.setYear(year)
-    if (!year) {
+    world.setSpot(undefined)
+    restoredView.current = remote
+    world.setScene({ ...next })
+    world.setEpoch(step.map)
+    play(automatic && next.index + 1 < next.book.stops.length)
+    globe.rig.sheet = !hidden
+    setHash(storyLink(next))
+  }
+  onStop.current = (index) => {
+    if (!hidden && !panel && scene) read({ book: scene.book, index })
+  }
+  const advanceStory = useEffectEvent(() => {
+    if (scene && reading && !panel && !document.hidden)
+      read({ book: scene.book, index: scene.index + 1 }, true)
+  })
+  useEffect(() => {
+    if (!scene || !reading || panel || world.error || !overlay.snapshot) return
+    let timer: ReturnType<typeof setTimeout>
+    const schedule = () => {
+      clearTimeout(timer)
+      if (!document.hidden) timer = setTimeout(advanceStory, 30_000)
+    }
+    schedule()
+    document.addEventListener("visibilitychange", schedule)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener("visibilitychange", schedule)
+    }
+  }, [scene, reading, panel, world.error, overlay.snapshot])
+  function time(value: number | Epoch, remote?: Pose) {
+    const globe = map.current
+    const date = typeof value === "number" ? epochByYear.get(value) : value
+    if (!globe || !date) return
+    stopExpedition()
+    close()
+    interrupt()
+    world.setScene(undefined)
+    world.setEpoch(date)
+    if (date.regional !== epoch?.regional && !remote) world.setSpot(undefined)
+    if (!date.year) {
       setEnabled(true)
       setShown(types)
     }
     globe.rig.sheet = false
     const here = remote ?? globe.rig.pose
-    const regional = !remote && !epoch && (target || discovery) && here.range < 1400
-    const p = regional ? { ...here, range: 1400, tilt: 10 } : here
-    if (remote || regional) globe.rig.move(p)
-    setHash(timeHash(year, p))
+    const widen = !remote && !epoch && (target || discovery) && here.range < 1400
+    if (!remote && date.regional && !epoch?.regional) {
+      globe.fly({ lat: 38.3, lon: date.year < 1803 ? -81.3 : -98.1, span: date.year < 1803 ? 2300 : 3600 }, 0)
+    } else if (remote || widen) {
+      globe.rig.move(widen ? { ...here, range: 1400, tilt: 10 } : here)
+    }
   }
   // Keep the focus and the comparison in links copied from the address bar
   // as well as in those copied with the share button.
   useEffect(() => {
-    if (epoch) setHash(timeHash(epoch.year, map.current?.rig.flying?.to ?? map.current?.rig.pose))
-  }, [epoch, world.compare, world.spot])
+    if (epoch) setHash(timeHash(epoch))
+  }, [epoch, scene, world.compare, world.spot])
   // Update address-bar links after manual camera changes as well. Limit
   // history writes while panning and leave a new deep link untouched.
   useEffect(() => {
     if (!epoch) return
     const expected = location.hash
     const timer = setTimeout(() => {
-      if (location.hash !== expected || !expected.startsWith("#tiempo/")) return
-      const link = timeHash(epoch.year, map.current?.rig.flying?.to ?? map.current?.rig.pose)
+      if (location.hash !== expected || !expected.startsWith(scene ? "#relato/" : "#tiempo/")) return
+      const link = timeHash(epoch)
       if (link !== expected) setHash(link)
     }, 400)
     return () => clearTimeout(timer)
-  }, [epoch, world.compare, world.spot, pose.lat, pose.lon, pose.tilt, pose.bearing, pose.range])
+  }, [epoch, scene, world.compare, world.spot, pose.lat, pose.lon, pose.tilt, pose.bearing, pose.range])
 
   function leaveTime() {
+    play(false)
+    close()
     world.exitTime()
     if (target) {
       changeHash(target)
@@ -412,7 +484,17 @@ export default function App() {
   const followLink = useEffectEvent(() => {
     if (!atlas) return
     const hash = location.hash
-    const [, key, values, options, point] = hash.split("/")
+    if (hash === "#relatos") {
+      interrupt()
+      stopExpedition()
+      world.reset()
+      setHidden(false)
+      setTarget(undefined)
+      setTrail([])
+      setPanel("stories")
+      return
+    }
+    const [, key, values] = hash.split("/")
     if (hash.startsWith("#vuelo/") && reopenFlight(hash)) return
     if (hash.startsWith("#capa/") && groupKeys.includes(key as Group) && values) {
       collection(key as Group)
@@ -428,9 +510,11 @@ export default function App() {
         .catch(() => notify("No se pudo abrir la capa."))
       return
     }
-    const y = key === "hoy" ? 0 : Number(key)
-    if (hash.startsWith("#tiempo/") && epochByYear.has(y)) {
-      const v = values?.split(",").map(Number)
+    const date = epochById.get(key)
+    const story = hash.startsWith("#relato/") ? readScene(key, values) : undefined
+    if (story || (hash.startsWith("#tiempo/") && date)) {
+      const [camera, options, point] = hash.split("/").slice(story ? 3 : 2)
+      const v = camera?.split(",").map(Number)
       const pose =
         v?.length === 5 && v.every(Number.isFinite)
           ? {
@@ -444,10 +528,11 @@ export default function App() {
       setTarget(undefined)
       world.reset()
       world.setCompare(options === "comparar")
+      if (story) read(story, false, pose)
+      else if (date) time(date, pose)
       const coords = point?.split(",").map(Number)
       if (coords?.length === 2 && Math.abs(coords[0]) <= 90 && Math.abs(coords[1]) <= 180)
         world.setSpot({ lat: coords[0], lon: coords[1] })
-      time(y, pose)
       if (pose) setHash(hash)
       return
     }
@@ -470,7 +555,7 @@ export default function App() {
   }, [atlas])
 
   useEffect(() => {
-    if (!panel || panel === "catalog" || panel === "help" || panel === "method") return
+    if (!panel || panel === "catalog" || panel === "help" || panel === "method" || panel === "stories") return
     const outside = (e: PointerEvent) => {
       if (!(e.target as Element).closest("[data-window]")) {
         if (view.current?.contains(e.target as Node)) e.stopPropagation()
@@ -513,7 +598,7 @@ export default function App() {
   }
 
   async function copy() {
-    if (epoch) setHash(timeHash(epoch.year))
+    if (epoch) setHash(timeHash(epoch))
     if (expedition) setHash(expedition.link())
     try {
       await navigator.clipboard.writeText(location.href)
@@ -595,13 +680,14 @@ export default function App() {
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      const isDialog = panel === "catalog" || panel === "method" || panel === "help"
+      const isDialog = panel === "catalog" || panel === "method" || panel === "help" || panel === "stories"
       if (e.metaKey || e.ctrlKey || e.altKey || isDialog) return
       const k = e.key.toLowerCase()
       if (k === "escape") {
         if (hidden) hide()
         else if (panel) close()
         else if (expedition) finishFlight()
+        else if (scene && epoch) time(epoch)
         else if (epoch) leaveTime()
         else if (target || discovery) dismiss()
         return
@@ -651,6 +737,7 @@ export default function App() {
         "app" +
         (sheet ? " has-detail" : "") +
         (epoch ? " history-mode" : "") +
+        (scene ? " story-mode" : "") +
         (expedition ? " on-flight" : "") +
         (hidden ? " cinema" : "") +
         (layers.motion ? " moving" : "") +
@@ -708,6 +795,7 @@ export default function App() {
             {...{ atlas, close }}
             activate={() => setPanel("search")}
             go={visit}
+            past={(item) => ("year" in item ? time(item) : read(item))}
             open={panel === "search"}
           />
           <div className="top-controls" data-window>
@@ -765,10 +853,25 @@ export default function App() {
             open={panel === "layers"}
             layers={() => (panel === "layers" ? close() : showLayers())}
             time={() => (epoch ? leaveTime() : time(1914))}
+            stories={() => {
+              if (!epoch) setHash("#relatos")
+              open("stories")
+            }}
+            library={panel === "stories"}
           />
         )}
         {panel === "layers" && (
           <LayerPanel state={world} close={close} open={find} enabled={enabled} changeBorders={setEnabled} />
+        )}
+        {panel === "stories" && (
+          <StoryLibrary
+            scene={scene}
+            close={() => {
+              if (location.hash === "#relatos") changeHash()
+              close()
+            }}
+            go={read}
+          />
         )}
         {expedition && atlas ? (
           <Flight
@@ -780,7 +883,39 @@ export default function App() {
             copy={copy}
           />
         ) : epoch ? (
-          <Timeline state={world} change={time} close={leaveTime} copy={copy} />
+          <div className="time-stack">
+            <Timeline
+              state={world}
+              change={time}
+              close={leaveTime}
+              copy={copy}
+              story={read}
+              locate={(place) => {
+                interrupt()
+                world.setSpot(place)
+                map.current?.fly(place, 0)
+              }}
+            />
+            {scene && (
+              <StoryReader
+                key={scene.book.id}
+                scene={scene}
+                layout={frameStory}
+                overview={() => {
+                  interrupt()
+                  world.setSpot(undefined)
+                  const { center, points } = overview(scene.book)
+                  map.current?.rig.frame(center, points)
+                }}
+                library={() => setPanel("stories")}
+                close={() => time(epoch)}
+                go={read}
+                playing={reading}
+                play={play}
+                copy={copy}
+              />
+            )}
+          </div>
         ) : discovery ? (
           <Finding
             key={discovery.id}
@@ -825,12 +960,14 @@ export default function App() {
             method={() => open("method")}
           />
         ) : (
-          <Legend
-            {...{ enabled, shown, setEnabled, setShown, byOrigin, setByOrigin }}
-            browse={(category) => openCatalog({ tab: "fronteras", category })}
-            mobileOpen={panel === "legend"}
-            setMobileOpen={(b) => setPanel(b ? "legend" : undefined)}
-          />
+          panel !== "stories" && (
+            <Legend
+              {...{ enabled, shown, setEnabled, setShown, byOrigin, setByOrigin }}
+              browse={(category) => openCatalog({ tab: "fronteras", category })}
+              mobileOpen={panel === "legend"}
+              setMobileOpen={(b) => setPanel(b ? "legend" : undefined)}
+            />
+          )
         )}
         <NavControls {...{ globe, home, pose, hardware }} />
         <Footer
@@ -840,6 +977,18 @@ export default function App() {
           explore={() => openCatalog()}
           help={() => open("help")}
         />
+        {hover?.stop !== undefined && scene?.book.stops[hover.stop] && !windows && (
+          <div
+            className="hover-label glass"
+            style={{
+              left: clampLabel(hover.point.x, 260),
+              top: hover.point.y < 104 ? hover.point.y + 24 : hover.point.y - 84,
+            }}
+          >
+            <strong>{scene.book.stops[hover.stop].place}</strong>
+            <span>{scene.book.stops[hover.stop].date}</span>
+          </div>
+        )}
         {hover?.item && !windows && (
           <div
             className="hover-label glass"

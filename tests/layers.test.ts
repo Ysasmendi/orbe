@@ -166,7 +166,11 @@ test("every timeline stop has valid geography and can distinguish successive cou
     if (e.year === 1914) assert.equal(vienna, "Austria-Hungría")
     if (e.year === 1919) assert.equal(vienna, "Austria")
   }
-  assert.equal(closestEpoch(1453), undefined)
+  assert.equal(closestEpoch(1453)?.year, 1492)
+  assert.equal(closestEpoch(-480)?.year, -500)
+  assert.equal(closestEpoch(-330)?.year, -323)
+  assert.equal(closestEpoch(-501), undefined)
+  assert.equal(closestEpoch(0), undefined)
 })
 test("historical search resolves dates, unaccented names and events with reversible URLs", () => {
   const find = chronicleSearch(atlas, records)

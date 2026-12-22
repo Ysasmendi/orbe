@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Orbe · reproducible historical snapshots. GPL-3.0, André Ourednik's
-Historical Basemaps (1815 and 1871). Schvitz et al., CShapes 2.0, CC BY-NC-SA
-4.0 (1900–2019). The collections remain separate. See also sources.txt.
+Historical Basemaps (500 BCE–1871). Schvitz et al., CShapes 2.0, CC BY-NC-SA
+4.0 (1900–2019). Regional series from the Newberry Library. These collections
+remain separate. See also sources.txt.
 
 python public/layers/sources/history.py /path/to/inputs
 Dependencies: pyshp 3, shapely 2.2. Archives and GeoJSON are data, never executed.
@@ -184,7 +185,58 @@ central Asian khanates|Kanatos de Asia Central
 """.strip().splitlines()))
 
 
+EARLY = dict(line.split("|", 1) for line in
+             Path(__file__).with_name("early-names.psv").read_text().splitlines())
+
+
 def label(name, y):
+    if y < 1815:
+        # A modern country alias can be centuries out of place. Disambiguate
+        # the name of the area without inferring sovereignty from its outline.
+        # A few time slices retain earlier/later dynastic names. Prefer a
+        # geographical name where the source outline does not establish rule.
+        region = {
+            (-100, "Kushan Empire"): "Región de Bactria",
+            (300, "Parthian Empire"): "Persia sasánida",
+            (300, "Gupta Empire"): "Norte de la India",
+            (500, "Jin Empire"): "Dinastías del sur de China",
+            (500, "Western Roman Empire"): "Britania posromana",
+            (700, "Sui Empire"): "China de Wu Zetian",
+            (700, "Sasanian dependencies"): "Arabia meridional",
+            (700, "Sasanian Empire"): "Antiguo núcleo de la Persia sasánida",
+            (700, "Koguryo"): "Antiguos territorios de Goguryeo",
+            (900, "Carolingian Empire"): "Territorios de la herencia carolingia",
+            (900, "Tibetan Empire"): "Antiguos dominios tibetanos",
+            (1530, "Viceroyalty of New Spain"): "Nueva España",
+        }.get((y, name))
+        if region:
+            return region
+        if name == "Imperial Hungary" and y < 1526:
+            return "Reino de Hungría"
+        if name == "Poland-Lithuania" and y < 1569:
+            return "Polonia y Lituania"
+        if name == "Kingdom of the Two Sicilies":
+            return "Reinos de Nápoles y Sicilia"
+        if name == "Kingdom of Antigonus" and y == -300:
+            return "Antiguos dominios de Antígono"
+        if name == "Teotihuacan" and y < -100:
+            return "Cuenca de México"
+        if name == "Han":
+            return "China de los Han"
+        if y in (1650, 1700) and name == "Luxembourg":
+            return "Países Bajos españoles y Luxemburgo"
+        if y == 1783 and name in ("Bengal", "Madras"):
+            return EARLY[name] + " · Compañía de las Indias Orientales"
+        if y == 1800 and name == "Bundelkhand":
+            return "Norte de la India y Bengala"
+        if y == -100 and name == "Mauryan Empire":
+            return "Antiguos territorios mauryas"
+        if -500 <= y <= -200 and name == "Rome":
+            return "República romana"
+        if y in (1492, 1500) and name in ("Castille", "Aragón"):
+            return "Corona de Castilla" if name == "Castille" else "Corona de Aragón"
+        if name in EARLY:
+            return EARLY[name]
     name = name.removesuffix(" (UK)").removesuffix(" (FR)")
     if name == "Russia (Soviet Union)":
         return ("Imperio ruso" if y < 1917 else "Rusia soviética" if y < 1922
@@ -229,7 +281,7 @@ def shapes(year):
         for f in json.loads((DATA / f"{year}.geojson").read_text())["features"]:
             p = f["properties"]
             name = (p.get("NAME") or p.get("name") or "").strip()
-            if name and f["geometry"]:
+            if name and name != "?" and f["geometry"]:
                 yield label(name, year), shape(f["geometry"])
     else:
         snapshot = date(year, 6, 1) if year == 1914 else date(year, 12, 31)
@@ -243,11 +295,75 @@ def shapes(year):
                     yield label(r.cntry_name, year), shape(f.shape.__geo_interface__)
 
 
-def generate(year):
+US_YEARS = (1783, 1787, 1790, 1803, 1812, 1820, 1830, 1838, 1845, 1846, 1848,
+            1850, 1854, 1861, 1869)
+US_LABELS = {
+    "Alaska Department": "Departamento de Alaska",
+    "District of Columbia": "Distrito de Columbia",
+    "Erie Tri. Unorg. FT": "Triángulo de Erie",
+    "Florida Unorg. FT": "Florida sin organizar",
+    "Gadsden Purchase": "Compra de La Mesilla",
+    "Indian Territory": "Territorio Indio",
+    "Louisiana Purchase": "Compra de Luisiana",
+    "Louisiana": "Luisiana",
+    "Mexican Cession": "Cesión mexicana",
+    "Missouri": "Misuri",
+    "Mississippi": "Misisipi",
+    "Mississippi Terr.": "Territorio de Misisipi",
+    "New Hampshire": "Nuevo Hampshire",
+    "New Jersey": "Nueva Jersey",
+    "New Mexico": "Nuevo México",
+    "New York": "Nueva York",
+    "North Carolina": "Carolina del Norte",
+    "Northwest": "Noroeste",
+    "Oregon Country": "País de Oregón",
+    "Oregon Unorg. FT": "Oregón sin organizar",
+    "Oregon": "Oregón",
+    "Pennsylvania": "Pensilvania",
+    "South Carolina": "Carolina del Sur",
+    "Southwest": "Suroeste",
+    "Texas Republic": "República de Texas",
+    "Uncert. Bound. Area": "Límites en disputa",
+    "Unorg. Fed. Terr.": "Territorio federal sin organizar",
+    "Vermont Republic": "República de Vermont",
+    "West Virginia": "Virginia Occidental",
+    "Wisc. Terr. De Facto": "Territorio de Wisconsin de facto",
+}
+
+
+def us_label(name):
+    if name in US_LABELS or not name.endswith(" Territory"):
+        return US_LABELS.get(name, name)
+    region = name.removesuffix(" Territory")
+    prefix = "Territorio del " if region in ("Northwest", "Southwest") else "Territorio de "
+    return prefix + US_LABELS.get(region, region)
+
+
+def regional():
+    # The Newberry series starts with the treaty of Paris (3 Sep 1783).
+    # No back-projection of these state lines onto colonial-era maps.
+    by_year = defaultdict(list)
+    with zipfile.ZipFile(DATA / "states.zip") as z:
+        files = {f[-3:]: io.BytesIO(z.read(f)) for f in z.namelist()
+                 if f.endswith((".shp", ".shx", ".dbf"))}
+    with shapefile.Reader(encoding="latin-1", **files) as reader:
+        for f in reader.iterShapeRecords():
+            r = f.record
+            dates = [y for y in US_YEARS if r.START_N <= y * 10000 + 1231 <= r.END_N]
+            if not dates:
+                continue
+            geom = shape(f.shape.__geo_interface__)
+            for year in dates:
+                by_year[year].append((us_label(r.NAME), geom))
+    for year in US_YEARS:
+        generate(year, by_year[year], "time-eeuu")
+
+
+def generate(year, features, prefix="time"):
     areas = defaultdict(list)
     owners = {}
     shared = set()
-    for name, feature in shapes(year):
+    for name, feature in features:
         parts = [p for p in sh.get_parts(feature) if p.geom_type == "Polygon" and not p.is_empty]
         largest = max((p.area for p in parts), default=0)
         for part in parts:
@@ -269,9 +385,13 @@ def generate(year):
     merged = sh.line_merge(sh.MultiLineString(sorted(shared)))
     borders = [encode(line.simplify(.006).coords) for line in sh.get_parts(merged)]
     print(year, len(areas), len(borders), round(merged.length))
-    save(f"time-{year}", {"areas": areas, "borders": borders})
+    save(f"{prefix}-{year}", {"areas": areas, "borders": borders})
 
 
 if __name__ == "__main__":
-    for year in (1815, 1871, 1900, 1914, 1919, 1938, 1945, 1960, 1975, 1989, 1991, 2000, 2012, 2019):
-        generate(year)
+    for year in (-500, -400, -323, -300, -200, -100, -1, 100, 200, 300, 400, 500,
+                 600, 700, 800, 900, 1000, 1100, 1200, 1279, 1300, 1400, 1492, 1500,
+                 1530, 1600, 1650, 1700, 1715, 1783, 1800, 1815, 1871, 1900, 1914,
+                 1919, 1938, 1945, 1960, 1975, 1989, 1991, 2000, 2012, 2019):
+        generate(year, shapes(year))
+    regional()

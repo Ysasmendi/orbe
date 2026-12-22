@@ -356,7 +356,7 @@ kbd {
     background: var(--hover);
   }
 }
-header {
+.interface > header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1149,7 +1149,7 @@ footer {
     --bottom: calc(18px + env(safe-area-inset-bottom));
     --round: 40px;
   }
-  header {
+  .interface > header {
     height: 44px;
   }
   .brand img {

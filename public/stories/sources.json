@@ -1,0 +1,42 @@
+{
+  "grecia": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/1868_Lawrence_Alma-Tadema_-_Phidias_Showing_the_Frieze_of_the_Parthenon_to_his_Friends.jpg/960px-1868_Lawrence_Alma-Tadema_-_Phidias_Showing_the_Frieze_of_the_Parthenon_to_his_Friends.jpg",
+    "sha256": "6404dffcb353d5535bb64ae91a60cc4acf01b4eef5767aaffe8d7f520aab2ac8"
+  },
+  "alejandro-magno": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Alexander_cuts_the_Gordian_Knot.jpg/960px-Alexander_cuts_the_Gordian_Knot.jpg",
+    "sha256": "4e01bcab7c82f078fd5f0965f29d31164c9626a48dc8be8464e1519d8c432748"
+  },
+  "roma": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/Vincenzo_Camuccini_-_La_morte_di_Cesare.jpg/960px-Vincenzo_Camuccini_-_La_morte_di_Cesare.jpg",
+    "sha256": "fd6bd13d5248996e5d9eb95841b69ffdea69bf707bfaf1dbd16783eac787ebed"
+  },
+  "carlomagno": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Karel_Leo.jpg/960px-Karel_Leo.jpg",
+    "sha256": "90ab3f051f46f9716440c313e8cd62514c222d84f15fc396bdb4878e7109f387"
+  },
+  "colon": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Landing_of_Columbus_%282%29_%28cropped%29.jpg/960px-Landing_of_Columbus_%282%29_%28cropped%29.jpg",
+    "sha256": "d7fb11f5058badb14969f103afcc5dbd8ffe5ceafed87e648e7c4b9bed4c6b18"
+  },
+  "espana-imperial": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Velazquez-The_Surrender_of_Breda.jpg/960px-Velazquez-The_Surrender_of_Breda.jpg",
+    "sha256": "5be598ca167d996d9b94ee32e58f050354786d86ae83dece9222425c894e88f4"
+  },
+  "ruta-de-la-plata": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Reception_of_the_Manila_Galleon_by_the_Chamorro_in_the_Ladrones_Islands%2C_ca._1590.jpg/960px-Reception_of_the_Manila_Galleon_by_the_Chamorro_in_the_Ladrones_Islands%2C_ca._1590.jpg",
+    "sha256": "bce8152a6212dd4319e0e85832a8c5c5a84d7f5dd7e4db076db5846ee6ac7f91"
+  },
+  "east-india-company": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Shah_%27Alam_conveying_the_grant_of_the_Diwani_to_Lord_Clive.jpg/960px-Shah_%27Alam_conveying_the_grant_of_the_Diwani_to_Lord_Clive.jpg",
+    "sha256": "03e02a6b99f9fba677b4b33c180b9845dd3a9dfc51dc73bea447c92a3b7cc4b9"
+  },
+  "trece-colonias": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Declaration_of_Independence_%281819%29%2C_by_John_Trumbull.jpg/960px-Declaration_of_Independence_%281819%29%2C_by_John_Trumbull.jpg",
+    "sha256": "3b67b61b352a6fb128d5c9546c7a6ea609a34e7dad731fffd1fe3ff7d313b74d"
+  },
+  "destino-manifiesto": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/American_Progress_%28John_Gast_painting%29.jpg/960px-American_Progress_%28John_Gast_painting%29.jpg",
+    "sha256": "d9385e421593d58deb0f2d450068048b02b2d70f0297cf21ac3da54acf739623"
+  }
+}

@@ -1,3 +1,6 @@
+import type { Scene } from "./stories/model.ts"
+import { mapId, epochById } from "./epochs.ts"
+import type { Epoch } from "./epochs.ts"
 import { unpackAreas } from "./atlas.ts"
 import type { Areas } from "./atlas.ts"
 import { angular, decode, framePaths, R } from "./geo.ts"
@@ -68,108 +71,14 @@ export type Discovery = Place & {
   url: string
   trace?: Trace
 }
-export type Epoch = { year: number; name: string; story: string }
-export const epochs: Epoch[] = [
-  {
-    year: 1815,
-    name: "El mundo de Viena",
-    story:
-      "Tras las guerras napoleónicas, Austria vuelve al norte de Italia. En América se disputan las antiguas jurisdicciones de la monarquía española.",
-  },
-  {
-    year: 1871,
-    name: "Nuevas uniones",
-    story:
-      "Italia acaba de incorporar Roma y se proclama el Imperio alemán. En África conviven reinos, confederaciones y enclaves coloniales.",
-  },
-  {
-    year: 1900,
-    name: "Imperios y colonias",
-    story:
-      "El reparto colonial ha transformado África. En el océano Índico, el Raj británico todavía reúne territorios de las actuales India, Pakistán y Bangladés.",
-  },
-  {
-    year: 1914,
-    name: "Antes de la Gran Guerra",
-    story:
-      "El 1 de junio aún existen los imperios austrohúngaro, ruso y otomano. Sigue el Danubio y busca Bosnia para situar el comienzo de la crisis.",
-  },
-  {
-    year: 1919,
-    name: "Después del armisticio",
-    story:
-      "Austria y Hungría aparecen separadas y surge Checoslovaquia. Varias fronteras de Europa oriental siguen en negociación o en disputa.",
-  },
-  {
-    year: 1938,
-    name: "La Europa de Múnich",
-    story:
-      "Alemania se ha anexionado Austria y los Sudetes. Compara los contornos de Checoslovaquia y Polonia con el siguiente mapa.",
-  },
-  {
-    year: 1945,
-    name: "Un continente dividido",
-    story:
-      "Polonia se desplaza al oeste y Alemania queda bajo ocupación. En Asia, Corea ha salido del dominio japonés. Los ajustes continuarán durante años.",
-  },
-  {
-    year: 1960,
-    name: "El año de África",
-    story:
-      "Diecisiete países africanos alcanzan la independencia en un solo año. Muchos conservan los antiguos límites administrativos de las colonias.",
-  },
-  {
-    year: 1975,
-    name: "El fin del imperio portugués",
-    story:
-      "Angola y Mozambique se independizan. En el sur de Asia, el antiguo Pakistán Oriental ya aparece como Bangladés.",
-  },
-  {
-    year: 1989,
-    name: "Cae el Muro",
-    story:
-      "El Muro de Berlín se ha abierto. Aún hay dos Alemanias y la Unión Soviética se extiende hasta el Pacífico.",
-  },
-  {
-    year: 1991,
-    name: "La disolución soviética",
-    story:
-      "Quince repúblicas sustituyen a la Unión Soviética. En los Balcanes comienza la desintegración de Yugoslavia y su reconocimiento internacional llegará por etapas.",
-  },
-  {
-    year: 2000,
-    name: "El cambio de milenio",
-    story:
-      "Chequia y Eslovaquia llevan siete años separadas. Al sur del mar Rojo, Eritrea ya es independiente y Etiopía ha perdido su salida al mar.",
-  },
-  {
-    year: 2012,
-    name: "Dos Sudanes",
-    story:
-      "Sudán del Sur ha accedido a la independencia. En el archipiélago malayo, Timor Oriental lleva una década como Estado soberano.",
-  },
-  {
-    year: 2019,
-    name: "Último corte de CShapes",
-    story:
-      "Este mapa recoge la situación que codifica CShapes hasta el 31 de diciembre de 2019. Algunas diferencias con el atlas actual se deben a la escala y a los criterios cartográficos.",
-  },
-  {
-    year: 0,
-    name: "Fronteras actuales",
-    story: "Vuelve al atlas de trazados y orígenes para explorar las historias de cada frontera.",
-  },
-]
-export const epochByYear = new Map(epochs.map((e) => [e.year, e]))
-export const closestEpoch = (year: number) =>
-  year < 1815
-    ? undefined
-    : epochs.slice(0, -1).reduce((a, b) => (Math.abs(b.year - year) < Math.abs(a.year - year) ? b : a))
-export type Snapshot = { year: number; areas: Areas; borders: Trace[] }
+export { closestEpoch, epochs, epochByYear } from "./epochs.ts"
+export type { Epoch } from "./epochs.ts"
+export type Snapshot = { year: number; regional?: true; areas: Areas; borders: Trace[] }
 export type Overlay = {
   points: Discovery[]
   faults: Discovery[]
   epoch?: Epoch
+  scene?: Scene
   snapshot?: Snapshot
   compare: boolean
   selected?: Discovery
@@ -240,8 +149,8 @@ export function unpackTime(
 ): Snapshot {
   return { year, areas: unpackAreas(raw.areas), borders: raw.borders.map(trace) }
 }
-async function load<T>(name: string): Promise<T> {
-  const res = await fetch("./layers/" + name + ".json")
+async function load<T>(name: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetch("./layers/" + name + ".json", { signal })
   if (!res.ok) throw new Error("No se pudo leer la capa")
   return res.json()
 }
@@ -259,21 +168,22 @@ export function collection(group: Group) {
   }
   return pending
 }
-const maps = new Map<number, Promise<Snapshot>>()
-export function snapshot(year: number) {
-  if (!epochByYear.has(year) || !year) throw new Error("Fecha desconocida")
-  let pending = maps.get(year)
-  if (!pending) {
-    if (maps.size >= 4) maps.delete(maps.keys().next().value!)
-    pending = load<Parameters<typeof unpackTime>[1]>("time-" + year)
-      .then((raw) => unpackTime(year, raw))
-      .catch((error) => {
-        maps.delete(year)
-        throw error
-      })
-    maps.set(year, pending)
+// Cache only completed maps. A scrub across several centuries can leave
+// an aborted request for the same year the reader eventually returns to.
+const maps = new Map<string, Snapshot>()
+export async function snapshot(epoch: Epoch, signal?: AbortSignal) {
+  const id = mapId(epoch)
+  if (!epochById.has(id) || !epoch.year) throw new Error("Fecha desconocida")
+  let map = maps.get(id)
+  if (!map) {
+    const raw = await load<Parameters<typeof unpackTime>[1]>("time-" + id, signal)
+    if (signal?.aborted) throw signal.reason
+    map = { ...unpackTime(epoch.year, raw), regional: epoch.regional }
   }
-  return pending
+  maps.delete(id)
+  if (maps.size >= 4) maps.delete(maps.keys().next().value!)
+  maps.set(id, map)
+  return map
 }
 export function planetLink(item: Discovery) {
   return "#capa/" + item.group + "/" + item.id

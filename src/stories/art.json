@@ -1,0 +1,62 @@
+{
+  "grecia": {
+    "title": "Fidias muestra el friso del Partenón a sus amigos",
+    "author": "Lawrence Alma-Tadema",
+    "position": "50% 40%",
+    "url": "https://commons.wikimedia.org/wiki/File:1868_Lawrence_Alma-Tadema_-_Phidias_Showing_the_Frieze_of_the_Parthenon_to_his_Friends.jpg"
+  },
+  "alejandro-magno": {
+    "title": "Alejandro corta el nudo gordiano",
+    "author": "Jean-Simon Berthélemy",
+    "position": "50% 39%",
+    "url": "https://commons.wikimedia.org/wiki/File:Alexander_cuts_the_Gordian_Knot.jpg"
+  },
+  "roma": {
+    "title": "La muerte de Julio César",
+    "author": "Vincenzo Camuccini",
+    "position": "50% 50%",
+    "url": "https://commons.wikimedia.org/wiki/File:Vincenzo_Camuccini_-_La_morte_di_Cesare.jpg"
+  },
+  "carlomagno": {
+    "title": "La coronación de Carlomagno",
+    "author": "Anónimo, siglo XIV",
+    "position": "50% 37%",
+    "url": "https://commons.wikimedia.org/wiki/File:Karel_Leo.jpg"
+  },
+  "colon": {
+    "title": "Desembarco de Colón",
+    "author": "John Vanderlyn",
+    "position": "50% 48%",
+    "url": "https://commons.wikimedia.org/wiki/File:Landing_of_Columbus_(2)_(cropped).jpg"
+  },
+  "espana-imperial": {
+    "title": "La rendición de Breda",
+    "author": "Diego Velázquez",
+    "position": "50% 55%",
+    "url": "https://commons.wikimedia.org/wiki/File:Velazquez-The_Surrender_of_Breda.jpg"
+  },
+  "ruta-de-la-plata": {
+    "title": "Los chamorros reciben el galeón de Manila",
+    "author": "Códice Boxer, hacia 1590",
+    "position": "50% 50%",
+    "url": "https://commons.wikimedia.org/wiki/File:Reception_of_the_Manila_Galleon_by_the_Chamorro_in_the_Ladrones_Islands,_ca._1590.jpg"
+  },
+  "east-india-company": {
+    "title": "Shah Alam concede el diwani a Robert Clive",
+    "author": "Benjamin West",
+    "position": "50% 47%",
+    "url": "https://commons.wikimedia.org/wiki/File:Shah_'Alam_conveying_the_grant_of_the_Diwani_to_Lord_Clive.jpg"
+  },
+  "trece-colonias": {
+    "title": "La Declaración de Independencia",
+    "author": "John Trumbull",
+    "position": "50% 52%",
+    "url": "https://commons.wikimedia.org/wiki/File:Declaration_of_Independence_(1819),_by_John_Trumbull.jpg"
+  },
+  "destino-manifiesto": {
+    "title": "El progreso americano",
+    "author": "John Gast",
+    "position": "50% 51%",
+    "url": "https://commons.wikimedia.org/wiki/File:American_Progress_(John_Gast_painting).jpg"
+  }
+}

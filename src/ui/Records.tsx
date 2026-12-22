@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { ChevronDown, ChevronRight, Clock3, ExternalLink, History, MapPin, Plane } from "lucide-react"
+import { yearLabel } from "../epochs"
 import { closestEpoch } from "../layers"
 import type { Border } from "../atlas"
 import { fetchBook } from "../records"
@@ -67,12 +68,12 @@ export function Records({ border, time, fly, event }: { border: Border } & Borde
                     <strong>{when}</strong>
                     {epoch && (
                       <button
-                        title={"Ver mapa de " + epoch.year}
-                        aria-label={"Ver mapa de " + epoch.year + " para " + when}
+                        title={"Ver mapa de " + yearLabel(epoch.year)}
+                        aria-label={"Ver mapa de " + yearLabel(epoch.year) + " para " + when}
                         onClick={() => time(epoch.year)}
                       >
                         <Clock3 size={12} />
-                        {epoch.year}
+                        {yearLabel(epoch.year)}
                         <ChevronRight size={12} />
                       </button>
                     )}

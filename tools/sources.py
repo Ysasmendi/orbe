@@ -78,7 +78,7 @@ def extract(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, nargs="?", default=ROOT / "data")
-    parser.add_argument("--only", choices=("earth", "music", "layers"))
+    parser.add_argument("--only", choices=("earth", "music", "layers", "stories"))
     parser.add_argument("--check", action="store_true", help="Only verify original inputs stored locally")
     args = parser.parse_args()
     if args.only in (None, "earth"):
@@ -91,6 +91,10 @@ def main():
         layers = json.loads((ROOT.parent / "public" / "layers" / "sources" / "layer-inputs.json").read_text())
         for name, info in layers.items():
             acquire(args.directory / name, info["url"], info["sha256"], args.check)
+    if args.only in (None, "stories"):
+        pictures = json.loads((ROOT.parent / "public" / "stories" / "sources.json").read_text())
+        for key, info in pictures.items():
+            acquire(args.directory / "stories" / (key + ".jpg"), info["url"], info["sha256"], args.check)
     if args.only in (None, "music"):
         root = "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/" + MANIFEST["vscoRevision"] + "/"
 

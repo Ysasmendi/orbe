@@ -1,6 +1,8 @@
 import type { Atlas } from "../atlas.ts"
 import type { Discovery, Group, Overlay, Trace } from "../layers.ts"
 import { groups } from "../layers.ts"
+import { visibleTracks } from "../stories/index.ts"
+import type { Scene } from "../stories/model.ts"
 import { angular, clamp, R, smooth } from "../geo.ts"
 import type { Point } from "../geo.ts"
 import { reliefScale } from "./camera.ts"
@@ -81,6 +83,84 @@ function glyph(ctx: CanvasRenderingContext2D, p: Pin, focus: boolean) {
 export class OverlayPainter {
   private pins: Pin[] = []
   private lines: Projected<Discovery>[] = []
+  private stops: (Pixel & { index: number })[] = []
+
+  nearStop(point: Pixel, radius: number) {
+    let best = 12 + radius,
+      index: number | undefined
+    for (const p of this.stops) {
+      const d = Math.hypot(p.x - point.x, p.y - point.y)
+      if (d < best) {
+        index = p.index
+        best = d
+      }
+    }
+    return index
+  }
+
+  private drawStory(
+    ctx: CanvasRenderingContext2D,
+    view: Projection,
+    tiles: TileCache,
+    project: Project,
+    relief: boolean,
+    { book, index }: Scene,
+  ) {
+    ctx.save()
+    ctx.lineCap = "round"
+    for (const leg of visibleTracks({ book, index })) {
+      const { path } = project(leg.line)
+      const current = leg.end === index || (!index && leg.end === 1)
+      ctx.globalAlpha = current ? 1 : 0.82
+      ctx.setLineDash([5, 6])
+      pen(ctx, path, "#05152dde", current ? 4.7 : 3.8)
+      pen(ctx, path, current ? "#fff6cf" : "#fcf4da", current ? 2.5 : 1.9)
+    }
+    ctx.globalAlpha = 1
+    ctx.setLineDash([])
+    const scale = relief ? reliefScale(view.range) * (1 - smooth(3900, 9500, view.range)) : 0
+    const draw = (i: number) => {
+      const place = book.stops[i]
+      const { x, y, facing, visible } = view.project(
+        place.lon,
+        place.lat,
+        scale ? tiles.elevation(place) * scale : 0,
+      )
+      if (!visible || facing < 0.045 || x < -16 || y < -16 || x > view.width + 16 || y > view.height + 16)
+        return
+      if (this.stops.some((p) => Math.hypot(p.x - x, p.y - y) < 34)) return
+      this.stops.push({ x, y, index: i })
+      const active = i === index
+      ctx.beginPath()
+      ctx.arc(x, y, active ? 14 : 11.5, 0, Math.PI * 2)
+      ctx.fillStyle = active ? "#ffda93" : "#0a192deb"
+      ctx.strokeStyle = active ? "#102033" : "#ffe5b6"
+      ctx.lineWidth = active ? 2 : 1.4
+      ctx.shadowBlur = 6
+      ctx.shadowColor = "#071320"
+      ctx.fill()
+      ctx.stroke()
+      ctx.shadowBlur = 0
+      if (active) {
+        ctx.beginPath()
+        ctx.arc(x, y, 18, 0, Math.PI * 2)
+        ctx.strokeStyle = "#ffedc5"
+        ctx.lineWidth = 1.5
+        ctx.stroke()
+      }
+      ctx.font = "750 " + (active ? 14 : 12) + "px 'Manrope Variable', sans-serif"
+      ctx.textAlign = "center"
+      ctx.textBaseline = "middle"
+      ctx.fillStyle = active ? "#131f2e" : "#ffedcc"
+      ctx.fillText(String(i + 1), x, y + 0.6)
+    }
+    draw(index)
+    // Keep the other end of the current leg visible in a cluster.
+    if (index > 0) draw(index - 1)
+    if (index + 1 < book.stops.length) draw(index + 1)
+    for (let i = 0; i < book.stops.length; i++) if (Math.abs(i - index) > 1) draw(i)
+    ctx.restore()
+  }
 
   near(point: Pixel, radius: number) {
     let candidate: Discovery | undefined,
@@ -107,8 +187,9 @@ export class OverlayPainter {
   ) {
     this.pins = []
     this.lines = []
+    this.stops = []
     if (!overlay) return
-    const { epoch, snapshot, compare, selected, territory, faults, points } = overlay
+    const { epoch, snapshot, compare, selected, territory, faults, points, scene } = overlay
     const scope = Math.min(Math.PI, (view.range / R) * 2.8 + 0.078)
     const kmPixel = view.range / view.focal
     const inScope = (trace: Trace) =>
@@ -133,29 +214,43 @@ export class OverlayPainter {
         for (const t of snapshot.borders) if (inScope(t)) border.addPath(project(t.points).path)
         // The early reconstructions can have unassigned areas. An outline
         // distinguishes those edges from the shared borders in gold.
-        if (territory || epoch.year < 1886) {
+        const spotlight = scene?.book.stops[scene.index].focus
+        if (territory || spotlight || epoch.year < 1886) {
           const edges = new Path2D(),
             focus = new Path2D(),
-            fill = new Path2D()
+            fill = new Path2D(),
+            domains = new Path2D()
           for (const polygon of snapshot.areas) {
             const active = polygon.code === territory
-            if (!active && epoch.year >= 1886) continue
-            if (!active && (polygon.maxY - polygon.minY) * 111 < kmPixel * 2) continue
+            const highlight = spotlight?.areas.includes(polygon.code)
+            if (!active && !highlight && epoch.year >= 1886) continue
+            if (!active && !highlight && (polygon.maxY - polygon.minY) * 111 < kmPixel * 2) continue
+            const area = highlight ? new Path2D() : undefined
             for (const ring of polygon.rings) {
               const { path, complete } = project(ring)
               if (active && complete) fill.addPath(path)
+              if (area) {
+                if (complete) area.addPath(path)
+                domains.addPath(path)
+              }
               if (active) focus.addPath(path)
               else edges.addPath(path)
             }
+            if (area) {
+              ctx.fillStyle = "#ffaf5147"
+              ctx.fill(area, "evenodd")
+            }
           }
-          pen(ctx, edges, "#ffdd9e7a", 0.9)
+          pen(ctx, edges, epoch.regional ? "#ffda87" : "#ffdd9e8a", epoch.regional ? 1.6 : 0.95)
+          pen(ctx, domains, "#7d3c0e8a", 4)
+          pen(ctx, domains, "#ffc16b", 2.6)
           ctx.fillStyle = "#fada8d35"
           ctx.fill(fill, "evenodd")
           pen(ctx, focus, "#fff8dd", 2.3)
         }
         const w = 2.2 - 0.7 * smooth(1800, 17000, view.range)
-        pen(ctx, border, "#221605ce", w + 1.85)
-        pen(ctx, border, "#ffda87", w)
+        pen(ctx, border, "#221605ce", w + (spotlight ? 0.4 : 1.85))
+        pen(ctx, border, "#ffda87", w * (spotlight ? 0.72 : 1))
       }
     }
 
@@ -209,6 +304,7 @@ export class OverlayPainter {
       if (selected) add(selected)
       for (const item of points) if (item !== selected) add(item)
     }
+    if (scene) this.drawStory(ctx, view, tiles, project, relief, scene)
     ctx.restore()
   }
 }

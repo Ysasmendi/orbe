@@ -16,12 +16,15 @@ import type { Expedition } from "./flight.ts"
 import type { Discovery } from "../layers.ts"
 
 type Hover =
-  { point: Pixel; section: Segment; item?: never } | { point: Pixel; item: Discovery; section?: never }
+  | { point: Pixel; section: Segment; item?: never; stop?: never }
+  | { point: Pixel; item: Discovery; section?: never; stop?: never }
+  | { point: Pixel; stop: number; section?: never; item?: never }
 type MapEvents = {
   ready: (hardware: boolean) => void
   change: (pose: Pose, localOnly: boolean, photo: boolean, edition?: string) => void
   pick: (selection?: Selection) => void
   discover: (item: Discovery) => void
+  stop: (index: number) => void
   territory: (position?: Position) => void
   hover: (hover?: Hover) => void
   error: (message: string) => void
@@ -71,6 +74,7 @@ export class Globe {
   private controller = new AbortController()
   private hover?: Segment
   private hotspot?: Discovery
+  private stopIndex?: number
   private lastTap?: { time: number; point: Pixel }
   private pickTimeout?: ReturnType<typeof setTimeout>
 
@@ -278,7 +282,8 @@ export class Globe {
   }
 
   private hideHover = () => {
-    if (!this.hover && !this.hotspot) return
+    if (!this.hover && !this.hotspot && this.stopIndex === undefined) return
+    this.stopIndex = undefined
     this.hotspot = undefined
     this.hover = undefined
     this.node.classList.remove("on-border")
@@ -336,6 +341,14 @@ export class Globe {
     const original = this.pointers.get(e.pointerId)
     if (!original) {
       if (this.pointers.size || e.pointerType === "touch" || this.rig.flying || this.expedition) return
+      const stop = this.borders.overlays.nearStop(point, 5)
+      if (stop !== undefined) {
+        this.stopIndex = stop
+        this.node.classList.add("on-border")
+        this.events.hover({ point, stop })
+        return
+      }
+      if (this.stopIndex !== undefined) this.hideHover()
       const item = this.borders.overlays.near(point, 5)
       if (item) {
         if (item !== this.hotspot) {
@@ -426,6 +439,11 @@ export class Globe {
     clearTimeout(this.pickTimeout)
     this.pickTimeout = setTimeout(() => {
       if (this.expedition) return
+      const stop = this.borders.overlays.nearStop(point, p.touch ? 10 : 5)
+      if (stop !== undefined) {
+        this.events.stop(stop)
+        return
+      }
       const discovery = this.borders.overlays.near(point, p.touch ? 10 : 5)
       if (discovery) {
         this.events.discover(discovery)

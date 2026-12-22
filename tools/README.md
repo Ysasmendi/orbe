@@ -14,6 +14,8 @@ python tools/sources.py
 
 Por defecto, `sources.py` descarga las fuentes a `tools/data/` y verifica la suma SHA-256 de cada archivo de [inputs.json](inputs.json) antes de descomprimirlo. El manifiesto de las capas temáticas es [layer-inputs.json](../public/layers/sources/layer-inputs.json). Puedes limitar las descargas con `--only earth`, `--only layers` o `--only music`, o añadir `--check` para comprobar los ficheros locales sin descargar nada. Si una fuente cambia de versión, revisa la edición antes de cambiar el manifiesto. En particular, el importador de Natural Earth identifica por índice algunas líneas especiales. Los mosaicos de detalle se preparan aparte.
 
+Las ilustraciones de [Relatos](../public/stories/sources.json) se descargan en `tools/data/stories/` con `--only stories`. El visor usa las copias de `public/stories/`. Comprueba estas últimas con `python tools/sources.py public --only stories --check`. Los títulos, las atribuciones y el encuadre se guardan en [art.json](../src/stories/art.json). Tras cualquier cambio de ilustración, actualiza ambos archivos y ejecuta `npm run credits`.
+
 La edición utiliza Natural Earth 1:10 millones, ETOPO 2022 Ice Surface de 60 segundos de arco, NASA Blue Marble de julio de 2004, LSIB 11.4 y la textura de nubes de Solar System Scope. El pequeño archivo [vat.geojson](vat.geojson) viene del [registro gbOpen del Vaticano](https://www.geoboundaries.org/api/current/gbOpen/VAT/ADM0/), edición VAT-ADM0-52476719 de dominio público.
 
 ## Procesamiento
@@ -55,6 +57,16 @@ node tools/record.mjs --all
 - **orbit.mjs** arranca un servidor de desarrollo temporal y Chromium con WebGL 2 para renderizar la imagen de arranque usando el mismo motor del visor. Respeta `CHROMIUM_PATH` y la instalación de Chromium de Playwright.
 
 Los comandos de Python que leen datos permiten indicar un directorio diferente como primer argumento. Para `orchestra.py` indica el subdirectorio `vsco` de esa ruta.
+
+## Revisar la línea del tiempo y los relatos
+
+[history.py](../public/layers/sources/history.py) lee 33 GeoJSON de Historical Basemaps, el archivo de CShapes 2.0 y el de estados y territorios de la Newberry Library. Las tres fuentes conservan sus propios criterios y condiciones de uso. La [tabla de nombres](../public/layers/sources/early-names.psv) y las excepciones fechadas de la función `label` evitan aplicar mecánicamente los nombres de países modernos a jurisdicciones más antiguas.
+
+Las fechas en [epochs.ts](../src/epochs.ts) usan años civiles. El año −1 precede al 1. El valor interno 0 indica el atlas de hoy. El identificador de un mapa mundial es su año y la serie estadounidense lleva el prefijo `eeuu-`. El mapa mundial de 1783 y el de sus estados tienen archivos, enlaces y entradas de caché independientes. El visor solo pide los archivos de las fechas que se consultan.
+
+Cada parada en [stories](../src/stories/) identifica el episodio, su fecha y lugar, el mapa elegido y una lectura. Las áreas iluminadas deben coincidir con los nombres del mapa. Los puntos auxiliares se expresan como pares de longitud y latitud. `include` añade lugares al encuadre sin dibujar una línea. `via` conecta con la parada anterior en un viaje real. `journey` ilustra un trayecto que parte del punto actual y solo aparece en ese episodio. `connect` enlaza dos episodios de libros diferentes en ambas direcciones.
+
+Las pruebas de [historia](../tests/history.test.ts) verifican identificadores, enlaces, áreas, ilustraciones y el encuadre de los recorridos. Tras cambiar las fechas o los relatos, ejecuta también las pruebas de navegación con `npm run build` y `npm run test:e2e -- atlas-layers`.
 
 ## Revisar una frontera
 
