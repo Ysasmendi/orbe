@@ -2,11 +2,14 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync, statSync } from "node:fs"
 import {
+  approximateLength,
   categories,
   countryAt,
+  distribution,
   lineSources,
   neighbor,
   origins,
+  percent,
   statusLabels,
   studyUrl,
   types,
@@ -61,6 +64,22 @@ test("the published atlas is linked in both directions and has usable geometry",
   }
 })
 
+test("no pair double-counts the same piece of a border in either direction", () => {
+  for (const border of Object.values(atlas.borders)) {
+    const edges = new Set<string>()
+    for (const { points } of border.sections) {
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1].join(","),
+          b = points[i].join(",")
+        if (a === b) continue
+        const edge = a < b ? a + "|" + b : b + "|" + a
+        assert.ok(!edges.has(edge), border.pair + " " + edge)
+        edges.add(edge)
+      }
+    }
+  }
+})
+
 test("the detailed survey covers the Everest crest and preserves other sources at disputed sectors", () => {
   const updated = Object.values(atlas.borders).filter((b) => b.sections.some((s) => s.source === "lsib"))
   assert.ok(updated.length >= 275)
@@ -95,6 +114,37 @@ test("political context and terrain filters remain independent", () => {
     assert.ok(results("water").includes(pair))
     assert.ok(results("straight").includes(pair))
   }
+})
+
+test("the length chart measures the same border lines in both modes", () => {
+  for (const country of atlas.names) {
+    const weights = distribution(country.borders, false)
+    const context = distribution(country.borders, true)
+    assert.equal(weights.total, context.total)
+    for (const summary of [weights, context]) {
+      if (!country.borders.length) {
+        assert.deepEqual(summary, { total: 0, parts: [] })
+        continue
+      }
+      assert.ok(Math.abs(summary.parts.reduce((n, p) => n + p.share, 0) - 1) < 1e-8)
+      assert.ok(summary.parts.every((p, i) => p.km > 0 && (!i || summary.parts[i - 1].km >= p.km)))
+    }
+    assert.ok(context.parts.every((p) => p.type in origins))
+  }
+  const b = atlas.borders["ESP-FRA"]
+  const mountains = distribution([b], false).parts[0]
+  assert.equal(mountains.type, "ridge")
+  assert.ok(mountains.share > 0.8 && mountains.share < 1)
+  assert.equal(distribution([b], true).parts[0].share, 1)
+  const raya = distribution([atlas.borders["ESP-PRT"]], false)
+  assert.ok(raya.total > 1200 && raya.total < 1290)
+  assert.equal(raya.parts[0].type, "water")
+  assert.ok(raya.parts[0].share > 0.5 && raya.parts[0].share < 0.75)
+  assert.equal(approximateLength(0.156), "≈ 160 m")
+  assert.equal(approximateLength(1290.42), "≈ 1300 km")
+  assert.equal(percent(0.008), "<1 %")
+  assert.equal(percent(0.998), ">99 %")
+  assert.equal(percent(1), "100 %")
 })
 
 test("country lookup works inside enclaves and on both sides of the world", () => {

@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent
 MANIFEST = json.loads((ROOT / "inputs.json").read_text())
 URLS = {
     "LSIB.zip": "https://data.geodata.state.gov/LSIB.zip",
+    "gshhg-shp-2.3.7.zip": "https://www.soest.hawaii.edu/pwessel/gshhg/gshhg-shp-2.3.7.zip",
     "etopo.tif": "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/"
     "60s_surface_elev_gtif/ETOPO_2022_v1_60s_N90W180_surface.tif",
     "july.jpg": "https://assets.science.nasa.gov/content/dam/science/esd/eo/images/"
@@ -63,6 +64,12 @@ def extract(path):
             with ZipFile(BytesIO(archive.read(stem + ".zip"))) as release:
                 for ext in (".shp", ".shx", ".dbf", ".prj", ".cpg"):
                     release.extract("data/" + stem + ext, path.parent)
+        elif path.name == "gshhg-shp-2.3.7.zip":
+            for level in range(1, 5):
+                for ext in (".shp", ".shx", ".dbf", ".prj"):
+                    archive.extract(f"WDBII_shp/f/WDBII_river_f_L0{level}{ext}", path.parent)
+            for name in ("LICENSE.TXT", "COPYING.LESSERv3"):
+                archive.extract(name, path.parent / "WDBII_shp")
         else:
             for ext in (".shp", ".shx", ".dbf", ".prj", ".cpg", ".VERSION.txt"):
                 archive.extract(path.stem + ext, path.parent)

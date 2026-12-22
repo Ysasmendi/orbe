@@ -446,6 +446,19 @@ export default function App() {
           <Details
             key={target.kind}
             {...{ target, atlas, bookmark, copy, tour, setTour }}
+            colors={{
+              byOrigin,
+              selected: shown.length === 1 ? shown[0] : undefined,
+              change: (origin) => {
+                setByOrigin(origin)
+                setShown(types)
+                setEnabled(true)
+              },
+              isolate: (type) => {
+                setShown(type ? [type] : types)
+                setEnabled(true)
+              },
+            }}
             back={trail.length ? back : undefined}
             close={dismiss}
             go={visit}

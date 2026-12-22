@@ -160,6 +160,34 @@ export function neighbor(border: Border, country: Country) {
 
 export const hasCountry = (border: Border, code: string) => border.a.code === code || border.b.code === code
 
+// Use the geodesic length of the displayed paths, so that a short enclave
+// and a continental watershed don't contribute the same share.
+export function distribution(borders: Border[], byOrigin: boolean) {
+  const grouped = new Map<Category, number>()
+  let total = 0
+  for (const border of borders) {
+    for (const section of border.sections) {
+      const type = byOrigin ? border.origin : section.type
+      grouped.set(type, (grouped.get(type) ?? 0) + section.km)
+      total += section.km
+    }
+  }
+  const parts = Array.from(grouped, ([type, km]) => ({ type, km, share: km / total }))
+  parts.sort((a, b) => b.km - a.km)
+  return { total, parts }
+}
+
+const rounded = new Intl.NumberFormat("es-ES", { maximumSignificantDigits: 2 })
+export function approximateLength(km: number) {
+  return "≈ " + (km < 1 ? rounded.format(km * 1000) + " m" : rounded.format(km) + " km")
+}
+
+export function percent(share: number) {
+  if (share < 0.01) return "<1 %"
+  if (share > 0.99 && share < 1) return ">99 %"
+  return Math.round(share * 100) + " %"
+}
+
 export function studyUrl(study: number) {
   const prefix = [47, 67, 148, 149, 156, 157, 158].includes(study) ? "IBS" : "ibs"
   return (

@@ -88,15 +88,23 @@ void main() {
     float steep=length(slope);
     float rock=smoothstep(.21,.89,steep+.095*noise.r);
     float ice=smoothstep(.51,.91,base.b);
-    float waterMask=max(sea*(1.-smoothstep(-.001,.008,depth)),1.-smoothstep(-.009,.0,depth));
+    // At high zoom a DEM may give 0 over the ocean. Conversely, land in
+    // inland depressions can lie below sea level. Prefer the coastline
+    // or an actual water classification to testing the sign of the DEM.
+    float waterMask=sea*(1.-smoothstep(.0,.015,depth));
     vec3 stone=mix(vec3(.56,.46,.33),vec3(.35,.34,.34),ice);
     color=mix(min(base,vec3(.93)),stone,rock*(.42+.47*ice));
     if(coverCrop.z>0.){
       vec2 coverUV=coverCrop.xy+vGrid*coverCrop.z+noise.gb*.0017;
       vec4 material=texture2D(landCover,coverUV);
+      float valid=min(1.,material.a*255./128.);
+      float frozen=max(0.,(material.a*255.-128.)/127.);
+      // Linear filtering at a transparent ocean edge attenuates RGB as
+      // well as validity. Undo that attenuation before blending once.
+      material.rgb=clamp(material.rgb/max(.001,valid),0.,1.);
       float dry=smoothstep(-.085,.17,base.r-base.g);
       float warm=smoothstep(0.,.22,base.r-base.b);
-      float amount=vDetail.y*(1.-smoothstep(300.,900.,distanceToTarget))*(1.-smoothstep(1.7,3.8,dist/distanceToTarget));
+      float amount=valid*vDetail.y*(1.-smoothstep(300.,900.,distanceToTarget))*(1.-smoothstep(1.7,3.8,dist/distanceToTarget));
       vec3 forest=mix(vec3(.044,.27,.18),vec3(.245,.36,.11),dry);
       vec3 grass=mix(vec3(.42,.60,.25),vec3(.79,.66,.365),dry);
       grass=mix(grass,vec3(.59,.51,.405),smoothstep(3.,5.6,depth));
@@ -108,16 +116,20 @@ void main() {
       earth=mix(earth,base,.33*(1.-sea));
       earth=mix(earth,stone,.62*rock);
       vec3 snow=mix(vec3(.88,.94,.98),stone,.8*smoothstep(.38,.93,steep));
-      earth=mix(earth,snow,material.a);
+      earth=mix(earth,snow,frozen);
       color=mix(color,earth,amount*.86);
-      waterMask=mix(waterMask,max(material.b,1.-smoothstep(-.09,-.02,depth)),amount);
+      waterMask=mix(waterMask,material.b,amount);
     }
     color*=1.+noise.r*.21+noise.g*.075;
     color*=clamp(.66+.55*light,.27,1.08);
     color=mix(color,vec3(.125,.21,.38),.31*(1.-smoothstep(-.3,.46,light)));
     color+=vec3(.095,.076,.05)*smoothstep(.65,.97,light)*(.66-ice);
-    vec3 water=mix(vec3(.026,.135,.29),vec3(.04,.44,.53),exp(min(0.,depth)*8.));
-    water=mix(water,base,sea*.6);
+    // Keep ETOPO's consistent bathymetry across DEM providers and levels.
+    // WorldCover supplies the smaller lakes and intricate coastal edges.
+    vec3 water=mix(vec3(.028,.335,.445),local,sea);
+    float ripple=dot(noise,vec3(.025,.037,.021));
+    water+=vec3(.17,.56,.67)*ripple;
+    water+=vec3(.035,.09,.13)*pow(1.-facing,3.);
     color=mix(color,water,waterMask);
     color=mix(local,color,vDetail.x);
   }

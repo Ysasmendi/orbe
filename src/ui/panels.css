@@ -254,14 +254,12 @@
   background: var(--line);
   margin: 22px 0 18px;
 }
-.neighbors,
-.trace-options {
+.neighbors {
   display: flex;
   flex-direction: column;
   margin: 9px -10px -8px;
 }
-.neighbors button,
-.trace-options button {
+.neighbors button {
   padding: 11px 10px;
   justify-content: flex-start;
   gap: 9px;
@@ -270,11 +268,12 @@
   text-align: left;
 }
 .neighbors button:hover,
-.trace-options button:hover {
+.breakdown button:hover,
+.breakdown button[aria-pressed="true"] {
   background: var(--hover);
 }
 .neighbors button > svg,
-.trace-options button > svg {
+.breakdown button > svg {
   color: #8e9bb1;
 }
 .samples {
@@ -289,14 +288,71 @@
 .neighbors small {
   font-size: 11.5px;
 }
-.trace-options button small {
-  margin-left: auto;
-  color: var(--secondary);
-  font-size: 11.5px;
+.composition {
+  margin-top: 20px;
 }
-.trace-options button span {
-  font-size: 13.5px;
-  font-weight: 600;
+.measure,
+.breakdown > :is(button, div) {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+}
+.measure {
+  color: var(--secondary);
+  justify-content: space-between;
+  margin-top: 15px;
+}
+.measure strong {
+  color: var(--text);
+  font-weight: 650;
+}
+.bar {
+  display: flex;
+  gap: 2px;
+  margin: 9px 0 8px;
+  height: 7px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.bar span {
+  min-width: 1px;
+}
+.breakdown {
+  margin: 0 -8px -6px;
+}
+.breakdown > :is(button, div) {
+  width: 100%;
+  padding: 7px 8px;
+  text-align: left;
+  border-radius: 9px;
+  min-height: 34px;
+}
+.breakdown .sample {
+  width: 12px;
+}
+.breakdown small {
+  display: block;
+  font-size: 10.5px;
+  margin-top: 1px;
+  color: var(--secondary);
+}
+.breakdown .km {
+  color: var(--secondary);
+  margin-left: auto;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.breakdown strong {
+  min-width: 43px;
+  text-align: right;
+  white-space: nowrap;
+  font-weight: 660;
+}
+.breakdown button[aria-pressed="true"] strong {
+  color: var(--gold);
 }
 .section-picker {
   display: flex;

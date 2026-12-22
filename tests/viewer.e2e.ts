@@ -159,6 +159,33 @@ test("search, shared sections, country neighbours, saved places and links", asyn
   await expect(page.getByRole("dialog")).toContainText("Tu colección de lugares")
 })
 
+test("country length shares filter the map and its list of neighbours", async ({ page }) => {
+  await start(page, "#pais/ESP")
+  const sheet = details(page)
+  const neighbours = sheet.locator(".neighbors button")
+  await expect(neighbours).toHaveCount(5)
+  await expect(sheet).toContainText("Longitud en el mapa")
+  await button(page, "Filtrar por Ríos y lagos").click()
+  await expect(neighbours).toHaveCount(2)
+  await expect(sheet).toContainText("Portugal")
+  await expect(sheet).not.toContainText("Gibraltar")
+  await button(page, "Origen").click()
+  await expect(neighbours).toHaveCount(5)
+  await expect(button(page, "Filtrar por Ríos y lagos")).toHaveCount(0)
+  await button(page, "Filtrar por Políticas").click()
+  await expect(neighbours).toHaveCount(1)
+  await expect(neighbours.first()).toContainText("Gibraltar")
+  await button(page, "Mostrar todas").click()
+  await sheet.getByRole("button", { name: /Francia/ }).click()
+  await expect(sheet.locator(".breakdown")).toContainText("100 %")
+  await button(page, "Trazado").click()
+  await expect(sheet.locator(".breakdown")).toContainText("Montañas")
+  await sheet.getByRole("button", { name: /Ríos y lagos/ }).click()
+  await expect(sheet).toContainText("Cartografía")
+  await button(page, "Ver la frontera completa").click()
+  await expect(page).toHaveURL(/#frontera\/ESP-FRA$/)
+})
+
 test("guided visits, horizon and terrain remain usable when the online elevation service is unavailable", async ({
   page,
 }) => {

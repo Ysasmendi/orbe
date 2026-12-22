@@ -46,6 +46,8 @@ def detailed_lines(directory):
         for g in sh.get_parts(sh.line_merge(shape(f.shape.__geo_interface__))):
             tol = min(0.00006 if key in ["BEL-NLD", "BEL-DEU"] else 0.00046, g.length / 2600)
             simple = g.simplify(tol, preserve_topology=False)
+            if not simple.is_simple:
+                simple = g.simplify(tol, preserve_topology=True)
             if not simple.is_empty:
                 features[key].append(simple)
     return features
@@ -124,7 +126,9 @@ def join_endpoints(edges):
                 continue
             pts = edge.refined if i == 0 else edge.refined[::-1]
             delta = anchor - pts[0]
-            dist = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]
+            # Use straight-line distance so both banks of a tight meander
+            # move together. Distance along the path can fold a loop over.
+            dist = np.linalg.norm(pts - pts[0], axis=1)
             d = min(dist[-1] * 0.45, 3 * np.linalg.norm(delta))
             if d > 0:
                 pts += np.clip(1 - dist / d, 0, 1)[:, None] * delta
@@ -176,28 +180,40 @@ def update_ring(ring, edges):
     indices = {node(xy): i for i, xy in enumerate(coords)}
     edits = []
     for edge in edges:
-        matches = [(j, indices[q]) for j, xy in enumerate(edge.old) if (q := node(xy)) in indices]
-        if len(matches) < max(2, len(edge.old) * 0.8):
+        old = edge.old
+        replacement = edge.points
+        matches = [(j, indices[q]) for j, xy in enumerate(old) if (q := node(xy)) in indices]
+        if len(matches) < 2:
             continue
-        if np.array_equal(edge.old[0], edge.old[-1]):
+        if np.array_equal(old[0], old[-1]):
             if len(matches) > 0.82 * n:
                 return edge.points
             continue
+        # The two shores of the Saint Lawrence, for example, are separate
+        # Canadian polygons. Match just the run on the current shore.
+        if len(matches) < len(old) * 0.8 and len(old) > 3:
+            first, last = matches[0][0], matches[-1][0]
+            if len(matches) < max(8, (last - first + 1) * 0.9):
+                continue
+            old = old[first : last + 1]
+            replacement = match(LineString(old), [LineString(replacement)])
+            if replacement is None:
+                continue
+            matches = [(j - first, index) for j, index in matches]
         # Moving forward on the country ring can mean following the
         # international boundary in either direction.
         steps = [(b[1] - a[1]) % n for a, b in itertools.pairwise(matches)]
         forward = sum(1 if s < n / 2 else -1 for s in steps) > 0
         j, a = matches[0]
         k, b = matches[-1]
-        replacement = edge.points
         if not forward:
             a, b = b, a
             replacement = replacement[::-1]
         # Only reach past a matched vertex to include an unmatched endpoint
         # if the next original vertex is closer to it.
-        old = edge.old if forward else edge.old[::-1]
-        start_missing = j > 0 if forward else k < len(edge.old) - 1
-        end_missing = k < len(edge.old) - 1 if forward else j > 0
+        old = old if forward else old[::-1]
+        start_missing = j > 0 if forward else k < len(old) - 1
+        end_missing = k < len(old) - 1 if forward else j > 0
         if start_missing and np.linalg.norm(coords[a - 1] - old[0]) < np.linalg.norm(coords[a] - old[0]):
             a = (a - 1) % n
         if end_missing and np.linalg.norm(coords[(b + 1) % n] - old[-1]) < np.linalg.norm(
@@ -205,7 +221,7 @@ def update_ring(ring, edges):
         ):
             b = (b + 1) % n
         count = (b - a) % n
-        if count > 0 and count < 1.6 * len(edge.old):
+        if count > 0 and count < 1.6 * len(old):
             edits.append((a, count, replacement))
     if not edits:
         return sh.get_coordinates(ring)

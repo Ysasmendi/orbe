@@ -151,8 +151,16 @@ def encode(coords):
 
 def boundary(ring, lookup, tolerance):
     points = detailed_ring(ring, lookup)
-    simple = LineString(points).simplify(tolerance)
-    return encode(simple.coords)
+    simple = sh.Polygon(points).simplify(tolerance)
+    # A detailed border can cross a highly generalized inlet at its mouth.
+    # Resolve tiny loops before packing the ring at five decimal places.
+    rounded = sh.Polygon(np.round(sh.get_coordinates(simple.exterior), 5))
+    if not rounded.is_valid:
+        clean = rounded.buffer(0)
+        if clean.is_empty:
+            return encode(ring.coords)
+        rounded = max(sh.get_parts(clean), key=lambda p: p.area)
+    return encode(rounded.exterior.coords)
 
 
 def countries(edges):
@@ -216,13 +224,24 @@ def notes():
 class Geography:
     def __init__(self):
         river_parts = []
-        for f in layer("rivers_lake_centerlines").iterShapeRecords():
-            if "Canal" in f.record.featurecla:
+        rivers = ("rivers_lake_centerlines", "rivers_europe", "rivers_north_america")
+        for f in itertools.chain.from_iterable(layer(name).iterShapeRecords() for name in rivers):
+            if f.shape.shapeType == shapefile.NULL or "Canal" in f.record.featurecla:
                 continue
             for part in sh.get_parts(shape(f.shape.__geo_interface__)):
                 x = sh.get_coordinates(part)
                 for pos in range(0, len(x) - 1, 32):
                     river_parts.append(LineString(x[pos : pos + 33]))
+        # Compare with the unsmoothed permanent reaches of World Data Bank
+        # II. This is a proximity test only. All displayed border vertices
+        # still come from the political layers. Omit canals and dry washes.
+        for level in range(1, 5):
+            source = DATA / "WDBII_shp" / "f" / f"WDBII_river_f_L0{level}"
+            for river in shapefile.Reader(str(source)).iterShapes():
+                for part in sh.get_parts(shape(river.__geo_interface__)):
+                    x = sh.get_coordinates(part)
+                    for pos in range(0, len(x) - 1, 32):
+                        river_parts.append(LineString(x[pos : pos + 33]))
         self.water = sh.STRtree(
             river_parts + [shape(f.__geo_interface__) for f in layer("lakes").iterShapes()]
         )
@@ -301,10 +320,6 @@ class Geography:
             trace[(x > -1.55) & (x < 3.15) & (y > 42.29) & (trace == "other")] = "ridge"
             if line.length < 0.23:
                 trace[:] = "other"
-        if key == "ESP-PRT":
-            trace[(y < 37.95) | ((y > 41.83) & (x < -8.2)) | ((y > 41.03) & (y < 41.6) & (x > -6.85))] = (
-                "water"
-            )
         if key == "EGY-SDN":
             trace[abs(y - 22) < 0.055] = "straight"
         if key == "EGY-LBY":
@@ -315,6 +330,9 @@ class Geography:
             trace[abs(y + 1) < 0.06] = "straight"
         if key == "BGR-ROU":
             trace[x < 27.25] = "water"
+        if key == "IRQ-KWT":
+            # Wadi al-Batin is an intermittent dry valley.
+            trace[trace == "water"] = "other"
         if key == "CRI-NIC":
             trace[x > -84.65] = "water"
         if key == "CHN-NPL":
@@ -348,6 +366,37 @@ class Geography:
         # Retain short, identifiable transitions through smoothing.
         if key == "ESP-FRA":
             trace[(x < -1.751) & (y > 43.297)] = "water"
+        if key == "ESP-PRT":
+            # The international courses of the Águeda, Erjas and several
+            # smaller tributaries are missing in the world-scale hydrography.
+            # Approximate ends checked against MITECO's rios_comp_pfaf map.
+            # Snap to this edition's own chain without replacing geometry.
+            runs = [
+                (-7.398, 37.169, -7.251, 37.961),
+                (-6.959, 38.136, -6.969, 38.165),
+                (-6.938, 38.208, -7.113, 38.207),
+                (-7.146, 38.265, -7.170, 38.280),
+                (-7.282, 38.420, -7.270, 38.618),
+                (-7.105, 38.827, -7.044, 38.863),
+                (-7.146, 39.112, -7.222, 39.195),
+                (-7.308, 39.405, -7.018, 40.175),
+                (-6.802, 40.679, -6.192, 41.573),
+                (-6.555, 41.700, -6.519, 41.867),
+                (-7.185, 41.973, -7.176, 41.917),
+                (-7.392, 41.835, -7.426, 41.827),
+                (-7.614, 41.837, -7.594, 41.880),
+                (-8.168, 41.870, -8.163, 41.976),
+                (-8.184, 42.067, -8.746, 41.965),
+            ]
+            for x1, y1, x2, y2 in runs:
+                targets = np.array([[x1, y1], [x2, y2]])
+                distance = np.linalg.norm((pts[None, :, :] - targets[:, None, :]) * metric, axis=2)
+                if distance.min(axis=1).max() < 2:
+                    a, b = sorted(distance.argmin(axis=1))
+                    trace[a : b + 1] = "water"
+        if key == "GRC-TUR":
+            # The land salient of Karaağaç departs from the Evros at Edirne.
+            trace[(y > 41.585) & (y < 41.67) & (x > 26.46)] = "other"
         if key == "ARE-OMN" and min(y) > 25.1 and max(y) < 25.44:
             trace[:] = "other"
         if key == "AFG-TJK":
@@ -378,6 +427,10 @@ def edges():
         if r.TYPE == "Water Indicator" and i not in (3, 4, 13, 14):
             continue
         key = a + "-" + b
+        # Natural Earth 5.1 repeats the Trancoso stretch as a separate
+        # feature. It is already present in the longer line (record 513).
+        if i == 512 and key == "ESP-PRT":
+            continue
         status = "regular"
         if r.FEATURECLA.startswith("Disputed"):
             status = "disputed"

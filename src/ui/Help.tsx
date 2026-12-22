@@ -12,7 +12,7 @@ const gestures = [
   {
     icon: MousePointer2,
     title: "Leer una frontera",
-    body: "Pulsa una línea de color para abrir su ficha o el interior de un país para ver sus vecinos.",
+    body: "Pulsa una línea para abrir su ficha o un país para ver sus vecinos. En la ficha del país, pulsa un color para filtrar los límites y la lista de vecinos a la vez.",
   },
   {
     icon: Move3d,
@@ -50,6 +50,16 @@ const sources = [
     "Natural Earth · escala 1:10 millones",
     "https://www.naturalearthdata.com/",
     "Países, territorios, límites terrestres y lugares naturales. Las coordenadas de los paisajes son centros visuales aproximados. Datos de dominio público.",
+  ],
+  [
+    "World Data Bank II · GSHHG 2.3.7",
+    "https://www.soest.hawaii.edu/pwessel/gshhg/",
+    "Red de ríos permanentes utilizada para contrastar la proximidad de los cauces. Paul Wessel y Walter H. F. Smith, Universidad de Hawái y NOAA.",
+  ],
+  [
+    "MITECO · Red hidrográfica de España",
+    "https://www.miteco.gob.es/es/cartografia-y-sig/ide/descargas/agua/red-hidrografica.html",
+    "Se contrastaron tramos fluviales de La Raya con el mapa de ríos completos clasificados según Pfafstetter modificado.",
   ],
   [
     "Large Scale International Boundaries · 11.4",
@@ -169,6 +179,11 @@ export function Help({ method, close }: { method: boolean; close: () => void }) 
               ))}
             </div>
             <h3>Una interpretación de conjunto</h3>
+            <p>
+              Los porcentajes de las fichas miden la longitud de los trazos de este mapa. Cada tramo cuenta
+              una sola vez. Son cifras aproximadas y redondeadas, sensibles a la escala, a la simplificación
+              de curvas y al criterio con que se representan los límites en disputa.
+            </p>
             <p>
               La clasificación combina notas editoriales con proximidad a la red hidrográfica, altura,
               pendiente y forma de la línea. Es una estimación a escala mundial. Los segmentos cortos y los

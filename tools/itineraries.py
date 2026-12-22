@@ -1,8 +1,8 @@
 """Generate the compact, optional close-up tile set for guided flights."""
 
+import argparse
 import json
 import subprocess
-import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPException
@@ -15,7 +15,12 @@ from urllib.request import Request, urlopen
 import numpy as np
 from PIL import Image
 
-DATA = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("tools/data")
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("data", type=Path, default=Path("tools/data"), nargs="?")
+parser.add_argument("--local", action="store_true", help="Only use the local cache")
+parser.add_argument("--layer", choices=("dem", "cover"), help="Only download one layer")
+args = parser.parse_args()
+DATA = args.data
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "public" / "earth" / "guides"
 INDEX = ROOT / "src" / "globe" / "regions.json"
@@ -42,11 +47,15 @@ def download(layer, key):
     if path.exists():
         return True
     cache = CACHE / (name + ".png")
-    if not cache.exists() and ("--local" in sys.argv or stopped[layer].is_set()):
+    if not cache.exists() and (args.local or stopped[layer].is_set()):
         return False
     for attempt in range(3):
         try:
             if not cache.exists():
+                # Pace the two independent sources. A rate limit stops all
+                # downloads from that source until a new explicit run.
+                if stopped[layer].wait(0.7 if layer == "cover" else 0.4):
+                    return False
                 req = Request(
                     url(layer, key),
                     headers={"User-Agent": "Orbe-Atlas/1.0 (educational terrain cartography)"},
@@ -90,7 +99,7 @@ def generate(layer):
     keys = itinerary[layer]
     n = 0
     errors = 0
-    with ThreadPoolExecutor(max_workers=2) as worker:
+    with ThreadPoolExecutor(max_workers=1 if layer == "cover" else 2) as worker:
         for i, ok in enumerate(worker.map(lambda key: download(layer, key), keys)):
             n += int(ok)
             errors = 0 if ok else errors + 1
@@ -105,7 +114,7 @@ itinerary = json.loads(
     subprocess.check_output(["node", "--experimental-strip-types", "tools/itineraries.ts"], cwd=ROOT)
 )
 with ThreadPoolExecutor(max_workers=2) as pool:
-    list(pool.map(generate, itinerary))
+    list(pool.map(generate, [args.layer] if args.layer else itinerary))
 available = {
     layer: sorted(key for key in ids if (OUT / (layer + "-" + key.replace("/", "-") + ".webp")).is_file())
     for layer, ids in itinerary.items()

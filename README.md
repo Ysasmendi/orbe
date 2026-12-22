@@ -53,10 +53,11 @@ En móvil, la leyenda se abre con el botón de capas. **Ajustes del mapa** permi
 
 ## Cómo leer el atlas
 
-Hay **258 países y territorios**, **341 parejas fronterizas**, **1.335 tramos** y **3.674 paisajes**. Se representan sobre todo límites terrestres, incluidos ríos y lagos, además de líneas de control y algunos límites especiales. No incluye una delimitación completa de los espacios marítimos.
+Hay **258 países y territorios**, **341 parejas fronterizas**, **1.446 tramos** y **3.674 paisajes**. Se representan sobre todo límites terrestres, incluidos ríos y lagos, además de líneas de control y algunos límites especiales. No incluye una delimitación completa de los espacios marítimos.
 
 - **Trazado** da prioridad a los ríos y lagos, las montañas y las alineaciones geométricas. Donde no se identifica uno de estos rasgos, indica el contexto histórico predominante. El filtro separa las fronteras naturales de las políticas y trazadas. Pulsar un color lo aísla.
 - **Origen** utiliza una categoría editorial por pareja. Distingue herencias coloniales, límites históricos, acuerdos políticos y conflictos o armisticios. Una misma frontera puede responder a varios procesos.
+- Las fichas de países y fronteras comparan los dos criterios con una barra de colores. Los porcentajes representan la longitud aproximada de las líneas dibujadas, calculada sobre el elipsoide WGS84. Están redondeados y pueden diferir de las cifras oficiales. En la ficha de un país, pulsa una categoría para filtrar también sus vecinos.
 - Cada ficha tiene una nota propia. En 182 fichas hay un enlace a un documento del archivo histórico *International Boundary Studies*. La fuente geométrica se indica en el tramo. El panel **Ayuda → Método** explica los criterios.
 
 La clasificación combina interpretación histórica con estimaciones sobre la forma de la línea, la elevación y la proximidad de ríos y lagos. Los contornos están simplificados, con detalle adicional de LSIB en 281 parejas. La línea en la isla de Hans es esquemática. Las categorías pueden fallar, en particular en tramos muy cortos, cauces móviles y territorios disputados. El atlas tiene finalidad educativa, sin validez jurídica ni actualización militar en tiempo real.

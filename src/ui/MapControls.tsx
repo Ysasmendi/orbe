@@ -28,7 +28,7 @@ import { coordinate } from "../geo"
 import type { Globe } from "../globe/engine"
 import type { Pose } from "../globe/camera"
 import type { Layers as LayerState } from "../globe/renderer"
-import { Close, IconButton, Stroke, Toggle } from "./common"
+import { Close, Coloring, IconButton, Stroke, Toggle } from "./common"
 
 export function Legend({
   enabled,
@@ -147,14 +147,7 @@ export function Legend({
                 })}
               </div>
             )}
-            <div className="mode-selector" role="group" aria-label="Color de las fronteras">
-              <button aria-pressed={!byOrigin} onClick={() => switchMode(false)}>
-                Trazado
-              </button>
-              <button aria-pressed={byOrigin} onClick={() => switchMode(true)}>
-                Origen
-              </button>
-            </div>
+            <Coloring byOrigin={byOrigin} change={switchMode} />
             <ul>
               {(byOrigin ? originTypes : types).map((k) => (
                 <li key={k} className={shown.includes(k) ? "" : "muted"}>

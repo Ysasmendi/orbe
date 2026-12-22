@@ -19,12 +19,22 @@ import {
   Route,
   Waypoints,
 } from "lucide-react"
-import { categories, lineSources, neighbor, origins, statusLabels, studyUrl } from "../atlas"
-import type { Atlas, Border, Country, Segment } from "../atlas"
+import {
+  approximateLength,
+  categories,
+  distribution,
+  lineSources,
+  neighbor,
+  origins,
+  percent,
+  statusLabels,
+  studyUrl,
+} from "../atlas"
+import type { Atlas, Border, Category, Country, Segment } from "../atlas"
 import type { Destination } from "../explore"
 import { chapters, byChapter, linkOf, surroundings } from "../explore"
 import { coordinate } from "../geo"
-import { Close, IconButton, Stroke } from "./common"
+import { Close, Coloring, IconButton, Stroke } from "./common"
 
 type Navigate = (target: Destination) => void
 
@@ -87,21 +97,111 @@ function LandscapeInfo({ id, atlas, go }: { id: string; atlas: Atlas; go: Naviga
   )
 }
 
-function CountryInfo({ country, go }: { country: Country; go: Navigate }) {
+type Colors = {
+  byOrigin: boolean
+  change: (origin: boolean) => void
+  selected?: Category
+  isolate: (type?: Category) => void
+}
+
+function Composition({
+  borders,
+  colors,
+  jump,
+}: {
+  borders: Border[]
+  colors: Colors
+  jump?: (type: Category) => void
+}) {
+  const { byOrigin, change, selected, isolate } = colors
+  const { total, parts } = distribution(borders, byOrigin)
+  return (
+    <section className="composition" aria-label="Distribución por longitud de las fronteras">
+      <Coloring byOrigin={byOrigin} change={change} />
+      <div className="measure">
+        <span>Longitud en el mapa</span>
+        <strong>{approximateLength(total)}</strong>
+      </div>
+      <div className="bar" aria-hidden>
+        {parts.map(({ type, share }) => (
+          <span
+            key={type}
+            style={{
+              flex: share,
+              background: categories[type].color,
+              opacity: selected && type !== selected ? 0.25 : 1,
+            }}
+          />
+        ))}
+      </div>
+      <div className="breakdown">
+        {parts.map(({ type, km, share }) => {
+          const label = categories[type].label
+          const segments = jump && !byOrigin ? borders[0].sections.filter((s) => s.type === type).length : 0
+          const text = (
+            <>
+              <Stroke type={type} small />
+              <span>
+                {label}
+                {segments > 0 && (
+                  <small>
+                    {segments} {segments === 1 ? "tramo" : "tramos"}
+                  </small>
+                )}
+              </span>
+              <span className="km">{approximateLength(km)}</span>
+              <strong>{percent(share)}</strong>
+            </>
+          )
+          if (jump && !byOrigin)
+            return (
+              <button key={type} onClick={() => jump(type)}>
+                {text}
+                <ChevronRight size={14} />
+              </button>
+            )
+          if (parts.length === 1) return <div key={type}>{text}</div>
+          return (
+            <button
+              key={type}
+              aria-pressed={selected === type}
+              aria-label={"Filtrar por " + label}
+              onClick={() => isolate(selected === type ? undefined : type)}
+            >
+              {text}
+            </button>
+          )
+        })}
+      </div>
+      {selected && (
+        <button className="text-link" onClick={() => isolate()}>
+          Mostrar todas
+        </button>
+      )}
+    </section>
+  )
+}
+
+function CountryInfo({ country, go, colors }: { country: Country; go: Navigate; colors: Colors }) {
+  const { selected, byOrigin } = colors
+  const matches = country.borders.filter(
+    (b) => !selected || (byOrigin ? b.origin === selected : b.types.includes(selected)),
+  )
   return (
     <>
       <h2>{country.name}</h2>
       <div className="subtitle">
         <Globe2 size={16} /> {country.region}
       </div>
-      <div className="rule" />
       {country.borders.length ? (
         <>
+          <Composition borders={country.borders} colors={colors} />
+          <div className="rule" />
           <h3 className="eyebrow">
-            Fronteras compartidas <span>{country.borders.length}</span>
+            Fronteras compartidas <span>{matches.length}</span>
           </h3>
           <div className="neighbors">
-            {country.borders.map((b) => {
+            {matches.map((b) => {
               const other = neighbor(b, country)
               return (
                 <button key={b.pair} onClick={() => go({ kind: "border", id: b.pair })}>
@@ -110,7 +210,7 @@ function CountryInfo({ country, go }: { country: Country; go: Navigate }) {
                     <small>{origins[b.origin]}</small>
                   </div>
                   <div className="samples">
-                    {b.types.slice(0, 3).map((t) => (
+                    {(selected ? [selected] : byOrigin ? [b.origin] : b.types.slice(0, 3)).map((t) => (
                       <Stroke key={t} type={t} small />
                     ))}
                   </div>
@@ -130,71 +230,57 @@ function CountryInfo({ country, go }: { country: Country; go: Navigate }) {
   )
 }
 
-function SectionPicker({ border, section, go }: { border: Border; section?: Segment; go: Navigate }) {
+function SectionPicker({
+  border,
+  section,
+  go,
+  colors,
+}: {
+  border: Border
+  section?: Segment
+  go: Navigate
+  colors: Colors
+}) {
   const n = border.sections.length
-  const i = section?.index ?? 0
   const jump = (section?: number) => go({ kind: "border", id: border.pair, section })
+  if (!section)
+    return (
+      <Composition
+        borders={[border]}
+        colors={colors}
+        jump={(type) => jump(border.sections.find((s) => s.type === type)!.index)}
+      />
+    )
+  const i = section.index
   return (
     <div className="traces">
       <h3 className="eyebrow">
-        Trazado{" "}
-        {section && (
-          <span>
-            Tramo {i + 1} de {n}
-          </span>
-        )}
+        Tramo {i + 1} de {n} <span>{approximateLength(section.km)}</span>
       </h3>
-      {section ? (
-        <>
-          <div className="section-picker">
-            <Stroke type={section.type} />
-            <strong>{categories[section.type].label}</strong>
-            {n > 1 && (
-              <>
-                <IconButton
-                  label="Tramo anterior"
-                  tip="none"
-                  className="bare"
-                  onClick={() => jump((i + n - 1) % n)}
-                >
-                  <ChevronLeft size={16} />
-                </IconButton>
-                <IconButton
-                  label="Tramo siguiente"
-                  tip="none"
-                  className="bare"
-                  onClick={() => jump((i + 1) % n)}
-                >
-                  <ChevronRight size={16} />
-                </IconButton>
-              </>
-            )}
-          </div>
-          <p>{categories[section.type].explanation}</p>
-          <p className="line-source">Cartografía · {lineSources[section.source]}</p>
-          {n > 1 && (
-            <button className="text-link" onClick={() => jump()}>
-              <Route size={15} /> Ver la frontera completa
-            </button>
-          )}
-        </>
-      ) : (
-        <div className="trace-options">
-          {border.types.map((k) => {
-            const list = border.sections.filter((s) => s.type === k)
-            return (
-              <button key={k} onClick={() => jump(list[0].index)}>
-                <Stroke type={k} />
-                <span>{categories[k].label}</span>
-                <small>
-                  {list.length} {list.length === 1 ? "tramo" : "tramos"}
-                </small>
-                <ChevronRight size={15} />
-              </button>
-            )
-          })}
-        </div>
-      )}
+      <div className="section-picker">
+        <Stroke type={section.type} />
+        <strong>{categories[section.type].label}</strong>
+        {n > 1 && (
+          <>
+            <IconButton
+              label="Tramo anterior"
+              tip="none"
+              className="bare"
+              onClick={() => jump((i + n - 1) % n)}
+            >
+              <ChevronLeft size={16} />
+            </IconButton>
+            <IconButton label="Tramo siguiente" tip="none" className="bare" onClick={() => jump((i + 1) % n)}>
+              <ChevronRight size={16} />
+            </IconButton>
+          </>
+        )}
+      </div>
+      <p>{categories[section.type].explanation}</p>
+      <p className="line-source">Cartografía · {lineSources[section.source]}</p>
+      <button className="text-link" onClick={() => jump()}>
+        <Route size={15} /> Ver la frontera completa
+      </button>
     </div>
   )
 }
@@ -204,11 +290,13 @@ function BorderInfo({
   section,
   go,
   method,
+  colors,
 }: {
   border: Border
   section?: Segment
   go: Navigate
   method: () => void
+  colors: Colors
 }) {
   const statuses = Array.from(new Set((section ? [section] : border.sections).map((s) => s.status))).filter(
     (s) => s !== "regular",
@@ -231,8 +319,8 @@ function BorderInfo({
           {statuses.map((s) => statusLabels[s]).join(" · ")}
         </div>
       )}
-      <div className="rule" />
-      <SectionPicker border={border} section={section} go={go} />
+      {section && <div className="rule" />}
+      <SectionPicker border={border} section={section} go={go} colors={colors} />
       {stops.length > 0 && (
         <div className="related-stops">
           {stops.map((stop) => (
@@ -324,6 +412,7 @@ function ChapterInfo({ id, atlas, go, tour, setTour }: { id: string; atlas: Atla
 export function Details({
   target,
   atlas,
+  colors,
   back,
   close,
   go,
@@ -337,6 +426,7 @@ export function Details({
 }: {
   target: Destination
   atlas: Atlas
+  colors: Colors
   back?: () => void
   close: () => void
   go: Navigate
@@ -392,7 +482,7 @@ export function Details({
         {target.kind === "landscape" ? (
           <LandscapeInfo id={target.id} atlas={atlas} go={go} />
         ) : target.kind === "country" ? (
-          <CountryInfo country={atlas.countries[target.id]} go={go} />
+          <CountryInfo country={atlas.countries[target.id]} go={go} colors={colors} />
         ) : target.kind === "chapter" ? (
           <ChapterInfo id={target.id} {...{ atlas, go, tour, setTour }} />
         ) : (
@@ -401,6 +491,7 @@ export function Details({
             section={target.section === undefined ? undefined : border!.sections[target.section]}
             go={go}
             method={method}
+            colors={colors}
           />
         )}
       </div>

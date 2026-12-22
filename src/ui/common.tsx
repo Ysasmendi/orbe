@@ -58,6 +58,19 @@ export function Stroke({ type, small = false }: { type: Category; small?: boolea
   )
 }
 
+export function Coloring({ byOrigin, change }: { byOrigin: boolean; change: (origin: boolean) => void }) {
+  return (
+    <div className="mode-selector" role="group" aria-label="Color de las fronteras">
+      <button aria-pressed={!byOrigin} onClick={() => change(false)}>
+        Trazado
+      </button>
+      <button aria-pressed={byOrigin} onClick={() => change(true)}>
+        Origen
+      </button>
+    </div>
+  )
+}
+
 export function Close({ onClick, label = "Cerrar" }: { onClick: () => void; label?: string }) {
   return (
     <IconButton label={label} tip="none" className="bare" onClick={onClick}>

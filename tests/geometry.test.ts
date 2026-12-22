@@ -236,6 +236,8 @@ test("cover conversion neutralizes artificial surfaces and separates forests, ro
     h: 1,
     rgba: new Uint8ClampedArray(rgb.flatMap((c) => [...c, 255])),
   })
-  assert.deepEqual([...data.slice(0, 12)], Array(12).fill(0))
-  assert.deepEqual([...data.slice(12)], [255, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 255, 0, 0, 255, 0])
+  assert.deepEqual([...data.slice(0, 12)], [0, 0, 0, 128, 0, 0, 0, 128, 0, 0, 0, 128])
+  assert.deepEqual([...data.slice(12)], [255, 0, 0, 128, 0, 255, 0, 128, 0, 0, 0, 255, 0, 0, 255, 128])
+  const missing = coverWeights({ w: 1, h: 1, rgba: new Uint8ClampedArray([0, 0, 0, 0]) })
+  assert.deepEqual([...missing], [0, 0, 0, 0])
 })
