@@ -20,11 +20,13 @@ import {
   Vector4,
   WebGLRenderer,
 } from "three"
-import { R, smooth, clamp, fromWorld, RAD } from "../geo.ts"
+import { terrainPixels } from "./terrain.ts"
+import elevationShader from "./elevation.glsl?raw"
+import { R, smooth } from "../geo.ts"
 import { FOV, reliefScale } from "./camera.ts"
 import type { Projection } from "./camera.ts"
 import { TileCache, sourceCrop, summitCrop } from "./tiles.ts"
-import { visibleCells, transitionEdges } from "./quadtree.ts"
+import { visibleCells, transitionEdges, skirtEdges } from "./quadtree.ts"
 import type { Raster } from "./tiles.ts"
 import type { Cell } from "./quadtree.ts"
 import { coverWeights, textureGrain } from "./cover.ts"
@@ -85,16 +87,16 @@ function grid(res: number) {
       const a = j * n + i
       triangles.push(a, a + n, a + 1, a + n, a + n + 1, a + 1)
     }
-  for (const [start, step] of [
-    [0, 1],
-    [res, n],
-    [res * n, -n],
-    [res * n, 1],
+  for (const [start, step, edge] of [
+    [0, 1, 3],
+    [res, n, 2],
+    [res * n, -n, 1],
+    [res * n, 1, 4],
   ]) {
     for (let i = 0; i <= res; i++) {
       const a = start + i * step
       const b = vertices.length / 3
-      vertices.push(vertices[a * 3], vertices[a * 3 + 1], 1)
+      vertices.push(vertices[a * 3], vertices[a * 3 + 1], edge)
       if (i) triangles.push(a - step, a, b, b, b - 1, a - step)
     }
   }
@@ -235,7 +237,7 @@ export class GlobeRenderer implements Painter {
           colorMap: { value: this.empty },
           altitude: { value: this.empty },
           terrarium: { value: false },
-          skirtDepth: { value: 0 },
+          skirtDepth: { value: new Vector4() },
           landCover: { value: this.empty },
           shadowCrop: { value: new Vector3() },
           demWidth: { value: 0 },
@@ -250,8 +252,8 @@ export class GlobeRenderer implements Painter {
           coverEdges: { value: new Vector4() },
         },
         side: DoubleSide,
-        vertexShader,
-        fragmentShader: sky + fragmentShader,
+        vertexShader: elevationShader + vertexShader,
+        fragmentShader: elevationShader + sky + fragmentShader,
       })
       const mesh = new Mesh(this.grids[0], material)
       mesh.frustumCulled = false
@@ -274,32 +276,14 @@ export class GlobeRenderer implements Painter {
     return t
   }
 
-  // Store two filtered slopes alongside the height. Unlike a screen-space
-  // derivative of the RGB-encoded DEM this stays stable as the camera moves.
-  private terrainTexture(r: Raster, cell: Pick<Cell, "y" | "z">) {
+  private terrainTexture(r: Raster, cell: Pick<Cell, "x" | "y" | "z">) {
     const existing = this.textures.get(r)
-    if (existing) return existing
-    const { w, h, rgba } = r.data!
-    const packed = new Uint8Array(w * h * 4)
-    const spacing = (2 * Math.PI * R * 1000) / (w * 2 ** cell.z)
-    const get = (i: number) => rgba[i] * 256 + rgba[i + 1] + rgba[i + 2] / 256
-    for (let y = 0; y < h; y++) {
-      const { lat } = fromWorld(0, (cell.y + (y + 0.5) / h) / 2 ** cell.z)
-      const step = spacing * Math.cos(lat * RAD)
-      for (let x = 0; x < w; x++) {
-        const i = (y * w + x) * 4
-        const dx =
-          (get(x < w - 1 ? i + 4 : i) - get(x > 0 ? i - 4 : i)) / (step * (x === 0 || x === w - 1 ? 1 : 2))
-        const dy =
-          (get(y < h - 1 ? i + 4 * w : i) - get(y > 0 ? i - 4 * w : i)) /
-          (step * (y === 0 || y === h - 1 ? 1 : 2))
-        packed[i] = rgba[i]
-        packed[i + 1] = rgba[i + 1]
-        packed[i + 2] = clamp(Math.round(dx * 74) + 128, 0, 255)
-        packed[i + 3] = clamp(Math.round(dy * 74) + 128, 0, 255)
-      }
-    }
-    const result = new DataTexture(packed, w, h)
+    const { w, h } = r.data!
+    const { mask, samples } = this.tiles.neighbours(cell.x, cell.y, cell.z, r.data!)
+    if (existing?.userData.mask === mask) return existing
+    existing?.dispose()
+    const result = new DataTexture(terrainPixels(r.data!, cell.y, cell.z, samples), w + 2, h + 2)
+    result.userData.mask = mask
     result.minFilter = result.magFilter = LinearFilter
     result.needsUpdate = true
     this.textures.set(r, result)
@@ -357,6 +341,12 @@ export class GlobeRenderer implements Painter {
       if (optical) satellite.add(cell.id)
       return { fine, cover, optical }
     })
+    const joined = new Map<string, { level: number; fade: number[] }>()
+    for (let i = 0; i < data.length; i++) {
+      const { fine } = data[i]
+      const cell = this.visible[i]
+      if (fine) joined.set(cell.id, { level: fine.z, fade: transitionEdges(cell, terrain) })
+    }
     const summit = this.tiles.summit
     u.summitMap.value = summit ? this.texture(summit.raster) : this.empty
     this.tiles.showingOptical = satellite.size > 0 || !!(summit && vegetation.size)
@@ -422,7 +412,7 @@ export class GlobeRenderer implements Painter {
         const dem = sourceCrop(cell, fine.z)
         p.demCrop.value.set(dem.x, dem.y, dem.scale)
         p.demWidth.value = (2 * Math.PI * R) / 2 ** fine.z
-        p.terrainEdges.value.fromArray(transitionEdges(cell, terrain))
+        p.terrainEdges.value.fromArray(joined.get(cell.id)!.fade)
         if (shadows) p.shadowCrop.value.fromArray(this.field.crop(cell))
       }
       p.landCover.value = cover ? this.coverTexture(cover.raster) : this.empty
@@ -440,9 +430,9 @@ export class GlobeRenderer implements Painter {
         p.opticalCrop.value.set(tile.x, tile.y, tile.scale)
         p.opticalEdges.value.fromArray(transitionEdges(cell, satellite))
       } else p.opticalCrop.value.set(0, 0, 0)
-      p.skirtDepth.value = layers.relief
-        ? Math.min(68, Math.max(3, range * 0.018))
-        : Math.max(0.05, range * 0.0005)
+      const skirt = layers.relief ? Math.min(68, Math.max(3, range * 0.018)) : Math.max(0.05, range * 0.0005)
+      if (fine) p.skirtDepth.value.fromArray(skirtEdges(cell, joined)).multiplyScalar(skirt)
+      else p.skirtDepth.value.setScalar(skirt)
     }
     for (let i = this.visible.length; i < this.pool.length; i++) this.pool[i].visible = false
     this.renderer.render(this.scene, camera)

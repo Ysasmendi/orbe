@@ -11,6 +11,23 @@ export const ancestor = (cell: Cell, z: number) => {
   return tileId(Math.floor(cell.x / d), Math.floor(cell.y / d), z)
 }
 
+// A skirt between matching grids can show through at grazing angles. Keep
+// it only at a change of mesh or DEM resolution, or where the two patches
+// have different fades to the base map at one end of the edge.
+type TerrainEdge = { level: number; fade: number[] }
+export function skirtEdges(cell: Cell, tiles: Map<string, TerrainEdge>) {
+  const { x, y, z } = cell
+  const current = tiles.get(cell.id)
+  const n = 2 ** z
+  function needs(dx: number, dy: number) {
+    const other = tiles.get(tileId((x + dx + n) % n, y + dy, z))
+    if (!current || !other || other.level !== current.level) return 1
+    const side = dx ? 2 : 0
+    return Number(current.fade[side] !== other.fade[side] || current.fade[side + 1] !== other.fade[side + 1])
+  }
+  return [needs(-1, 0), needs(1, 0), needs(0, -1), needs(0, 1)]
+}
+
 // Each unset edge keeps its full-resolution neighbour. At the edge of a
 // loaded region the vertex and fragment shaders fade back to the base map.
 export function transitionEdges(cell: Cell, loaded: Set<string>): [number, number, number, number] {

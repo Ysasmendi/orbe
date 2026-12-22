@@ -166,8 +166,8 @@ void main() {
   vec3 eye=ray/dist;
   float facing=clamp(dot(normal,eye),0.,1.);
   vec3 base=texture2D(colorMap,vAlbedo).rgb;
-  vec4 terrain=texture2D(altitude,vHeight);
-  float depth=terrarium ? meters(terrain.rg)*.001 : terrain.r*terrain.r*9.;
+  vec3 terrain=terrarium ? heightAndSlope(altitude,vHeight) : vec3(0.);
+  float depth=terrarium ? terrain.x*.001 : elevation(vAlbedo);
   float sea=smoothstep(.04,.17,base.b-base.r)*smoothstep(.0,.13,base.b-base.g+.065);
   float sunlit=dot(normal,sun);
   float dawn=twilight(sunlit);
@@ -186,7 +186,7 @@ void main() {
   }
   float waterMask=sea*(1.-smoothstep(.0,.015,depth));
   if(terrarium){
-    vec2 slope=(terrain.ba*255.-128.)/74.;
+    vec2 slope=terrain.yz;
     vec3 east=normalize(vec3(normal.z,0.,-normal.x));
     vec3 north=cross(normal,east);
     // Fine-grained roughness is fixed to the rock face. It influences
@@ -249,12 +249,16 @@ void main() {
     water=seaSurface(water,normal,eye,sunlit,facing);
     color=mix(color,water,waterMask*localView);
   }
-  if(contours && depth>0.008){
+  if(contours){
     float stepSize=distanceToTarget<55.?0.1:distanceToTarget<180.?0.25:0.5;
-    float level=depth/stepSize;
-    float diff=max(.00001,fwidth(level));
-    float stroke=1.-smoothstep(.25,1.0,abs(fract(level+.5)-.5)/diff);
-    color=mix(color,vec3(.15,.115,.074),.42*stroke*(1.-smoothstep(.2,.8,diff)));
+    float contourHeight=terrarium ? mix(elevation(vAlbedo),depth,vDetail.x) : depth;
+    float level=contourHeight/stepSize;
+    // Take derivatives before testing land or slope. Constant-height
+    // plateaux at an exact multiple of the interval are not contour lines.
+    float diff=fwidth(level);
+    float stroke=1.-smoothstep(.25,1.0,abs(fract(level+.5)-.5)/max(diff,.00001));
+    stroke*=smoothstep(.00003,.0002,diff)*(1.-smoothstep(.2,.8,diff));
+    color=mix(color,vec3(.15,.115,.074),.42*stroke*step(.008,contourHeight));
   }
   float illumination=.21+.9*smoothstep(-.34,.83,sunlit);
   illumination=mix(illumination,.29+.73*day,localView*.93);

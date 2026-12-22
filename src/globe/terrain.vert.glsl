@@ -6,7 +6,7 @@ uniform vec3 crop;       // local image offset and span
 uniform vec3 demCrop;
 uniform float gutter;
 uniform float heightScale;
-uniform float skirtDepth;
+uniform vec4 skirtDepth;
 uniform sampler2D altitude;
 uniform sampler2D mapAltitude;
 uniform vec4 terrainEdges;
@@ -34,18 +34,24 @@ void main() {
   vEarth = vec2(merc.x,0.5-lat/PI);
   vAlbedo = crop.z < 0.0 ? vEarth : (crop.xy + grid*crop.z)*(1.0-2.0*gutter)+gutter;
   vGrid=grid;
-  vHeight = terrarium ? demCrop.xy+grid*demCrop.z : vAlbedo;
-  vec3 pixel = texture2D(altitude,vHeight).rgb;
-  float z = terrarium ? clamp((dot(pixel.rg,vec2(65280.,255.))-32768.)*0.001,0.,9.) : pixel.r*pixel.r*9.;
+  vHeight = vAlbedo;
+  float z;
   vDetail=vec2(0.);
   if(terrarium){
+    vec2 size=vec2(textureSize(altitude,0));
+    vHeight=((demCrop.xy+grid*demCrop.z)*(size-2.)+1.)/size;
+    z=clamp(heightAndSlope(altitude,vHeight).x*.001,0.,9.);
     vDetail=vec2(feather(grid,terrainEdges),feather(grid,coverEdges));
     if(vDetail.x<1.){
       float low=texture2D(mapAltitude,vAlbedo).r;
       z=mix(low*low*9.,z,vDetail.x);
     }
+  } else {
+    float low=texture2D(altitude,vHeight).r;
+    z=low*low*9.;
   }
   vNormal = vec3(cos(lat)*sin(lon),sin(lat),cos(lat)*cos(lon));
-  vWorld = (R + z*heightScale - position.z*skirtDepth) * vNormal;
+  float drop=position.z>0. ? skirtDepth[int(position.z)-1] : 0.;
+  vWorld = (R + z*heightScale - drop) * vNormal;
   gl_Position = projectionMatrix*viewMatrix*vec4(vWorld,1.0);
 }

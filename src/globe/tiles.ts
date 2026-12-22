@@ -2,6 +2,7 @@ import { angular, clamp, fromWorld, R, RAD, toWorld } from "../geo.ts"
 import type { Position } from "../geo.ts"
 import type { Projection } from "./camera.ts"
 import { ancestor, tileId } from "./quadtree.ts"
+import { terrainElevation } from "./terrain.ts"
 import type { Cell } from "./quadtree.ts"
 import summits from "./summits.json" with { type: "json" }
 import regions from "./regions.json" with { type: "json" }
@@ -97,7 +98,7 @@ export async function raster(url: string, signal: AbortSignal, read = false): Pr
   return { bitmap, data: read ? readImage(bitmap) : undefined }
 }
 
-function heightSample(data: Pixels, u: number, v: number, remote = false) {
+function heightSample(data: Pixels, u: number, v: number) {
   const { w, h, rgba } = data
   const x = clamp(w * u - 0.5, 0, w - 1.00001),
     y = clamp(h * v - 0.5, 0, h - 1.00001)
@@ -105,12 +106,12 @@ function heightSample(data: Pixels, u: number, v: number, remote = false) {
     ty = y % 1
   const pos = (Math.floor(y) * w + Math.floor(x)) * 4
   function read(i: number) {
-    return remote ? (rgba[i] * 256 + rgba[i + 1] + rgba[i + 2] / 256 - 32768) * 0.001 : rgba[i] / 255
+    return rgba[i] / 255
   }
   const a = read(pos) * (1 - tx) + read(pos + 4) * tx
   const b = read(pos + w * 4) * (1 - tx) + read(pos + w * 4 + 4) * tx
   const raw = a * (1 - ty) + b * ty
-  return remote ? clamp(raw, 0, 9) : raw * raw * 9
+  return raw * raw * 9
 }
 
 /** Bounds CPU memory and GPU lifetime together. Never queue a pyramid on a flyby. */
@@ -420,8 +421,29 @@ export class TileCache {
       const id = ancestor(cell, z)
       if (!this.wanted.has(id)) continue
       const t = this.cache.get(id)
-      if (t && "height" in t) return { height: t.height, z, y: Math.floor(cell.y / 2 ** (cell.z - z)) }
+      if (t && "height" in t) {
+        const d = 2 ** (cell.z - z)
+        return { height: t.height, z, x: Math.floor(cell.x / d), y: Math.floor(cell.y / d) }
+      }
     }
+  }
+
+  // Only use resident neighbours. A late arrival changes the mask and
+  // triggers one rebuild without requesting any extra maps.
+  neighbours(x: number, y: number, z: number, data: Pixels) {
+    const n = 2 ** z
+    const samples: (Pixels | undefined)[] = []
+    let mask = 0
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const tile = this.cache.get(tileId((x + dx + n) % n, y + dy, z))
+        const image = tile && "height" in tile ? tile.height.data : undefined
+        if (image && image.w === data.w && image.h === data.h) {
+          mask |= 1 << samples.length
+          samples.push(image)
+        } else samples.push(undefined)
+      }
+    return { mask, samples }
   }
 
   cover(cell: Cell) {
@@ -477,9 +499,16 @@ export class TileCache {
           const h = tile.height.data!
           const u = (x * n) % 1,
             v = (y * n) % 1
-          return tile.remote
-            ? heightSample(h, u, v, true)
-            : heightSample(h, (u * (h.w - 4) + 2) / h.w, (v * (h.h - 4) + 2) / h.h)
+          if (tile.remote) {
+            const edge = Math.min(u, 1 - u) * h.w < 0.5 || Math.min(v, 1 - v) * h.h < 0.5
+            return terrainElevation(
+              h,
+              u,
+              v,
+              edge ? this.neighbours(Math.floor(x * n), Math.floor(y * n), z, h).samples : undefined,
+            )
+          }
+          return heightSample(h, (u * (h.w - 4) + 2) / h.w, (v * (h.h - 4) + 2) / h.h)
         }
       }
     }
