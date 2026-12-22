@@ -1,10 +1,10 @@
 # Orbe · Atlas de fronteras
 
-[Abrir Orbe](https://orbe.dcycle-0170.chatgpt.site/) · [Volar al Everest](https://orbe.dcycle-0170.chatgpt.site/#viaje/everest) · [Explorar España](https://orbe.dcycle-0170.chatgpt.site/#pais/ESP)
+[Abrir Orbe](https://orbe.jaimedelatorre.com/) · [Volar al Everest](https://orbe.jaimedelatorre.com/#viaje/everest) · [Explorar España](https://orbe.jaimedelatorre.com/#pais/ESP)
 
 Un globo topográfico en 3D para explorar por qué una frontera sigue un río, sube a una cresta o corta un desierto en línea recta. La Tierra se presenta sin rótulos, carreteras ni edificios. Las fichas aparecen al elegir un lugar.
 
-![Vista inicial de Orbe con el relieve de África y Europa y la leyenda de fronteras](docs/orbe.jpg)
+![Vista inicial de Orbe con el relieve de África y Europa y la leyenda de fronteras](public/orbe.jpg)
 
 ## Primer vuelo
 
