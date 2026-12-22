@@ -55,6 +55,8 @@ En móvil, la leyenda se abre con el botón de capas. **Ajustes del mapa** permi
 
 Hay **258 países y territorios**, **341 parejas fronterizas**, **1.446 tramos** y **3.674 paisajes**. Se representan sobre todo límites terrestres, incluidos ríos y lagos, además de líneas de control y algunos límites especiales. No incluye una delimitación completa de los espacios marítimos.
 
+![Ficha de España con el reparto por longitud y la lista de fronteras compartidas](docs/espana.jpg)
+
 - **Trazado** da prioridad a los ríos y lagos, las montañas y las alineaciones geométricas. Donde no se identifica uno de estos rasgos, indica el contexto histórico predominante. El filtro separa las fronteras naturales de las políticas y trazadas. Pulsar un color lo aísla.
 - **Origen** utiliza una categoría editorial por pareja. Distingue herencias coloniales, límites históricos, acuerdos políticos y conflictos o armisticios. Una misma frontera puede responder a varios procesos.
 - Las fichas de países y fronteras comparan los dos criterios con una barra de colores. Los porcentajes representan la longitud aproximada de las líneas dibujadas, calculada sobre el elipsoide WGS84. Están redondeados y pueden diferir de las cifras oficiales. En la ficha de un país, pulsa una categoría para filtrar también sus vecinos.
