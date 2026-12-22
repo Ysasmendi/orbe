@@ -178,6 +178,12 @@ export class CameraRig {
     this.anchored = undefined
   }
 
+  follow(pose: Pose) {
+    this.pose = pose
+    this.zoomTarget = pose.range
+    this.refresh()
+  }
+
   fly(place: Place, angle?: number, bearing = 0) {
     const available = this.bottomSheet
       ? Math.min(this.width * 0.82, this.height * (this.sheet ? 0.42 : 0.68))

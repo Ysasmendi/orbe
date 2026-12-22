@@ -27,14 +27,25 @@ notes = {
     "bell": "G4 C5 G5",
     "pizz": "G1 B1 D2 F2 A2 C3 E3 G3",
     "drum": "1",
+    "celloShort": "C1 E1 G1 B1 D2 F2 A2 C3 E3",
+    "violinShort": "G2 B2 D3 F#3 A3 C4 E4 G4",
+    "piano": "C2 G2 C3 G3 C4 G4 C5 G5 C6 G6",
+    "trombone": "A#0 C#1 F1 A#1 D2 F2 C3",
+    "timpani": "1 2 3 4 5",
+    "cymbal": "1",
 }
 
 
 def midi(note, instrument):
     if instrument == "drum":
         return 36
+    if instrument == "cymbal":
+        return 60
+    if instrument == "timpani":
+        # Measured lower modes of these five drums in fractional MIDI notes.
+        return (41.48, 46.83, 49.48, 52.43, 54.55)[int(note) - 1]
     return (
-        (int(note[-1]) + (1 if instrument == "harp" else 2)) * 12
+        (int(note[-1]) + (1 if instrument in ("harp", "piano") else 2)) * 12
         + {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}[note[0]]
         + int("#" in note)
     )
@@ -45,7 +56,9 @@ def load(k, note):
     if a.ndim == 2:
         a = a.mean(1)
     # Remove bleed, retaining an attack margin, then low-pass the hall hiss.
-    a = sosfilt(butter(2, 27, fs=s, btype="high", output="sos"), a)
+    # Keep pedal noise out of the upper piano register.
+    cutoff = max(37, 220 * 2 ** ((midi(note, k) - 69) / 12)) if k == "piano" else 27
+    a = sosfilt(butter(2, cutoff, fs=s, btype="high", output="sos"), a)
     a = sosfilt(butter(2, 10500, fs=s, btype="low", output="sos"), a)
     lead = np.argmax(abs(a) > 0.032 * abs(a).max())
     a = a[max(0, lead - int(s * 0.027)) :]
@@ -57,13 +70,20 @@ def load(k, note):
         "flute": 3.9,
         "oboe": 4.2,
         "clarinet": 4.2,
+        "piano": 4.4,
+        "celloShort": 0.81,
+        "violinShort": 0.81,
+        "trombone": 4.2,
+        "timpani": 2.6,
+        "cymbal": 4.7,
     }.get(k, 5.25)
     a = resample_poly(a[: int(s * dur)], RATE, s)
     a[:125] *= np.linspace(0, 1, 125)
     a[-5000:] *= np.linspace(1, 0, 5000)
     # Normalize short-time energy to provide a predictable dynamic range.
     rms = np.sqrt(np.mean(np.square(a[: int(len(a) / 1600) * 1600].reshape(-1, 1600)), axis=1))
-    ref = np.quantile(rms, 0.86) if k not in ("drum", "pizz", "harp", "bell") else max(rms)
+    attack = ("drum", "pizz", "harp", "bell", "piano", "celloShort", "violinShort", "timpani", "cymbal")
+    ref = np.quantile(rms, 0.86) if k not in attack else max(rms)
     return (a * min(0.13 / ref, 0.98 / abs(a).max())).astype("float32")
 
 

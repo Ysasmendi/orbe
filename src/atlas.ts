@@ -99,7 +99,8 @@ export type Border = {
   frame: Place
   types: Category[]
 }
-export type Selection = { kind: "country"; id: string } | { kind: "border"; id: string; section?: number }
+export type Selection =
+  { kind: "country"; id: string } | { kind: "border"; id: string; section?: number; event?: number }
 type RawCountry = Omit<Country, "code" | "borders">
 type RawLandscape = [
   name: string,
@@ -189,10 +190,8 @@ export function percent(share: number) {
 }
 
 export function studyUrl(study: number) {
-  const prefix = [47, 67, 148, 149, 156, 157, 158].includes(study) ? "IBS" : "ibs"
   return (
-    "https://library.law.fsu.edu/Digital-Collections/LimitsinSeas/pdf/" +
-    prefix +
+    "https://library.law.fsu.edu/Digital-Collections/LimitsinSeas/pdf/ibs" +
     String(study).padStart(3, "0") +
     ".pdf"
   )

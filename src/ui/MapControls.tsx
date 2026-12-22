@@ -1,5 +1,15 @@
 import {
   Aperture,
+  Eclipse,
+  Focus,
+  Moon,
+  Pause,
+  Play,
+  Scan,
+  Sun,
+  Sunrise,
+  Sunset,
+  Trees,
   ArrowUpRight,
   Check,
   CircleHelp,
@@ -242,9 +252,19 @@ export function Footer({
   )
 }
 
+const hours = [
+  { name: "Amanecer", hour: 6.25, Icon: Sunrise },
+  { name: "Mediodía", hour: 12, Icon: Sun },
+  { name: "Atardecer", hour: 17.75, Icon: Sunset },
+  { name: "Noche", hour: 0, Icon: Moon },
+]
+
 export function Settings({
   layers,
   setLayer,
+  cycle,
+  setCycle,
+  sunset,
   spin,
   setSpin,
   hardware,
@@ -254,7 +274,10 @@ export function Settings({
   onClose,
 }: {
   layers: LayerState
-  setLayer: (key: keyof LayerState, value: boolean) => void
+  setLayer: <K extends keyof LayerState>(key: K, value: LayerState[K]) => void
+  cycle: boolean
+  setCycle: (v: boolean) => void
+  sunset: () => void
   spin: boolean
   setSpin: (v: boolean) => void
   hardware: boolean
@@ -265,11 +288,15 @@ export function Settings({
 }) {
   const controls = [
     { key: "relief", name: "Relieve 3D", icon: Mountain, disabled: !hardware },
+    { key: "natural", name: "Textura satelital", icon: Trees, disabled: !hardware || !layers.relief },
+    { key: "ultra", name: "Calidad Ultra", icon: Scan, disabled: !hardware },
     { key: "contours", name: "Curvas de nivel", icon: Layers, disabled: !hardware },
     { key: "clouds", name: "Nubes", icon: Aperture, disabled: false },
     { key: "motion", name: "Animación del cielo", icon: Orbit, disabled: false },
     { key: "detail", name: "Detalle en línea", icon: Crosshair, disabled: !hardware || !layers.relief },
   ] as const
+  const minutes = Math.floor(layers.hour * 60)
+  const clock = [Math.floor(minutes / 60), minutes % 60].map((n) => String(n).padStart(2, "0")).join(":")
   return (
     <section className="popover settings glass" data-window aria-label="Ajustes del mapa">
       <div className="pop-title">
@@ -277,6 +304,47 @@ export function Settings({
         Vista del mapa
         <Close onClick={onClose} />
       </div>
+      {hardware && (
+        <section aria-label="Luz solar" className="solar-light">
+          <div className="solar-head">
+            <Eclipse size={15} />
+            Hora solar <time>{clock}</time>
+            <IconButton
+              label={cycle ? "Pausar el día" : "Reproducir el día"}
+              tip="left"
+              className="bare"
+              onClick={() => setCycle(!cycle)}
+            >
+              {cycle ? <Pause /> : <Play />}
+            </IconButton>
+          </div>
+          <input
+            aria-label="Hora solar"
+            aria-valuetext={clock}
+            type="range"
+            min="0"
+            max="24"
+            step=".05"
+            value={layers.hour}
+            onChange={(e) => setLayer("hour", Number(e.currentTarget.value))}
+          />
+          <div className="sun-times">
+            {hours.map(({ name, hour, Icon }) => (
+              <button
+                key={hour}
+                aria-pressed={!cycle && Math.abs(hour - layers.hour) < 0.03}
+                onClick={() => setLayer("hour", hour)}
+              >
+                <Icon size={16} /> {name}
+              </button>
+            ))}
+          </div>
+          <button className="solar-align" onClick={sunset}>
+            <Focus size={14} />
+            {layers.hour >= 3 && layers.hour < 12 ? "Volar al amanecer" : "Volar al atardecer"}
+          </button>
+        </section>
+      )}
       <div className="options">
         <div className="option">
           <Layers size={16} />
@@ -303,7 +371,7 @@ export function Settings({
       </div>
       <p>
         {hardware
-          ? "El detalle en línea descarga elevación y cobertura del suelo de la zona visible al acercarte."
+          ? "El detalle en línea añade relieve, vegetación e imágenes de satélite. Ultra requiere más memoria gráfica."
           : "Este navegador está usando la vista sin WebGL. El relieve 3D requiere aceleración gráfica."}
       </p>
       <button className="settings-hide" aria-label="Ocultar controles" aria-keyshortcuts="H" onClick={hide}>

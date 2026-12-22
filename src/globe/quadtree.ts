@@ -16,7 +16,7 @@ export const ancestor = (cell: Cell, z: number) => {
 export function transitionEdges(cell: Cell, loaded: Set<string>): [number, number, number, number] {
   const { x, y, z } = cell
   const missing = (i: number, j: number) => {
-    for (let k = Math.min(13, z + 2); k >= 7; k--) {
+    for (let k = Math.min(14, z + 2); k >= 7; k--) {
       const factor = 2 ** (k - z),
         n = 2 ** k
       const tx = (Math.floor((x + 0.5 + i) * factor) + n) % n
@@ -68,13 +68,14 @@ function intersects(x: number, y: number, n: number, view: Projection, maxHeight
   return false
 }
 
-export function visibleCells(view: Projection, coarse = false) {
+export function visibleCells(view: Projection, coarse = false, ultra = false) {
   const cells: Cell[] = []
   const { eye, back, right, up, range, focal, width, height, cx, cy } = view
   const eyeDistance = Math.hypot(...eye)
   const horizon = Math.acos(Math.min(1, R / eyeDistance))
   const globe = Math.max(0.56, Math.min(1.4, Math.min(width, height) / 850))
   const threshold = range > 9500 ? 500 * globe : Math.max(325, 465 * globe) * (coarse ? 1.38 : 1)
+  const density = ultra && range < 1600 && !coarse ? 0.74 : 1
   const maxHeight = 9 * reliefScale(range)
 
   function cell(x: number, y: number, z: number) {
@@ -107,13 +108,25 @@ export function visibleCells(view: Projection, coarse = false) {
     )
       return
     if (z > 3 && !intersects(x, y, n, view, maxHeight)) return
-    const distance = Math.max(range * 0.57, Math.hypot(dx, dy, dz) - side * 0.34)
+    const centerDistance = Math.hypot(dx, dy, dz)
+    const distance = Math.max(range * 0.57, centerDistance - side * 0.34)
     // At low pitch the far side of the view disappears into the haze.
     // Spend geometry near the camera, with a coarse mesh at the horizon.
     const close = range < 1600
-    if (close && dist - radius > range * 5.7) return
-    const lod = close && distance > range * 2.7 ? 2.45 : 1
-    if (z < 13 && (side * focal) / distance > threshold * lod) {
+    // Carry a coarse mesh to the true horizon, including over open water.
+    if (
+      close &&
+      dist - radius > range * 5.7 &&
+      dist - radius > Math.sqrt(eyeDistance * eyeDistance - R * R) + 28
+    )
+      return
+    // The continuous screen-size estimate is for a representative part of
+    // the tile. The horizon cutoffs, however, must apply to the *whole*
+    // tile. A corner of a continent-sized parent can be under the camera.
+    // Using its centre here would prune every descendant in that region.
+    const nearest = centerDistance - radius
+    const lod = close && nearest > range * 5.7 ? 10 : close && nearest > range * 2.7 ? 2.45 : 1
+    if (z < (ultra ? 14 : 13) && (side * focal) / distance > threshold * lod * density) {
       for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) cell(2 * x + i, 2 * y + j, z + 1)
     } else {
       cells.push({ x, y, z, cap: 0, id: tileId(x, y, z) })

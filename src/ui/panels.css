@@ -101,6 +101,26 @@
   max-height: calc(100dvh - 100px);
   overflow-y: auto;
 }
+.piece-mp3 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 5px;
+  margin: -5px 0 -5px auto;
+  border-radius: 8px;
+  font-size: 10px;
+  color: var(--secondary);
+  text-decoration: none;
+}
+.piece-mp3:is(:hover, :focus-visible) {
+  color: var(--gold);
+  background: var(--hover);
+}
+.music-pop .piece-mp3 + .bare {
+  margin-left: -6px;
+}
 .music-pop h3 {
   text-align: center;
   font: 450 23px/1.26 var(--serif);
@@ -1093,5 +1113,247 @@
   }
   .breakdown svg {
     grid-area: 1 / 4 / 3;
+  }
+}
+.music-pop .piece-caption,
+.piece-position,
+.ambience-label,
+.ambience-label button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+.music-pop .piece-caption {
+  font-size: 11px;
+  color: var(--gold);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  margin-top: 14px;
+}
+.music-pop .piece-caption span:first-child,
+.piece-position,
+.ambience-label span {
+  font-variant-numeric: tabular-nums;
+  color: var(--secondary);
+  font-size: 10px;
+}
+.piece-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 10px -4px 9px;
+  min-height: 36px;
+  color: var(--gold);
+}
+.piece-picker select {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  color-scheme: dark;
+}
+.piece-picker:has(:focus-visible) {
+  outline: 2px solid var(--gold);
+  border-radius: 6px;
+}
+.piece-picker:hover h3 {
+  color: var(--gold);
+}
+.piece-picker svg {
+  flex-shrink: 0;
+}
+.piece-picker h3 {
+  margin: 0;
+  text-wrap: balance;
+}
+.piece-position {
+  margin: 0 0 16px;
+}
+.music-pop input[type="range"] {
+  cursor: pointer;
+  min-width: 0;
+  height: 14px;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--gold);
+}
+.piece-position input[type="range"] {
+  accent-color: var(--cream);
+}
+.ambience {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.ambience-label {
+  margin-bottom: 6px;
+}
+.ambience-label button {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cream);
+  padding: 5px 0;
+}
+.ambience-label button[aria-pressed="true"] {
+  color: var(--gold);
+}
+.ambience small {
+  display: block;
+  color: var(--secondary);
+  font-size: 10px;
+  margin-top: 5px;
+}
+.settings .option {
+  padding: 7px 0;
+}
+.settings .options {
+  margin-block: 12px 10px;
+}
+.settings p {
+  font-size: 11px;
+  line-height: 1.55;
+}
+.solar-light {
+  margin-top: 13px;
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+}
+.solar-head,
+.sun-times,
+.solar-align {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.solar-head {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.solar-head > svg {
+  color: var(--secondary);
+}
+.solar-head time {
+  margin-left: auto;
+  color: var(--gold);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.solar-head .bare {
+  width: 26px;
+  height: 26px;
+  --size: 14px;
+}
+.solar-light input[type="range"] {
+  width: 100%;
+  appearance: none;
+  height: 6px;
+  margin: 12px 0;
+  background: linear-gradient(
+    to right,
+    #384a76,
+    #7b7da9 16%,
+    #f8ab7c 25%,
+    #ffe4a0 33%,
+    #ace4ff 50%,
+    #ffe4a0 68%,
+    #ee9970 75%,
+    #865e8b 82%,
+    #384a76
+  );
+  border-radius: 4px;
+  cursor: pointer;
+  accent-color: var(--cream);
+}
+.solar-light input:focus-visible,
+.music-pop input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+.sun-times {
+  justify-content: space-between;
+  gap: 3px;
+}
+.sun-times button {
+  flex-direction: column;
+  gap: 5px;
+  font-weight: 600;
+  flex: 1;
+  padding: 6px 1px;
+  color: var(--secondary);
+  border-radius: 8px;
+  font-size: 10px;
+}
+.sun-times button:hover,
+.solar-align:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.sun-times button[aria-pressed="true"] {
+  color: var(--gold);
+  background: #f8bc6d13;
+}
+.solar-align {
+  margin: 5px 0 -3px;
+  width: 100%;
+  padding: 7px 0;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gold);
+}
+.earth-credit {
+  position: absolute;
+  right: var(--margin);
+  bottom: calc(env(safe-area-inset-bottom) + 4px);
+  display: inline-block;
+  font-size: 9px;
+  line-height: 14px;
+  padding: 0 4px;
+  border-radius: 4px;
+  color: #e7edf6;
+  background: #03091691;
+  pointer-events: auto;
+  text-shadow: 0 1px 3px #000;
+  z-index: 1;
+}
+@media (max-width: 729px) {
+  .earth-credit {
+    right: 5px;
+    font-size: 8.5px;
+  }
+  .has-detail .earth-credit,
+  .on-flight .earth-credit,
+  .history-mode .earth-credit {
+    bottom: auto;
+    top: calc(var(--top) + 46px);
+    right: 10px;
+  }
+  .app:has(.settings, .music-pop) .layer-dock {
+    visibility: hidden;
+  }
+}
+@media (max-height: 745px) {
+  .settings .option {
+    padding-block: 5px;
+  }
+  .settings .options {
+    padding: 4px 0;
+  }
+  .settings p {
+    font-size: 10.5px;
+  }
+  .solar-light {
+    margin-top: 10px;
+    padding-top: 5px;
+  }
+  .settings .settings-hide {
+    margin-top: 10px;
+    padding-block: 6px;
   }
 }

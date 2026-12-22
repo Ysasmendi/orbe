@@ -26,7 +26,7 @@ import {
   surroundings,
 } from "../src/explore.ts"
 import { angular, R } from "../src/geo.ts"
-import { themes } from "../src/audio.ts"
+import { arrange, barSeconds, themes, duration, atRest, landscapeSound, recording } from "../src/score.ts"
 import regions from "../src/globe/regions.json" with { type: "json" }
 
 function json(path: string) {
@@ -51,7 +51,7 @@ test("the published atlas is linked in both directions and has usable geometry",
     assert.equal(neighbor(b, b.b), b.a)
     assert.ok(b.a.borders.includes(b) && b.b.borders.includes(b))
     assert.ok(b.note.length > 50 && b.origin in origins, id)
-    if (b.study) assert.match(studyUrl(b.study), /\/pdf\/(ibs|IBS)[0-9]{3}\.pdf$/)
+    if (b.study) assert.match(studyUrl(b.study), /\/pdf\/ibs[0-9]{3}\.pdf$/)
     assert.ok(b.sections.length > 0 && b.types.length > 0)
     for (const s of b.sections) {
       assert.equal(s.pair, id)
@@ -284,7 +284,8 @@ test("all local guide files and sampled voices are present", () => {
     }
   }
   const bank = json("music/samples") as Record<string, number[][]>
-  assert.equal(Object.keys(bank).length, 12)
+  assert.equal(Object.keys(bank).length, 18)
+  assert.equal(Object.values(bank).flat().length, 124)
   const estimate = (statSync("public/music/orchestra.mp3").size * 8) / 96000
   let end = 0
   for (const voice of Object.values(bank)) {
@@ -296,9 +297,77 @@ test("all local guide files and sampled voices are present", () => {
   }
   assert.ok(end <= estimate)
   for (const theme of themes) {
-    assert.equal(theme.melody.length, 8)
-    assert.equal(theme.pulse.length, theme.meter * 2)
-    assert.ok(theme.leads.every((key) => bank[key]))
-    assert.ok(theme.cycles.every((c) => c.length === 8))
+    for (const [harmony, tune] of theme.phrases) {
+      assert.match(harmony, /^[1-7]{8}$/)
+      const bars = tune.split(" ")
+      assert.equal(bars.length, 8)
+      for (const melody of bars) {
+        assert.match(melody, /^[1-9A-C._]+$/)
+        assert.equal(melody.length, theme.pattern.length)
+      }
+    }
+    assert.ok(theme.form.every(([part, , , voice]) => theme.phrases[part] && (!voice || bank[voice])))
+    for (const scene of [
+      atRest,
+      { range: 10, height: 4, lat: 36, moving: true },
+      { range: 50, height: 0, lat: 70, moving: false },
+    ]) {
+      for (let bar = 0; bar < theme.form.length * 8; bar++) {
+        for (const n of arrange(theme, bar, scene)) {
+          assert.ok(n.time >= 0 && n.time < barSeconds(theme))
+          assert.ok(n.pitch >= 24 && n.pitch < 100 && n.seconds > 0 && n.level > 0)
+          assert.ok(bank[n.part] || ["pedal", "halo", "impact", "swell"].includes(n.part))
+        }
+      }
+    }
   }
+})
+test("each piece links to a complete, separately downloadable performance", () => {
+  assert.equal(new Set(themes.map(recording)).size, themes.length)
+  for (const piece of themes) {
+    const file = recording(piece)
+    assert.match(file, /^[a-z-]+\.mp3$/)
+    const disk = statSync("public/music/" + file)
+    // The exported album is CBR, with four seconds for the reverberation tail.
+    const estimate = (disk.size * 8) / 160000
+    assert.ok(Math.abs(estimate - (duration(piece) + 4)) < 0.5, file)
+  }
+})
+
+test("the six arrangements have distinct instrumentation and a shared closing motif", () => {
+  const [dawn, river, ridge, ice, earth, horizon] = themes
+  const scene = { range: 24, height: 1.5, lat: 41, moving: true }
+  const parts = themes.map((piece) =>
+    Array.from({ length: piece.form.length * 8 }, (_, bar) => arrange(piece, bar, scene)),
+  )
+  const voices = (theme: typeof dawn) => new Set(parts[themes.indexOf(theme)].flat().map((n) => n.part))
+  assert.equal(new Set(themes.map((s) => s.texture)).size, 6)
+  assert.ok(voices(river).has("harp") && !voices(river).has("drum"))
+  assert.ok(voices(ridge).has("celloShort") && voices(ridge).has("violinShort"))
+  assert.ok(voices(earth).has("timpani") && voices(earth).has("trombone"))
+  assert.ok(voices(ice).has("piano") && parts[3].slice(0, 8).some((bar) => !bar.length))
+  assert.ok(voices(horizon).has("piano"))
+  assert.equal(dawn.tonic, horizon.tonic)
+  assert.notDeepEqual(dawn.scale, horizon.scale)
+  const opening = dawn.phrases[0][1].split(" ").slice(0, 4)
+  const coda = horizon.phrases[horizon.form.at(-1)![0]][1].split(" ").slice(0, 4)
+  assert.deepEqual(opening, coda)
+})
+
+test("the full soundtrack changes with the landscape and lasts over 25 minutes", () => {
+  assert.equal(landscapeSound({ ...atRest, range: 50, height: 3.8, surface: "water" }).water, 1)
+  assert.equal(landscapeSound({ ...atRest, range: 50, height: 0, surface: "land" }).water, 0)
+  assert.equal(landscapeSound({ ...atRest, range: 50, height: 4, surface: "snow" }).ice, 1)
+  assert.notDeepEqual(arrange(themes[0], 4, { ...atRest, hour: 0 }), arrange(themes[0], 4, atRest))
+  assert.equal(themes.length, 6)
+  assert.ok(themes.reduce((length, s) => length + duration(s), 0) > 25 * 60)
+  const ocean = { range: 100, height: 0, lat: 40, moving: false }
+  const alpine = { ...ocean, height: 3.4 }
+  const section = (where: typeof ocean) =>
+    Array.from({ length: 64 }, (_, i) => arrange(themes[0], i, where)).flat()
+  const count = (notes: ReturnType<typeof section>, voice: string) =>
+    notes.filter((n) => n.part === voice).length
+  assert.ok(count(section(alpine), "horn") > count(section(ocean), "horn"))
+  assert.ok(count(section(ocean), "harp") > count(section(alpine), "harp"))
+  assert.ok(count(section({ ...alpine, moving: true }), "pizz") > count(section(alpine), "pizz"))
 })

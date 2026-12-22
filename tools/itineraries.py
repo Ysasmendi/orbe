@@ -113,12 +113,20 @@ def generate(layer):
 itinerary = json.loads(
     subprocess.check_output(["node", "--experimental-strip-types", "tools/itineraries.ts"], cwd=ROOT)
 )
+# An update to the camera or the mesh should not silently orphan valid
+# fallback tiles included for another viewport in a previous edition.
+if INDEX.exists():
+    existing = json.loads(INDEX.read_text())
+    for layer in itinerary:
+        itinerary[layer] = sorted(set(existing[layer]) | set(itinerary[layer]))
 with ThreadPoolExecutor(max_workers=2) as pool:
     list(pool.map(generate, [args.layer] if args.layer else itinerary))
 available = {
     layer: sorted(key for key in ids if (OUT / (layer + "-" + key.replace("/", "-") + ".webp")).is_file())
     for layer, ids in itinerary.items()
 }
+if INDEX.exists():
+    available["optical"] = json.loads(INDEX.read_text()).get("optical", [])
 INDEX.write_text(json.dumps(available, separators=(",", ":")) + "\n")
 print(
     f"{sum(len(v) for v in available.values())} tiles, {sum(x.stat().st_size for x in OUT.glob('*.webp')) / 1e6:.1f} MB"

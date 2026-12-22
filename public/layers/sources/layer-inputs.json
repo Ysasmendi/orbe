@@ -1,0 +1,30 @@
+{
+  "1815.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_1815.geojson",
+    "sha256": "9f7e5deb9bcd0f196a734beb77059bfdf0ad40dd7b99edf5739faaabd2d45d24"
+  },
+  "1871.geojson": {
+    "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_1871.geojson",
+    "sha256": "717fc205f5cb062431dd1b68018432e2d188e776d9f8727408abb866d95b50a5"
+  },
+  "shapes.zip": {
+    "url": "https://icr.ethz.ch/data/cshapes/CShapes-2.0.zip",
+    "sha256": "7048e08742648c8ed5a99454bba17de845746e90035c23d5efcf6d1751f3deb6"
+  },
+  "gem.geojson": {
+    "url": "https://raw.githubusercontent.com/GEMScienceTools/gem-global-active-faults/56816508ad92fd6846dad1163b1c8c01376a2cd1/geojson/gem_active_faults_harmonized.geojson",
+    "sha256": "37babb516edfac22b5ae91744495d8546b3ae4676b4d4f68cc77da8222df20e1"
+  },
+  "gvp.xls": {
+    "url": "https://volcano.si.edu/database/list_volcano_holocene_excel.cfm",
+    "sha256": "0f5ab68c1bba09fae9440b7412ee15b787769fd55d0582fe205f77a9815b4172"
+  },
+  "quakes2.csv": {
+    "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1900-01-01&endtime=2026-01-01&minmagnitude=7.8&eventtype=earthquake&limit=10000&orderby=time-asc",
+    "sha256": "bc17b9491e3fa6b218e48ef69a93b73a78e3b7ece696f74d30e82b60c1a8ae10"
+  },
+  "impacts.html": {
+    "url": "https://en.wikipedia.org/wiki/List_of_impact_structures_on_Earth",
+    "sha256": "5ba7c02d92e6ac5745e9835e7abeeaaf64a849cf0bf4970eef13dab27f00034a"
+  }
+}

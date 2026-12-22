@@ -12,7 +12,7 @@ python -m pip install -r tools/requirements.txt
 python tools/sources.py
 ```
 
-Por defecto, `sources.py` descarga las fuentes a `tools/data/` y verifica la suma SHA-256 de cada archivo de [inputs.json](inputs.json) antes de descomprimirlo. Acepta `--only earth`, `--only music` o `--check` para comprobar los ficheros locales sin descargar nada. Si una fuente cambia de versión, revisa la edición antes de cambiar el manifiesto. En particular, el importador de Natural Earth identifica por índice algunas líneas especiales. Los mosaicos de detalle se preparan aparte.
+Por defecto, `sources.py` descarga las fuentes a `tools/data/` y verifica la suma SHA-256 de cada archivo de [inputs.json](inputs.json) antes de descomprimirlo. El manifiesto de las capas temáticas es [layer-inputs.json](../public/layers/sources/layer-inputs.json). Puedes limitar las descargas con `--only earth`, `--only layers` o `--only music`, o añadir `--check` para comprobar los ficheros locales sin descargar nada. Si una fuente cambia de versión, revisa la edición antes de cambiar el manifiesto. En particular, el importador de Natural Earth identifica por índice algunas líneas especiales. Los mosaicos de detalle se preparan aparte.
 
 La edición utiliza Natural Earth 1:10 millones, ETOPO 2022 Ice Surface de 60 segundos de arco, NASA Blue Marble de julio de 2004, LSIB 11.4 y la textura de nubes de Solar System Scope. El pequeño archivo [vat.geojson](vat.geojson) viene del [registro gbOpen del Vaticano](https://www.geoboundaries.org/api/current/gbOpen/VAT/ADM0/), edición VAT-ADM0-52476719 de dominio público.
 
@@ -20,23 +20,37 @@ La edición utiliza Natural Earth 1:10 millones, ETOPO 2022 Ice Surface de 60 se
 
 ```sh
 python tools/atlas.py
+python tools/profiles.py
+python tools/chronicles.py
+python public/layers/sources/history.py tools/data
+python tools/phenomena.py tools/data
 python tools/landscapes.py
 python tools/terrain.py
 python tools/stars.py
 python tools/plates.py
 python tools/itineraries.py
+python tools/optical.py tools/data
+python tools/reflectance.py tools/data
 python tools/orchestra.py
 npm run credits
 node tools/orbit.mjs
+node tools/record.mjs --all
 ```
 
 - **atlas.py** genera `public/atlas/{areas,borders,countries}.json`. Los vértices se almacenan en orden longitud, latitud con cinco decimales y diferencias sucesivas. El decodificador está en `src/geo.ts`.
 - **detail.py** empareja líneas internacionales ordinarias del mismo par de países y contrasta sus puntos extremos, longitud y distancia en ambas direcciones. Conserva los sectores de control y litigio de Natural Earth. Cuando hay coincidencia se recorta y simplifica LSIB, se unen los extremos compartidos y se actualizan las siluetas de los países para seleccionar ambos lados. Se incluyen las pequeñas parcelas de Baarle y la Vennbahn, Büsingen, Campione y los dos puntos triples de Kazungula.
+- **profiles.py** recorre los tramos de `borders.json` en su orden original y muestrea ETOPO a lo largo de cada uno. Hay que regenerar los perfiles si se modifica una geometría o cambia la numeración de sus tramos.
+- **chronicles.py** valida las parejas, fechas y enlaces de las cronologías y comprueba que cada documento o lugar corresponde a un hito existente. Las pruebas de `tests/layers.test.ts` comprueban además la proximidad del punto al trazado, el sentido de cada tramo y la longitud del perfil.
+- **history.py** crea un archivo por fecha con polígonos y fronteras compartidas. Se publica junto a las [licencias de las capas](../public/layers/sources/sources.txt) y el manifiesto con las versiones usadas. De 1900 a 2019, CShapes 2.0 limita el uso a fines no comerciales.
+- **phenomena.py** combina los catálogos de volcanes, fallas, terremotos e impactos con los nombres de [epicentres.psv](epicentres.psv) y las selecciones de [battle.psv](battle.psv) y [extinct.psv](extinct.psv). Si la respuesta de un catálogo vivo cambia, revisa el contenido y los criterios de selección antes de renovar la suma SHA-256. Guarda una copia local de la edición utilizada.
 - **landscapes.py** selecciona y normaliza nombres y encuadres de la geografía física. Incluye ríos, islas, cumbres, mares y otras formas del relieve. Los identificadores se basan en Wikidata o en los registros de Natural Earth.
 - **terrain.py** crea la máscara de tierra, colores y sombreado multiescala, y la pirámide de textura y elevación de `public/earth/`. Se conservan `land.tif` y `pigments.tif` como caché. Si cambias materias primas o la paleta, genera en un nuevo directorio de datos o aparta las cachés correspondientes antes de volver a ejecutar. El argumento `--base-only` después del directorio limita la salida a las texturas globales.
 - **stars.py** usa una semilla fija para el fondo de estrellas. **plates.py** toma los encuadres de `src/explore.ts` y recorta el mismo ráster de color para las tarjetas.
 - **itineraries.ts** selecciona las teselas de las vistas cercanas. **itineraries.py** descarga las que faltan de AWS y Terrascope, comprime la elevación en intervalos de dos metros y neutraliza las clases urbanas y agrícolas. Solo se registran recursos válidos en `src/globe/regions.json`. La disponibilidad externa puede variar. Con `python tools/itineraries.py tools/data --local` se actualiza el índice utilizando únicamente los archivos ya presentes. Usa `--layer dem` o `--layer cover` para descargar solo elevación o cobertura. Si una fuente limita la frecuencia, respeta su pausa antes de volver a intentarlo.
-- **orchestra.py** prepara las muestras CC0 de VSCO 2 CE en mono a 32 kHz. Produce un banco MP3 y un índice con la nota y los tiempos de cada muestra. La composición y los arreglos se encuentran en `src/audio.ts`.
+- **optical.py** descarga y convierte a WebP las teselas de Sentinel-2 con cobertura del suelo y relieve locales. Genera el índice de textura óptica en `regions.json` después de actualizar los itinerarios. Acepta `--local`. Se utiliza el mosaico EOxCloudless de 2016, bajo CC BY 4.0. Otras ediciones pueden tener condiciones distintas.
+- **reflectance.py** recorta las escenas Sentinel-2 especificadas en [summits.json](../src/globe/summits.json). Lee las ventanas de las bandas de 10 m mediante peticiones HTTP parciales, conserva una caché en `tools/data/reflectance/` y las combina en el disco. Para generar una sola vista, por ejemplo, usa `--only everest`. El recorte de cada cumbre se proyecta en Web Mercator y el shader suaviza las transiciones con la textura mundial. Si cambias de granulado, revisa el desplazamiento radiométrico de su ficha STAC y actualiza las atribuciones.
+- **orchestra.py** prepara las muestras CC0 de VSCO 2 CE en mono a 32 kHz. Produce un banco MP3 y un índice con la nota y los tiempos de cada muestra. La música se compone por compases en `src/score.ts`. La orquestación varía según el paisaje y el movimiento de la cámara. `src/soundstage.ts` combina los instrumentos acústicos y la síntesis, `src/ambience.ts` genera el ambiente y `src/audio.ts` sincroniza cada pieza con el reloj de Web Audio.
+- **record.mjs** graba una interpretación estéreo a 44,1 kHz y 160 kbit/s con Chromium y FFmpeg. Pasa el número de la pieza o `--all` para grabar las seis. El segundo argumento puede ser una carpeta de salida. Por defecto escribe en `tools/data/recordings/`. Las tomas simulan la transición entre la órbita, el agua y las montañas. Las variaciones pequeñas de afinación y ataque son intencionadas. Después de revisar las grabaciones, copia los seis MP3 a `public/music/` conservando sus nombres. El banco de muestras `orchestra.mp3` se prepara por separado.
 - **notices.mjs** reúne las atribuciones de [credits.txt](credits.txt) y los avisos de las dependencias distribuidas en el producto. Ejecuta `npm run credits` también después de actualizar esas dependencias.
 - **orbit.mjs** arranca un servidor de desarrollo temporal y Chromium con WebGL 2 para renderizar la imagen de arranque usando el mismo motor del visor. Respeta `CHROMIUM_PATH` y la instalación de Chromium de Playwright.
 
@@ -50,6 +64,8 @@ Cada fila de [borders.psv](borders.psv) contiene cuatro campos separados por `|`
 | --- | --- |
 | Primera letra | `c` colonial, `h` histórico, `p` acuerdo político, `d` conflicto o armisticio |
 | Segunda letra opcional | `r` patrón fluvial, `s` alineación geométrica, `m` montaña predominante, `u` relieve mixto |
+
+La cronología en español está en [chronicles.psv](chronicles.psv). Cada fila comienza por el mismo par de códigos y contiene una sucesión de fechas y relatos. En [documents.psv](documents.psv) y [crossings.psv](crossings.psv), cada documento o parada debe repetir la pareja y la fecha tal como figuran en la cronología. La parada lleva nombre, latitud y longitud. El vuelo usa el punto más cercano del trazado, sin mover la frontera a la ubicación del monumento o del paso. Las lecturas generales se editan en [bibliography.psv](bibliography.psv).
 
 En **Origen**, se usa la primera letra para la pareja completa. En **Trazado**, se trabaja con muestras a intervalos aproximados de 3 km. Se buscan alineaciones rectas de más de 56 km, proximidad sostenida a ríos o lagos y, en los casos montañosos, diferencias de altura y rugosidad de ETOPO. Se suavizan estimaciones aisladas y se aplican ajustes locales documentados en `Geography.classify`. Cuando no se identifica un patrón físico, se utiliza la primera letra. En las líneas de control prevalece la categoría de conflicto.
 

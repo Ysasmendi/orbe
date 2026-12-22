@@ -12,7 +12,7 @@ import {
   Sunrise,
 } from "lucide-react"
 import type { Globe } from "../globe/engine"
-import { MAX_TILT, MIN_RANGE } from "../globe/camera"
+import { FOV, MAX_TILT, MIN_RANGE } from "../globe/camera"
 import type { Pose } from "../globe/camera"
 import { IconButton } from "./common"
 
@@ -187,6 +187,9 @@ type NavigationProps = {
 }
 
 export function NavControls({ globe, home, pose, hardware }: NavigationProps) {
+  // An oblique mountain photograph can be pitched past 70° and still
+  // have no sky. Offer the horizon preset until the top ray is level.
+  const atHorizon = pose.tilt >= 90 - FOV / 2
   const zoom = (sign: number) => (seconds?: number) =>
     globe?.zoom(Math.exp(sign * (seconds === undefined ? Math.log(1.5) : seconds * 1.7)))
   const turn = (x: number, y: number) => (seconds?: number) =>
@@ -267,11 +270,11 @@ export function NavControls({ globe, home, pose, hardware }: NavigationProps) {
         )}
         {pose.range < 1600 && hardware && (
           <IconButton
-            label={pose.tilt > 70 ? "Alejar del horizonte" : "Ver el horizonte"}
+            label={atHorizon ? "Alejar del horizonte" : "Ver el horizonte"}
             tip="left"
-            aria-pressed={pose.tilt > 70}
+            aria-pressed={atHorizon}
             className="round glass"
-            onClick={() => globe?.orient(pose.tilt > 70 ? 51 : 80, pose.bearing)}
+            onClick={() => globe?.orient(atHorizon ? 51 : 80, pose.bearing)}
           >
             <Sunrise />
           </IconButton>

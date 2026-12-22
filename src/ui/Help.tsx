@@ -1,6 +1,12 @@
 import { useState } from "react"
 import {
   ExternalLink,
+  BookOpen,
+  Clock3,
+  Music,
+  Plane,
+  Sunrise,
+  Mountain,
   Hand,
   Layers,
   Maximize,
@@ -40,6 +46,36 @@ const gestures = [
     body: "Pulsa una línea para abrir su ficha o un país para ver sus vecinos. En la ficha del país, pulsa un color para filtrar los límites y la lista de vecinos a la vez.",
   },
   {
+    icon: BookOpen,
+    title: "Cómo se trazó la frontera",
+    body: "Abre «Historia de la frontera» en una ficha o busca «Llívia 1660» o «Paz de los Pirineos» para ir directo al episodio. Las fechas enlazadas llevan al mapa disponible más próximo. Pulsa el nombre de un lugar para volar al tramo asociado con ese episodio.",
+  },
+  {
+    icon: Plane,
+    title: "Volar sobre la línea",
+    body: "Pulsa «Recorrer frontera». Arrastra el perfil para cambiar de posición o pulsa un punto azul para visitar un lugar histórico. Pulsa la fecha para leer la cronología. Con «Volver» retomas ese punto del vuelo en pausa. Ajusta la altura, la velocidad y el sentido. Al mover la cámara se pausa el vuelo. Reanúdalo con el botón de reproducción o con la barra espaciadora.",
+  },
+  {
+    icon: Clock3,
+    title: "Comparar épocas",
+    body: "Abre Historia y recorre las fechas. Toca un territorio para leer su nombre. Activa la comparación para superponer, en azul discontinuo, las fronteras actuales. El enlace conserva la fecha, el encuadre, la comparación y el punto elegido.",
+  },
+  {
+    icon: Mountain,
+    title: "Explorar por capas",
+    body: "En Capas puedes combinar batallas, volcanes activos y extintos, fallas, impactos y terremotos. Abre una lista para buscar un lugar, o pulsa un símbolo sobre el mapa para consultar la ficha.",
+  },
+  {
+    icon: Sunrise,
+    title: "Seguir al sol",
+    body: "En Ajustes, elige una hora o deja avanzar el día. La hora solar se refiere al centro del mapa y simula un equinoccio. Pulsa «Volar al amanecer» o «Volar al atardecer» para acercarte y mirar hacia el sol. Al hacerlo desde el centro de un viaje, el enlace también conserva ese momento del día.",
+  },
+  {
+    icon: Music,
+    title: "Escuchar el paisaje",
+    body: "Música inicia la banda sonora. Pulsa el título para elegir una de las seis piezas o arrastra la barra para avanzar. La instrumentación varía con la vista y durante los vuelos. Activa Ambiente para oír viento, agua y algún trueno, incluso con la música pausada. Pulsa MP3 para descargar una interpretación de la pieza elegida.",
+  },
+  {
     icon: Layers,
     title: "Dejar solo la Tierra",
     body: "Apaga Fronteras para ocultar el trazado. El filtro separa las naturales de las políticas y trazadas. Pulsa una categoría para aislarla y vuelve a pulsarla para verlas todas.",
@@ -60,6 +96,7 @@ const shortcuts = [
   ["B", "Fronteras"],
   ["H", "Ocultar controles"],
   ["M", "Música"],
+  ["Espacio", "Pausar o reanudar el vuelo"],
   ["+ / −", "Zoom"],
   ["Mayús + ← →", "Girar"],
   ["Mayús + ↑ ↓", "Inclinar"],
@@ -68,6 +105,51 @@ const shortcuts = [
   ["Esc", "Cerrar"],
 ]
 const sources = [
+  [
+    "Capas del atlas · fuentes y licencias",
+    "./layers/sources/sources.txt",
+    "Fechas, criterios de selección, versiones y derechos de cada colección. Las fichas de fronteras y batallas incluyen lecturas complementarias.",
+  ],
+  [
+    "Historical Basemaps · 1815 y 1871",
+    "https://github.com/aourednik/historical-basemaps",
+    "André Ourednik y colaboradores. Reconstrucciones históricas aproximadas. Adaptación bajo GPL 3.0.",
+  ],
+  [
+    "CShapes 2.0 · 1900 a 2019",
+    "https://icr.ethz.ch/data/cshapes/",
+    "Schvitz, Rüegger, Girardin, Cederman, Weidmann y Gleditsch, ETH Zürich. Adaptación bajo CC BY-NC-SA 4.0, solo para uso no comercial.",
+  ],
+  [
+    "Smithsonian · Global Volcanism Program",
+    "https://doi.org/10.5479/si.GVP.VOTW5-2026.5.4",
+    "Volcanoes of the World, versión 5.4.1. La capa de activos reúne volcanes con erupciones observadas o datadas en el Holoceno.",
+  ],
+  [
+    "USGS · ComCat",
+    "https://earthquake.usgs.gov/data/comcat/",
+    "Terremotos de magnitud 7,8 o superior, 1900–2025. Fechas en UTC.",
+  ],
+  [
+    "GEM · Global Active Faults Database",
+    "https://github.com/GEMScienceTools/gem-global-active-faults",
+    "Styron y Pagani, 2020. Se adaptan las trazas de las fallas activas cartografiadas, bajo CC BY-SA 4.0.",
+  ],
+  [
+    "Grandes estructuras de impacto",
+    "https://en.wikipedia.org/wiki/List_of_impact_structures_on_Earth",
+    "Selección adaptada de la lista de los colaboradores de Wikipedia, bajo CC BY-SA 4.0. Edades y diámetros aproximados.",
+  ],
+  [
+    "Copernicus Sentinel-2 · Detalle de cumbres",
+    "./layers/sources/sources.txt",
+    "Contains modified Copernicus Sentinel data (2024, 2025). Recortes de siete cumbres a partir de las bandas de 10 m, ajustados para conservar el detalle en la nieve. Consulta las fechas en el enlace.",
+  ],
+  [
+    "EOxCloudless · Sentinel-2 · CC BY 4.0",
+    "https://cloudless.eox.at/",
+    "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016). Mosaico de 2016 combinado con relieve y cobertura natural.",
+  ],
   [
     "Natural Earth · escala 1:10 millones",
     "https://www.naturalearthdata.com/",
@@ -222,9 +304,22 @@ export function Help({ method, close }: { method: boolean; close: () => void }) 
               ficha.
             </p>
             <p>
+              Los mapas históricos reflejan cortes concretos. Los dos más antiguos son reconstrucciones
+              aproximadas. Después de 1900 se usa el cierre de cada año, salvo el 1 de junio de 1914. Las
+              diferencias también pueden deberse a la escala, al criterio de la fuente o a la ausencia de
+              territorios pequeños. La geografía física que hay debajo es la misma en todas las épocas.
+            </p>
+            <p>
+              El perfil de vuelo se calcula con el modelo global ETOPO. Una cima estrecha puede quedar por
+              debajo de su cota real. En fronteras discontinuas, los traslados entre sectores no suman
+              distancia. Las historias acompañan al viaje sin situar cada suceso bajo la cámara.
+            </p>
+            <p>
               El relieve está exagerado para facilitar su lectura. Los colores combinan vegetación, altura y
               profundidad. La superficie local tiene una resolución de unos 1,9 km en el ecuador. Al ampliar,
-              se usa un modelo adicional si está disponible.
+              se usa un modelo adicional si está disponible. Las texturas de satélite se aplican con una
+              máscara de cobertura natural. Pueden quedar huellas humanas donde la clasificación del terreno
+              es incompleta.
             </p>
             <button className="text-link" onClick={() => setTab(2)}>
               Consultar fuentes <ExternalLink size={14} />
@@ -244,7 +339,7 @@ export function Help({ method, close }: { method: boolean; close: () => void }) 
               </section>
             ))}
             <p>
-              Las nubes y la cobertura del suelo están sujetas a la licencia{" "}
+              Las nubes, el mosaico de 2016 y la cobertura del suelo están sujetos a la licencia{" "}
               <a
                 href="https://creativecommons.org/licenses/by/4.0/"
                 target="_blank"

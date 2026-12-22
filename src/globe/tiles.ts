@@ -3,16 +3,57 @@ import type { Position } from "../geo.ts"
 import type { Projection } from "./camera.ts"
 import { ancestor, tileId } from "./quadtree.ts"
 import type { Cell } from "./quadtree.ts"
+import summits from "./summits.json" with { type: "json" }
 import regions from "./regions.json" with { type: "json" }
 
-const guides = { dem: new Set(regions.dem as string[]), cover: new Set(regions.cover as string[]) }
+const guides = {
+  dem: new Set(regions.dem as string[]),
+  cover: new Set(regions.cover as string[]),
+  optical: new Set(regions.optical as string[]),
+}
+
+type Summit = (typeof summits)[number]
+
+// The square is centred in Web Mercator and measured at the site's
+// latitude. See tools/reflectance.py. A neighbouring cell outside the
+// footprint should not even sample the high-resolution texture.
+export function summitCrop(cell: Cell, mountain: Summit) {
+  const pos = toWorld(mountain)
+  const n = 2 ** cell.z
+  const factor = (2 * Math.PI * 6378.137 * Math.cos(mountain.lat * RAD)) / mountain.span
+  const size = factor / n
+  const x = (cell.x / n - pos.x) * factor + 0.5,
+    y = (cell.y / n - pos.y) * factor + 0.5
+  return cell.cap || x >= 1 || y >= 1 || x + size <= 0 || y + size <= 0 ? undefined : { x, y, size }
+}
+
+export function nearbySummit(target: Position, range: number) {
+  if (range > 160) return
+  let nearest: Summit | undefined,
+    distance = Infinity
+  for (const summit of summits) {
+    const d = angular(summit, target) * R
+    if (d < summit.span * 0.73 + range * 0.84 && d < distance) {
+      nearest = summit
+      distance = d
+    }
+  }
+  return nearest
+}
 
 export type Pixels = { w: number; h: number; rgba: Uint8ClampedArray }
 export type Raster = { bitmap: ImageBitmap; data?: Pixels }
 export type Surface = { color?: Raster; height: Raster; remote: boolean; id: string }
-type JobType = "local" | "dem" | "cover"
+type JobType = "local" | "dem" | "cover" | "optical"
 type Request = { id: string; priority: number; type: JobType; bundled?: string }
-type Tile = Surface | { cover: Raster; id: string }
+type Tile = Surface | { cover: Raster; id: string } | { optical: Raster; id: string }
+
+// EOxCloudless 2016, CC BY 4.0. WMTS addresses rows before columns.
+// The unsuffixed layer is intentional. Later vintages have different terms.
+export function opticalUrl(id: string) {
+  const [z, x, y] = id.split("/")
+  return "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/" + z + "/" + y + "/" + x + ".jpg"
+}
 
 export function coverUrl(id: string) {
   const [z, x, y] = id.split("/")
@@ -77,30 +118,37 @@ export class TileCache {
   base?: Surface
   clouds?: Raster
   detail = true
+  natural = false
+  showingOptical = false
+  summit?: { place: Summit; raster: Raster }
+  private summitRequest?: { place: Summit; controller: AbortController }
+  private settle?: ReturnType<typeof setTimeout>
+  private preview = false
+  sight?: (lon: number, lat: number, km: number) => boolean
   relief = true
   private wanted = new Set<string>()
   private requests = new Map<string, AbortController>()
   private cache = new Map<string, Tile>()
   private pending: Request[] = []
   private failed = new Map<string, number>()
-  private errors = { dem: 0, cover: 0 }
-  private retryAfter = { dem: 0, cover: 0 }
+  private errors = { dem: 0, cover: 0, optical: 0 }
+  private retryAfter = { dem: 0, cover: 0, optical: 0 }
   private life = new AbortController()
   private highLevel = 5
   private invalidate: () => void
   private release: (r: Raster) => void
-  private maxTiles = 144
-  private coverRequests = 0
+  private maxTiles = 194
+  private loading = { dem: 0, cover: 0, optical: 0 }
 
   constructor(invalidate: () => void, release: (r: Raster) => void) {
     this.invalidate = invalidate
     this.release = release
-    if (window.innerWidth < 740) this.maxTiles = 96
+    if (window.innerWidth < 740) this.maxTiles = 132
     window.addEventListener(
       "online",
       () => {
-        this.errors = { dem: 0, cover: 0 }
-        this.retryAfter = { dem: 0, cover: 0 }
+        this.errors = { dem: 0, cover: 0, optical: 0 }
+        this.retryAfter = { dem: 0, cover: 0, optical: 0 }
         this.failed.clear()
         this.invalidate()
       },
@@ -110,6 +158,57 @@ export class TileCache {
 
   get localOnly() {
     return this.detail && this.highLevel > 5 && this.errors.dem >= 5
+  }
+
+  get streaming() {
+    return this.requests.size > 0 || this.pending.length > 0
+  }
+
+  get previewing() {
+    return this.streaming && this.preview
+  }
+
+  private settleSoon() {
+    // Limit software GPU downsampling to active bursts of tile arrivals.
+    // A stalled remote request should not blur an otherwise complete scene.
+    this.preview = true
+    clearTimeout(this.settle)
+    this.settle = setTimeout(() => {
+      this.preview = false
+      if (this.streaming && !this.life.signal.aborted) this.invalidate()
+    }, 1600)
+  }
+
+  private focus(place: Summit | undefined, allowDownload: boolean) {
+    if (this.summit && this.summit.place !== place) {
+      this.release(this.summit.raster)
+      this.summit = undefined
+    }
+    if (this.summitRequest?.place !== place) {
+      this.summitRequest?.controller.abort()
+      this.summitRequest = undefined
+    }
+    if (!place || this.summit || !allowDownload || this.summitRequest || this.failed.has(place.id)) return
+    const controller = new AbortController()
+    this.summitRequest = { place, controller }
+    const timeout = setTimeout(() => controller.abort("timeout"), 16000)
+    raster("./earth/details/" + place.id + ".webp", controller.signal)
+      .then((bitmap) => {
+        if (this.life.signal.aborted || this.summitRequest?.controller !== controller) {
+          this.release(bitmap)
+          return
+        }
+        this.summit = { place, raster: bitmap }
+        this.invalidate()
+      })
+      .catch(() => {
+        if (!controller.signal.aborted || controller.signal.reason === "timeout")
+          this.failed.set(place.id, performance.now() + 45000)
+      })
+      .finally(() => {
+        clearTimeout(timeout)
+        if (this.summitRequest?.controller === controller) this.summitRequest = undefined
+      })
   }
 
   async load() {
@@ -142,6 +241,10 @@ export class TileCache {
   supportsLargeTexture = () => true
 
   private drop(t: Tile) {
+    if ("optical" in t) {
+      this.release(t.optical)
+      return
+    }
     if ("cover" in t) {
       this.release(t.cover)
       return
@@ -152,6 +255,8 @@ export class TileCache {
 
   dispose() {
     this.life.abort()
+    clearTimeout(this.settle)
+    this.focus(undefined, false)
     for (const a of this.requests.values()) a.abort()
     this.pending = []
     if (this.base) this.drop(this.base)
@@ -166,8 +271,9 @@ export class TileCache {
     const wants = new Map<string, Request>()
     this.highLevel = 5
     for (const [id, expiry] of this.failed) if (expiry < now) this.failed.delete(id)
+    this.focus(this.relief && this.natural ? nearbySummit(view.origin, view.range) : undefined, allowDownload)
     const put = (id: string, priority: number, type: JobType) => {
-      const key = type === "cover" ? id.slice(6) : id
+      const key = type === "cover" || type === "optical" ? id.slice(type.length + 1) : id
       const bundled =
         type !== "local" && guides[type].has(key)
           ? "./earth/guides/" + type + "-" + key.replaceAll("/", "-") + ".webp"
@@ -178,9 +284,9 @@ export class TileCache {
     }
     // Keep an already decoded parent when a flight or a zoom changes the
     // mesh. During a network outage this also reuses bundled regional maps.
-    const request = (cell: Cell, priority: number, type: "cover" | "dem") => {
+    const request = (cell: Cell, priority: number, type: "cover" | "dem" | "optical") => {
       const start = cell.z - (type === "cover" ? 1 : 0)
-      const prefix = type === "cover" ? "cover/" : ""
+      const prefix = type === "dem" ? "" : type + "/"
       const id = prefix + ancestor(cell, start)
       put(id, priority, type)
       if (this.cache.has(id)) return
@@ -204,7 +310,10 @@ export class TileCache {
         const radius = ((R * 2 * Math.PI) / n) * Math.cos(lat * RAD) * 0.75
         if (angular(view.origin, { lon, lat }) * R > view.range * 2.6 + radius) continue
         request(cell, distance + 260, "dem")
-        if (z >= 8 && view.range < 900 && lat > -60 && lat < 84) request(cell, distance + 450, "cover")
+        if (z >= 8 && view.range < 900 && lat > -60 && lat < 84) {
+          request(cell, distance + 366, "cover")
+          if (this.natural && view.range < 760 && Math.abs(lat) < 82) request(cell, distance + 404, "optical")
+        }
         this.highLevel = Math.max(this.highLevel, z)
       }
     }
@@ -228,17 +337,20 @@ export class TileCache {
       return
     }
     for (const [id, req] of this.requests) if (!this.wanted.has(id)) req.abort()
+    if (!this.requests.size && this.pending.length) this.settleSoon()
     this.pump()
   }
 
   private pump() {
     while (this.pending.length > 0 && this.requests.size < 6 && !this.life.signal.aborted) {
-      const i = this.coverRequests >= 2 ? this.pending.findIndex((q) => q.type !== "cover" || q.bundled) : 0
+      const i = this.pending.findIndex(
+        (q) => q.type === "local" || q.bundled || this.loading[q.type] < (q.type === "dem" ? 4 : 2),
+      )
       if (i < 0) break
       const { id, type, bundled } = this.pending.splice(i, 1)[0]
       if (this.requests.has(id) || this.cache.has(id)) continue
       if (!bundled && type !== "local" && this.retryAfter[type] > performance.now()) continue
-      if (type === "cover" && !bundled) this.coverRequests++
+      if (type !== "local" && !bundled) this.loading[type]++
       const controller = new AbortController()
       this.requests.set(id, controller)
       const signal = controller.signal
@@ -246,17 +358,19 @@ export class TileCache {
       const url = "./earth/tiles/" + x + "-" + y
       const timeout = setTimeout(() => controller.abort("timeout"), 12000)
       const request: Promise<Tile> =
-        type === "cover"
-          ? raster(bundled ?? coverUrl(id.slice(6)), signal, true).then((cover) => ({ cover, id }))
-          : type === "dem"
-            ? raster(
-                bundled ?? "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/" + id + ".png",
-                signal,
-                true,
-              ).then((height) => ({ height, id, remote: true }))
-            : Promise.all([raster(url + ".webp", signal), raster(url + "-h.webp", signal, true)]).then(
-                ([color, height]) => ({ color, height, id, remote: false }),
-              )
+        type === "optical"
+          ? raster(bundled ?? opticalUrl(id.slice(8)), signal).then((optical) => ({ optical, id }))
+          : type === "cover"
+            ? raster(bundled ?? coverUrl(id.slice(6)), signal, true).then((cover) => ({ cover, id }))
+            : type === "dem"
+              ? raster(
+                  bundled ?? "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/" + id + ".png",
+                  signal,
+                  true,
+                ).then((height) => ({ height, id, remote: true }))
+              : Promise.all([raster(url + ".webp", signal), raster(url + "-h.webp", signal, true)]).then(
+                  ([color, height]) => ({ color, height, id, remote: false }),
+                )
       request
         .then((tile) => {
           if (this.life.signal.aborted) {
@@ -264,6 +378,7 @@ export class TileCache {
             return
           }
           this.cache.set(id, tile)
+          this.settleSoon()
           if (!bundled && type !== "local") {
             this.errors[type] = 0
             this.retryAfter[type] = 0
@@ -285,9 +400,11 @@ export class TileCache {
         })
         .finally(() => {
           clearTimeout(timeout)
-          if (type === "cover" && !bundled) this.coverRequests--
+          if (type !== "local" && !bundled) this.loading[type]--
           this.requests.delete(id)
           this.pump()
+          // A cancellation can be the last job in the queue, too.
+          if (!this.streaming && signal.aborted && !this.life.signal.aborted) this.invalidate()
         })
     }
   }
@@ -314,6 +431,36 @@ export class TileCache {
       if (!this.wanted.has(id)) continue
       const t = this.cache.get(id)
       if (t && "cover" in t && t.cover.bitmap.width > 1) return { raster: t.cover, z }
+    }
+  }
+
+  optical(cell: Cell) {
+    if (!this.natural || !this.relief || cell.cap !== 0 || cell.z < 8) return
+    for (let z = cell.z; z >= 8; z--) {
+      const id = "optical/" + ancestor(cell, z)
+      if (!this.wanted.has(id)) continue
+      const t = this.cache.get(id)
+      if (t && "optical" in t && t.optical.bitmap.width > 1) return { raster: t.optical, z }
+    }
+  }
+
+  // Sample the material at the camera target, including lakes at elevation.
+  // Fall back to the height estimate wherever WorldCover is unavailable.
+  material(p: Position) {
+    if (Math.abs(p.lat) >= 85.0511287 || !this.relief) return
+    const { x, y } = toWorld(p)
+    for (let z = this.highLevel - 1; z >= 7; z--) {
+      const n = 2 ** z
+      const id = "cover/" + tileId(Math.floor(x * n), Math.floor(y * n), z)
+      if (!this.wanted.has(id)) continue
+      const tile = this.cache.get(id)
+      if (!tile || !("cover" in tile) || !tile.cover.data) continue
+      const { rgba, w, h } = tile.cover.data
+      const i = 4 * (Math.floor(((y * n) % 1) * h) * w + Math.floor(((x * n) % 1) * w))
+      if (!rgba[i + 3]) continue
+      if (rgba[i] === 0 && rgba[i + 1] === 100 && rgba[i + 2] === 200) return "water" as const
+      if (rgba[i] === 240 && rgba[i + 2] === 240) return "snow" as const
+      return "land" as const
     }
   }
 

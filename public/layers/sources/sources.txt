@@ -1,0 +1,121 @@
+ORBE · ATLAS DE FRONTERAS
+Mapas históricos, ciencias de la Tierra y batallas
+
+Los ficheros de cada colección se publican de forma independiente.
+Consulta la licencia de cada capa antes de reutilizarla. Las fronteras se
+generalizan para una lectura mundial. La ausencia de una línea o de un
+nombre no es una declaración sobre soberanía ni sobre la población de un
+territorio. No se ofrece información de emergencia.
+
+Mapas de 1815 y 1871 · GPL 3.0
+André Ourednik y colaboradores. Historical Basemaps.
+https://github.com/aourednik/historical-basemaps/tree/2bc211ee968eef5706857a171e68c199ae47c80f
+https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_1815.geojson
+https://raw.githubusercontent.com/aourednik/historical-basemaps/2bc211ee968eef5706857a171e68c199ae47c80f/geojson/world_1871.geojson
+Se han traducido topónimos, buscado aristas comunes, generalizado polígonos y
+codificado coordenadas por diferencias. Las fechas son aproximadas. El
+trazado refleja una interpretación de jurisdicciones cambiantes y puede omitir
+reinos, confederaciones, estados pequeños y zonas de control compartido.
+Los archivos time-1815.json y time-1871.json son adaptaciones bajo GPL 3.0.
+Se incluye el texto íntegro en GPL-3.0.txt y el programa de transformación
+en history.py. Los insumos, el programa y sus sumas de comprobación se
+detallan en layer-inputs.json. Se requieren Python 3, Shapely y pyshp.
+https://www.gnu.org/licenses/gpl-3.0.html
+
+Mapas de 1900 a 2019 · CC BY-NC-SA 4.0
+Schvitz, Guy, Seraina Rüegger, Luc Girardin, Lars-Erik Cederman, Nils
+Weidmann, and Kristian Skrede Gleditsch. 2022. “Mapping The International
+System, 1886-2017: The CShapes 2.0 Dataset.” Journal of Conflict Resolution
+66(1): 144–61. ETH Zürich.
+https://icr.ethz.ch/data/cshapes/
+https://icr.ethz.ch/data/cshapes/CShapes-2.0.zip
+Los cortes se han extraído con las fechas de Gleditsch y Ward. Salvo el
+1 de junio de 1914, corresponden al 31 de diciembre de cada año seleccionado.
+Se traducen nombres, se simplifican territorios, se extraen aristas comunes
+y se codifican las coordenadas por diferencias. El territorio de una colonia
+puede figurar por separado. El catálogo no detalla los frentes de cada día
+ni todos los cambios de ocupación. Los archivos time-1900.json a
+time-2019.json se distribuyen bajo la misma licencia, que limita su uso a
+fines no comerciales. Copia local en CC-BY-NC-SA-4.0.txt.
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+Fallas · CC BY-SA 4.0
+Styron, R. and Pagani, M. (2020). The GEM Global Active Faults Database.
+Earthquake Spectra. https://doi.org/10.1177/8755293020944182
+GEM Foundation y autores de los catálogos regionales.
+https://github.com/GEMScienceTools/gem-global-active-faults/tree/56816508ad92fd6846dad1163b1c8c01376a2cd1
+El archivo faults.json adapta la geometría armonizada. Se separan las
+polilíneas, se simplifican y se excluyen anticlinales, sinclinales y dorsales.
+Se traducen rótulos y tipos de movimiento y se estima la longitud cartográfica.
+Esta adaptación se distribuye bajo CC BY-SA 4.0. Véase CC-BY-SA-4.0.txt.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Volcanes · Smithsonian Institution
+Global Volcanism Program, 2026. [Database] Volcanoes of the World (v. 5.4.1,
+15 Nov 2026). Distributed by Smithsonian Institution, compiled by Venzke, E.
+https://doi.org/10.5479/si.GVP.VOTW5-2026.5.4
+https://volcano.si.edu/
+La capa active.json selecciona los centros del Holoceno con erupción observada
+o datada. Los años pueden ser estimaciones. El catálogo no implica que un
+volcán esté en erupción en este momento ni representa un nivel de alerta.
+La capa extinct.json es una selección editorial independiente. La descripción
+se aplica al edificio geológico citado, no al conjunto de la región.
+
+Grandes terremotos · U.S. Geological Survey
+Comprehensive Earthquake Catalog (ComCat), USGS Earthquake Hazards Program.
+https://earthquake.usgs.gov/data/comcat/
+En quake.json se han seleccionado los sismos de magnitud 7,8 o superior
+entre 1900 y 2025, en UTC. Se añadieron nombres en español. Las ubicaciones,
+profundidades y magnitudes históricas son estimaciones sujetas a revisión.
+
+Estructuras de impacto · CC BY-SA 4.0
+Wikipedia contributors. “List of impact structures on Earth”.
+https://en.wikipedia.org/w/index.php?title=List_of_impact_structures_on_Earth&oldid=1392566865
+https://en.wikipedia.org/w/index.php?title=List_of_impact_structures_on_Earth&action=history
+En impact.json se seleccionan 40 estructuras. Se traducen nombres, se resumen
+diámetros y edades y se ajustan los encuadres. Se muestra el diámetro de la
+estructura cartografiada, diferente del tamaño del objeto que la originó.
+Esta adaptación se distribuye bajo CC BY-SA 4.0. Véase CC-BY-SA-4.0.txt.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Cronologías y batallas
+La narración en español y la selección de hitos son propias de Orbe. Cada
+ficha incluye lecturas complementarias. Las batallas son una selección y se
+sitúan con un punto de referencia aproximado. Una campaña puede haber
+abarcado una región entera. Los enlaces temporales remiten al mapa disponible
+más cercano y muestran su fecha. Los episodios con un marcador se sitúan en
+el tramo de la línea más próximo al lugar, con un margen de varios kilómetros.
+Los demás relatos se refieren al conjunto de la frontera.
+
+Imagen de detalle · CC BY 4.0
+EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)
+https://creativecommons.org/licenses/by/4.0/
+Capa s2cloudless_3857 de 2016. Se han comprimido teselas de algunos viajes.
+El visor combina sus colores con cobertura del suelo, relieve y luz simulada.
+No son imágenes en directo. La máscara de superficies agrícolas y urbanas es
+aproximada. Véase también ../../creditos.txt para el resto de las fuentes.
+Detalle de cumbres · Copernicus Sentinel-2 L2A
+Contains modified Copernicus Sentinel data (2024, 2025).
+Datos de Copernicus, Unión Europea. Bandas B04, B03 y B02 a 10 m,
+reproyectadas a Web Mercator y ajustadas en exposición y contraste
+para conservar la textura de la nieve. Se combinan con el modelo
+del terreno y con la máscara de superficies naturales de WorldCover.
+La resolución final depende de la vista, el relieve y la pantalla.
+https://dataspace.copernicus.eu/terms-and-conditions
+https://registry.opendata.aws/sentinel-2-l2a-cogs/
+https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a
+
+Everest · 17 de diciembre de 2024
+S2A_45RVM_20241217_0_L2A y S2A_45RVL_20241217_0_L2A
+Teide · 18 de julio de 2025
+S2C_28RCS_20250718_0_L2A
+Aneto · 3 de septiembre de 2025
+S2A_31TCH_20250903_1_L2A y S2A_30TYN_20250903_0_L2A
+Aconcagua · 11 de febrero de 2025
+S2B_19HDD_20250211_0_L2A y S2B_19HCD_20250211_0_L2A
+Mont Blanc · 6 de agosto de 2024
+S2B_31TGL_20240806_0_L2A
+Kilimanjaro · 16 de septiembre de 2025
+S2A_37MCS_20250916_1_L2A
+Fuji · 21 de abril de 2025
+S2B_54STE_20250421_0_L2A

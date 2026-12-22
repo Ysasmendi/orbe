@@ -1,19 +1,26 @@
 import { categories, hasCountry, types } from "../atlas.ts"
 import type { Areas, Atlas, Category, Segment, Selection } from "../atlas.ts"
-import { angular, clamp, geographic, R, RAD, smooth, unit } from "../geo.ts"
-import type { Point } from "../geo.ts"
+import { angular, clamp, geographic, R, RAD, smooth, unit, wrap } from "../geo.ts"
+import type { Point, Position } from "../geo.ts"
 import { reliefScale } from "./camera.ts"
 import type { Pixel, Projection } from "./camera.ts"
 import type { TileCache } from "./tiles.ts"
 
+import type { Discovery, Overlay } from "../layers.ts"
+import { OverlayPainter, nearest } from "./overlays.ts"
+import type { Projected, HitArea } from "./overlays.ts"
+
 type Knot = [number, number, number, number, number]
-type Projected = { section: Segment; coordinates: number[]; box: number[] }
+
 export type BorderStyle = {
   enabled: boolean
   shown: Category[]
   byOrigin?: boolean
   selection?: Selection
   hover?: Segment
+  overlay?: Overlay
+  cursor?: Position
+  hotspot?: Discovery
   relief: boolean
 }
 
@@ -24,7 +31,7 @@ function prepare(points: Point[], tolerance: number) {
     const [lon, lat] = points[i]
     if (knots.length) {
       const [x, y] = knots[knots.length - 1]
-      const dx = lon - x,
+      const dx = wrap(lon - x),
         dy = lat - y
       if (i + 1 < points.length && dx * dx + dy * dy < tolerance * tolerance) continue
       const count = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / Math.max(0.05, tolerance * 5))
@@ -57,7 +64,9 @@ function drawPath(
 
 export class Boundaries {
   private ctx: CanvasRenderingContext2D
-  private visible: Projected[] = []
+  readonly overlays = new OverlayPainter()
+  private visible: Projected<Segment>[] = []
+  private skyline = -Infinity
   private geometry = new WeakMap<Point[], Knot[]>()
   private regional = new WeakMap<Point[], Knot[]>()
   private full = new WeakMap<Point[], Knot[]>()
@@ -76,7 +85,7 @@ export class Boundaries {
     this.ctx.lineCap = "round"
   }
 
-  private path(points: Point[], v: Projection, tiles: TileCache, relief: boolean, hit?: Projected) {
+  private path(points: Point[], v: Projection, tiles: TileCache, relief: boolean, hit?: HitArea) {
     const overview = v.range > 8500
     const regional = v.range > 1200
     const map = overview ? this.geometry : regional ? this.regional : this.full
@@ -98,7 +107,7 @@ export class Boundaries {
     const vertex = (lon: number, lat: number, x: number, y: number, z: number) => {
       const km = scale && sampling < 1 ? tiles.elevation({ lon, lat }) * scale * (1 - sampling) : 0
       const projected = v.projectUnit(x, y, z, km)
-      if (!projected.visible || projected.facing < 0.026) {
+      if (!projected.visible || projected.facing < 0.026 || (tiles.sight && !tiles.sight(lon, lat, km))) {
         active = false
         complete = false
         return
@@ -142,7 +151,7 @@ export class Boundaries {
       }
       if (i && step < Infinity && dot > nearby) {
         const [u, w] = knots[i - 1]
-        const dx = lon - u,
+        const dx = wrap(lon - u),
           dy = lat - w
         const n = Math.ceil(Math.hypot(dx * Math.cos(lat * RAD), dy) / step)
         for (let j = 1; j < n; j++) {
@@ -161,7 +170,18 @@ export class Boundaries {
     const { enabled, shown, selection, hover, relief } = style
     ctx.clearRect(0, 0, view.width, view.height)
     this.visible = []
-    if (!atlas || !enabled) return
+    const extras = () =>
+      this.overlays.draw(
+        ctx,
+        view,
+        tiles,
+        atlas,
+        (points, hit) => this.path(points, view, tiles, relief, hit),
+        relief,
+        style.overlay,
+        style.hotspot,
+      )
+    if (!atlas || !enabled || style.overlay?.epoch?.year) return extras()
     const far = smooth(1300, 22000, view.range)
     const selectedCountry = selection?.kind === "country" ? selection.id : undefined
     const selectedPair = selection?.kind === "border" ? selection.id : undefined
@@ -172,7 +192,8 @@ export class Boundaries {
       (view.range / R) * 2.7 + 0.08,
       horizon + angular(view.origin, geographic(...view.eye)) + 0.04,
     )
-    const lineWidth = (2.65 - far * 0.82) * clamp(view.width / 680, 0.76, 1)
+    const close = 1 - smooth(24, 480, view.range)
+    const lineWidth = (2.65 - far * 0.82 - close * 0.71) * clamp(view.width / 680, 0.76, 1)
     if (selectedCountry) {
       const exterior = new Path2D(),
         fill = new Path2D()
@@ -199,7 +220,11 @@ export class Boundaries {
         (selectedPair === pair && (sectionIndex === undefined || section.index === sectionIndex))
       if (!focused && (section.km * view.focal) / view.range < 0.7) continue
       if (maxAngle < Math.PI && angular(frame, view.origin) > maxAngle + frame.span / R) continue
-      const hit: Projected = { section, coordinates: [], box: [Infinity, Infinity, -Infinity, -Infinity] }
+      const hit: Projected<Segment> = {
+        section,
+        coordinates: [],
+        box: [Infinity, Infinity, -Infinity, -Infinity],
+      }
       const { path } = this.path(section.points, view, tiles, relief, hit)
       if (!hit.coordinates.length) continue
       this.visible.push(hit)
@@ -216,13 +241,22 @@ export class Boundaries {
     for (const rank of [0, 1, 2]) {
       const group = types.map((t) => groups.get(t + rank)).filter((g) => g !== undefined)
       if (!group.length) continue
-      const width = lineWidth + (rank === 2 ? 1.15 : 0)
-      const opacity = rank === 0 ? 0.34 : rank === 1 && contrast ? 0.64 : 1
+      const width = lineWidth + (rank === 2 ? 1.15 - 0.52 * close : 0)
+      const opacity =
+        (rank === 0 ? 0.34 : rank === 1 && contrast ? 0.64 : 1) *
+        (style.overlay?.faults.length || style.overlay?.points.length ? 0.65 : 1)
       const backing = new Path2D()
       for (const g of group) backing.addPath(g.path)
-      drawPath(ctx, backing, "#071627", width + 1.6, opacity * 0.65)
+      drawPath(ctx, backing, "#071627", width + 1.6 - 0.41 * close, opacity * 0.65)
       for (const { path, type } of group) {
-        drawPath(ctx, path, categories[type].color, width, opacity, rank === 2)
+        drawPath(
+          ctx,
+          path,
+          categories[type].color,
+          width,
+          opacity * (1 - 0.09 * close),
+          rank === 2 && (!!style.cursor || close < 0.46),
+        )
       }
     }
     if (hovered && hover) {
@@ -231,26 +265,51 @@ export class Boundaries {
       drawPath(ctx, hovered, "#fff", 0.8, 0.85)
     }
     ctx.globalAlpha = 1
-  }
-
-  near({ x, y }: Pixel, radius = 7) {
-    let candidate: Segment | undefined
-    let best = radius * radius
-    for (const { coordinates: pts, box, section } of this.visible) {
-      if (x < box[0] - radius || y < box[1] - radius || x > box[2] + radius || y > box[3] + radius) continue
-      for (let i = 0; i < pts.length; i += 4) {
-        const u = x - pts[i],
-          v = y - pts[i + 1],
-          dx = pts[i + 2] - pts[i],
-          dy = pts[i + 3] - pts[i + 1]
-        const t = clamp((u * dx + v * dy) / (dx * dx + dy * dy || 1), 0, 1)
-        const d2 = (u - t * dx) ** 2 + (v - t * dy) ** 2
-        if (d2 < best) {
-          best = d2
-          candidate = section
-        }
+    // A ground overlay should vanish into the atmospheric perspective, not
+    // project bright, full-width lines over the peaks on a grazing pass.
+    this.skyline = -Infinity
+    if (view.range < 1500) {
+      const cosine = view.normal.reduce((a, b, i) => a + b * view.back[i], 0)
+      const span = (view.focal * cosine) / Math.sqrt(Math.max(0.0001, 1 - cosine * cosine))
+      this.skyline = view.cy - span * 0.68
+      if (this.skyline < view.height && view.cy - span * 0.12 > 0) {
+        const fade = ctx.createLinearGradient(0, this.skyline, 0, view.cy - span * 0.12)
+        fade.addColorStop(0, "#0000")
+        fade.addColorStop(0.52, "#0006")
+        fade.addColorStop(1, "#000")
+        ctx.save()
+        ctx.globalCompositeOperation = "destination-in"
+        ctx.fillStyle = fade
+        ctx.fillRect(0, 0, view.width, view.height)
+        ctx.restore()
       }
     }
-    return candidate
+    extras()
+    if (style.cursor) {
+      const p = style.cursor
+      const { x, y, visible } = view.project(
+        p.lon,
+        p.lat,
+        relief ? tiles.elevation(p) * reliefScale(view.range) : 0,
+      )
+      if (visible) {
+        ctx.save()
+        ctx.beginPath()
+        ctx.arc(x, y, 7, 0, Math.PI * 2)
+        ctx.fillStyle = "#091d34cc"
+        ctx.fill()
+        ctx.lineWidth = 1.5
+        ctx.strokeStyle = "#fffbe0"
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(x, y, 3.2, 0, Math.PI * 2)
+        ctx.fillStyle = "#ffd78c"
+        ctx.fill()
+        ctx.restore()
+      }
+    }
+  }
+  near(point: Pixel, radius = 7) {
+    return point.y < this.skyline ? undefined : nearest(this.visible, point, radius)
   }
 }

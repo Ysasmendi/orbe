@@ -36,6 +36,9 @@ import { chapters, byChapter, linkOf, surroundings } from "../explore"
 import { coordinate } from "../geo"
 import { Close, Coloring, IconButton, Stroke } from "./common"
 
+import type { BorderActions } from "./Records"
+import { Records } from "./Records"
+
 type Navigate = (target: Destination) => void
 
 function LandscapeInfo({ id, atlas, go }: { id: string; atlas: Atlas; go: Navigate }) {
@@ -291,7 +294,9 @@ function BorderInfo({
   go,
   method,
   colors,
+  actions,
 }: {
+  actions: BorderActions
   border: Border
   section?: Segment
   go: Navigate
@@ -319,6 +324,7 @@ function BorderInfo({
           {statuses.map((s) => statusLabels[s]).join(" · ")}
         </div>
       )}
+      <Records border={border} {...actions} />
       {section && <div className="rule" />}
       <SectionPicker border={border} section={section} go={go} colors={colors} />
       {stops.length > 0 && (
@@ -423,7 +429,9 @@ export function Details({
   method,
   tour,
   setTour,
+  actions,
 }: {
+  actions: BorderActions
   target: Destination
   atlas: Atlas
   colors: Colors
@@ -487,6 +495,7 @@ export function Details({
           <ChapterInfo id={target.id} {...{ atlas, go, tour, setTour }} />
         ) : (
           <BorderInfo
+            actions={{ ...actions, event: target.event }}
             border={border!}
             section={target.section === undefined ? undefined : border!.sections[target.section]}
             go={go}

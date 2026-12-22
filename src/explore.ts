@@ -76,8 +76,8 @@ export const chapters: Chapter[] = [
     "Asia",
     86.925,
     27.9881,
-    28,
-    60,
+    10.5,
+    72,
     8,
     "La cumbre del Everest está sobre la propia frontera. Al norte se extiende la meseta tibetana. Al sur, el glaciar del Khumbu desciende entre paredes de hielo y roca.",
     "CHN-NPL",
@@ -113,10 +113,10 @@ export const chapters: Chapter[] = [
     "andes",
     "La espina de los Andes",
     "América del Sur",
-    -70.05,
-    -32.72,
-    141,
-    54,
+    -70.07,
+    -32.654,
+    22,
+    63,
     -8,
     "El Aconcagua se eleva en el lado argentino de la cordillera. Busca cómo se aparta la frontera de la cima más alta de América en su camino entre los valles.",
     "ARG-CHL",
@@ -421,8 +421,8 @@ export const chapters: Chapter[] = [
     "África",
     37.355,
     -3.07,
-    92,
-    55,
+    24,
+    65,
     -32,
     "Tres grandes conos volcánicos se alzan sobre la sabana. Cerca de la cumbre de Kibo, el relieve se acerca a los seis mil metros sobre el nivel del mar.",
   ),
@@ -519,8 +519,8 @@ export const chapters: Chapter[] = [
     "África",
     -16.6423,
     28.2724,
-    62,
-    59,
+    20,
+    64,
     -24,
     "Desde la caldera de Las Cañadas, el Teide se levanta por encima de las vertientes de Tenerife. La mayor parte de este edificio volcánico se esconde bajo el Atlántico, junto a la costa africana.",
   ),
@@ -550,15 +550,18 @@ export function linkOf(item: Destination) {
   if (item.kind === "landscape") return "#paisaje/" + item.id
   if (item.kind === "chapter") return "#viaje/" + item.id
   if (item.kind === "country") return "#pais/" + item.id
+  if (item.event) return "#frontera/" + item.id + "/historia/" + item.event
   return "#frontera/" + item.id + (item.section === undefined ? "" : "/" + item.section)
 }
 
 export function fromLink(hash: string, atlas: Atlas): Destination | undefined {
-  const [kind, id, part] = hash.replace(/^#/, "").split("/")
+  const [kind, id, part, event] = hash.replace(/^#/, "").split("/")
   if (kind === "paisaje" && Object.hasOwn(atlas.landscapes, id)) return { kind: "landscape", id }
   if (kind === "viaje" && byChapter.has(id)) return { kind: "chapter", id }
   if (kind === "pais" && Object.hasOwn(atlas.countries, id)) return { kind: "country", id }
   if (kind === "frontera" && Object.hasOwn(atlas.borders, id)) {
+    if (part === "historia" && /^\d{3,4}$/.test(event) && Number(event) > 0 && Number(event) <= 2026)
+      return { kind: "border", id, event: Number(event) }
     const section = Number(part)
     if (Number.isInteger(section) && section >= 0 && section < atlas.borders[id].sections.length)
       return { kind: "border", id, section }
@@ -578,6 +581,8 @@ export function describe(atlas: Atlas, target: Destination): Result {
     }
     case "border": {
       const b = atlas.borders[target.id]
+      if (target.event)
+        return { title: b.title, subtitle: "Historia de la frontera · " + target.event, target }
       const type = b.sections[target.section ?? 0].type
       return { title: b.title, subtitle: "Frontera · " + categories[type].label, target, type }
     }

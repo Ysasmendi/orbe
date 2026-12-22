@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import {
+  BookOpen,
   ArrowDownLeft,
   ArrowRight,
   ArrowUpRight,
@@ -16,9 +17,20 @@ import {
 } from "lucide-react"
 import { categories, types, originTypes, origins } from "../atlas"
 import type { Atlas, Category } from "../atlas"
-import { buildIndex, chapters, describe, filterBorders, fromLink, linkOf, matchesTrace } from "../explore"
+import {
+  normalize,
+  buildIndex,
+  chapters,
+  describe,
+  filterBorders,
+  fromLink,
+  linkOf,
+  matchesTrace,
+} from "../explore"
 import type { Destination, Result, BorderFilter } from "../explore"
 import { Close, Dialog, Stroke } from "./common"
+import { fetchBook } from "../records"
+import { chronicleSearch } from "../chronicleSearch"
 
 type Travel = { atlas: Atlas; go: (d: Destination) => void; close: () => void }
 type Tab = "viajes" | "fronteras" | "paises" | "paisajes" | "guardados"
@@ -49,7 +61,9 @@ function ResultRow({
     target.kind === "country"
       ? Earth
       : target.kind === "border"
-        ? Waypoints
+        ? target.event
+          ? BookOpen
+          : Waypoints
         : target.kind === "landscape"
           ? Mountain
           : MapPin
@@ -91,14 +105,42 @@ export function SearchBox({
   const [query, setQuery] = useState("")
   const [active, setActive] = useState(0)
   const search = useMemo(() => (atlas ? buildIndex(atlas) : undefined), [atlas])
+  const [historyIndex, indexHistory] = useState<ReturnType<typeof chronicleSearch>>()
+  const [historyBusy, setHistoryBusy] = useState(false)
+  useEffect(() => {
+    if (!atlas || !open || historyIndex) return
+    let disposed = false
+    setHistoryBusy(true)
+    fetchBook("chronicles")
+      .then((book) => {
+        if (!disposed) indexHistory(() => chronicleSearch(atlas, book))
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!disposed) setHistoryBusy(false)
+      })
+    return () => {
+      disposed = true
+    }
+  }, [atlas, open, historyIndex])
   const suggestions = useMemo(() => {
     if (!atlas || !search) return []
-    return query.trim()
-      ? search(query, 32)
-      : ["pirineos", "everest", "paralelo-49", "rio-bravo", "coreas"].map((id) =>
-          describe(atlas, { kind: "chapter", id }),
-        )
-  }, [query, atlas, search])
+    if (!query.trim())
+      return ["pirineos", "everest", "paralelo-49", "rio-bravo", "coreas"].map((id) =>
+        describe(atlas, { kind: "chapter", id }),
+      )
+    const atlasRows = search(query, 32)
+    if (
+      !historyIndex ||
+      atlasRows.length >= 32 ||
+      (atlasRows.length === 1 &&
+        atlasRows[0].target.kind === "border" &&
+        normalize(atlasRows[0].title) === normalize(query))
+    )
+      return atlasRows
+    const history = historyIndex(query)
+    return [...atlasRows.slice(0, 5), ...history, ...atlasRows.slice(5)].slice(0, 32)
+  }, [query, atlas, search, historyIndex])
   useEffect(() => {
     if (open) {
       ref.current?.focus()
@@ -118,7 +160,7 @@ export function SearchBox({
         <input
           ref={ref}
           aria-label="Buscar país o frontera"
-          placeholder="Buscar país, frontera o paisaje…"
+          placeholder="País, frontera, paisaje o fecha…"
           value={query}
           autoComplete="off"
           autoCorrect="off"
@@ -170,13 +212,11 @@ export function SearchBox({
               <ResultRow key={linkOf(r.target)} index={i} active={active === i} result={r} go={go} listbox />
             ))}
           </div>
-          {!atlas ? (
+          {!atlas || (historyBusy && !suggestions.length) ? (
             <p className="empty-search">Cargando el atlas…</p>
           ) : (
             suggestions.length === 0 && (
-              <p className="empty-search">
-                No hay coincidencias. Prueba con un país, un río o una cordillera.
-              </p>
+              <p className="empty-search">Prueba con un país, una cordillera, un tratado o una fecha.</p>
             )
           )}
         </div>

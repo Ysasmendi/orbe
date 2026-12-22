@@ -1,21 +1,28 @@
 import { countryAt, types } from "../atlas.ts"
 import type { Areas, Atlas, Segment, Selection } from "../atlas.ts"
 import { clamp, wrap } from "../geo.ts"
-import type { Place } from "../geo.ts"
+import type { Place, Position } from "../geo.ts"
 import { CameraRig, reliefScale } from "./camera.ts"
 import type { Pixel, Pose } from "./camera.ts"
 import { TouchPair, Trackpad } from "./navigation.ts"
 import { CanvasRenderer } from "./fallback.ts"
+import { pixelDensity } from "./lighting.ts"
 import { Boundaries } from "./lines.ts"
 import type { BorderStyle } from "./lines.ts"
 import { GlobeRenderer, initialLayers } from "./renderer.ts"
 import type { Painter, Layers } from "./renderer.ts"
 
-type Hover = { point: Pixel; section: Segment }
+import type { Expedition } from "./flight.ts"
+import type { Discovery } from "../layers.ts"
+
+type Hover =
+  { point: Pixel; section: Segment; item?: never } | { point: Pixel; item: Discovery; section?: never }
 type MapEvents = {
   ready: (hardware: boolean) => void
-  change: (pose: Pose, localOnly: boolean) => void
+  change: (pose: Pose, localOnly: boolean, photo: boolean, edition?: string) => void
   pick: (selection?: Selection) => void
+  discover: (item: Discovery) => void
+  territory: (position?: Position) => void
   hover: (hover?: Hover) => void
   error: (message: string) => void
   interrupt: () => void
@@ -34,6 +41,7 @@ export class Globe {
   readonly rig = new CameraRig()
   readonly hardware: boolean
   touring = false
+  expedition?: Expedition
   private node: HTMLElement
   private painter: Painter
   private borders: Boundaries
@@ -50,6 +58,7 @@ export class Globe {
   private lastPan = 0
   private clock = 0
   private dirty = true
+  private tilesChanged = false
   private linesDirty = true
   private ready = false
   private destroyed = false
@@ -61,6 +70,7 @@ export class Globe {
   private observer: ResizeObserver
   private controller = new AbortController()
   private hover?: Segment
+  private hotspot?: Discovery
   private lastTap?: { time: number; point: Pixel }
   private pickTimeout?: ReturnType<typeof setTimeout>
 
@@ -74,7 +84,10 @@ export class Globe {
       powerPreference: "high-performance",
     })
     this.hardware = !!gl
-    this.painter = gl ? new GlobeRenderer(canvas, gl, this.redraw) : new CanvasRenderer(canvas, this.redraw)
+    const onTile = () => {
+      this.tilesChanged = true
+    }
+    this.painter = gl ? new GlobeRenderer(canvas, gl, onTile) : new CanvasRenderer(canvas, onTile)
     if (gl) this.rig.sampleGround = (p) => (this.layers.relief ? this.painter.tiles.elevation(p) : 0)
     node.classList.toggle("software", this.painter.lowPower)
     this.borders = new Boundaries(overlay, this.painter.lowPower)
@@ -126,6 +139,18 @@ export class Globe {
     this.frame = requestAnimationFrame(this.tick)
   }
 
+  soundscape() {
+    const { range, lat } = this.rig.pose
+    return {
+      range,
+      lat,
+      hour: this.layers.hour,
+      surface: this.painter.tiles.material(this.rig.pose),
+      height: this.painter.tiles.elevation(this.rig.pose),
+      moving: !!(this.expedition?.playing || this.touring || this.rig.flying),
+    }
+  }
+
   private redraw = () => {
     this.dirty = true
     this.linesDirty = true
@@ -134,9 +159,13 @@ export class Globe {
     const w = this.node.clientWidth,
       h = this.node.clientHeight
     if (!w || !h) return
-    const ratio = clamp(Math.min(window.devicePixelRatio, Math.sqrt(4200000 / (w * h))), 1, 2.25)
+    const ratio = pixelDensity(w, h, window.devicePixelRatio, this.layers.ultra)
     this.rig.resize(w, h)
-    this.borders.resize(w, h, Math.min(Math.max(1.5, ratio), Math.sqrt(5000000 / (w * h))))
+    this.borders.resize(
+      w,
+      h,
+      Math.min(Math.max(1.5, ratio), Math.sqrt((this.layers.ultra ? 10000000 : 6400000) / (w * h))),
+    )
     this.painter.resize(w, h, ratio)
     this.redraw()
   }
@@ -150,10 +179,23 @@ export class Globe {
     if (document.hidden) return
     const { rig, painter } = this
     if (!painter.tiles.base) return
+    // On a software GPU, drawing every small batch can stall the very
+    // decoders feeding the view. Show progress, but keep the input path
+    // immediate and present the final frame as soon as the queue drains.
+    if (
+      this.tilesChanged &&
+      (!this.ready || !painter.lowPower || !painter.tiles.previewing || now - this.lastDraw > 540)
+    ) {
+      this.tilesChanged = false
+      this.redraw()
+    }
     const terrain = this.hardware && this.layers.relief
     if (this.dirty && rig.pose.range < 150) rig.refresh()
     rig.setTerrainElevation(terrain ? painter.tiles.elevation(rig.pose) : 0)
-    const moved = rig.tick(now, dt)
+    const wasFlying = !!rig.flying
+    const motion = rig.tick(now, dt)
+    const following = !wasFlying && this.expedition?.tick(dt)
+    const moved = motion || !!following
     // A very slow orbit for unattended stops. Tile loading still runs at
     // full detail. Respect reduced motion and skip software GPU drivers.
     if (
@@ -175,15 +217,15 @@ export class Globe {
       this.lastMove = 0
       this.redraw()
     }
-    const drifting = this.layers.motion && this.layers.clouds && (rig.pose.range > 800 || rig.pose.tilt > 68)
+    const drifting = this.layers.motion && (this.layers.clouds || rig.pose.range < 2000)
     if (drifting) this.clock += elapsed
     const interval = painter.lowPower
       ? rig.pose.range < 2500
         ? 1800
         : 970
       : rig.pose.range < 2500
-        ? 620
-        : 270
+        ? 130
+        : 260
     const drawWeather = drifting && this.hardware && now - this.lastDraw > interval
     const view = rig.projection
     const updated = this.dirty
@@ -193,9 +235,10 @@ export class Globe {
         view,
         layers: this.layers,
         time: this.clock,
-        moving: !!(this.lastMove || rig.flying) && !rig.reducedMotion,
+        moving: !!(this.lastMove || rig.flying) && (painter.lowPower || !rig.reducedMotion || !!following),
         refresh: this.dirty || moved,
-        allowDownload: !rig.flying && (!this.lastMove || rig.reducedMotion) && !this.pointers.size,
+        allowDownload:
+          !rig.flying && (!this.lastMove || rig.reducedMotion || !!following) && !this.pointers.size,
       })
       this.dirty = false
       if (!this.ready) {
@@ -207,6 +250,8 @@ export class Globe {
       this.borders.draw(this.atlas, this.areas, view, painter.tiles, {
         ...this.style,
         hover: this.hover,
+        cursor: this.expedition?.course.at(this.expedition.distance),
+        hotspot: this.hotspot,
         relief: terrain,
       })
       this.linesDirty = false
@@ -217,7 +262,12 @@ export class Globe {
       settling ||
       updated
     ) {
-      this.events.change({ ...rig.pose }, painter.tiles.localOnly)
+      this.events.change(
+        { ...rig.pose },
+        painter.tiles.localOnly,
+        painter.tiles.showingOptical,
+        painter.tiles.summit?.place.scenes[0].split("_")[2].slice(0, 4),
+      )
       this.lastReport = now
     }
   }
@@ -228,7 +278,8 @@ export class Globe {
   }
 
   private hideHover = () => {
-    if (!this.hover) return
+    if (!this.hover && !this.hotspot) return
+    this.hotspot = undefined
     this.hover = undefined
     this.node.classList.remove("on-border")
     this.linesDirty = true
@@ -238,6 +289,7 @@ export class Globe {
   private down = (e: PointerEvent) => {
     if (e.button < 0 || e.button > 2) return
     if (e.button === 1) e.preventDefault()
+    this.expedition?.interrupt()
     this.events.interrupt()
     this.hideHover()
     this.rig.cancel()
@@ -283,7 +335,19 @@ export class Globe {
     const point = this.point(e)
     const original = this.pointers.get(e.pointerId)
     if (!original) {
-      if (this.pointers.size || e.pointerType === "touch" || this.rig.flying || !this.style.enabled) return
+      if (this.pointers.size || e.pointerType === "touch" || this.rig.flying || this.expedition) return
+      const item = this.borders.overlays.near(point, 5)
+      if (item) {
+        if (item !== this.hotspot) {
+          this.hotspot = item
+          this.hover = undefined
+          this.linesDirty = true
+          this.node.classList.add("on-border")
+        }
+        this.events.hover({ point, item })
+        return
+      }
+      if (this.hotspot) this.hideHover()
       const section = this.borders.near(point)
       if (!section) {
         this.hideHover()
@@ -361,7 +425,13 @@ export class Globe {
     this.lastTap = { point, time: now }
     clearTimeout(this.pickTimeout)
     this.pickTimeout = setTimeout(() => {
-      if (!this.style.enabled) {
+      if (this.expedition) return
+      const discovery = this.borders.overlays.near(point, p.touch ? 10 : 5)
+      if (discovery) {
+        this.events.discover(discovery)
+        return
+      }
+      if (!this.style.enabled && !this.style.overlay?.epoch?.year) {
         this.events.pick()
         return
       }
@@ -380,6 +450,11 @@ export class Globe {
         for (let i = 0; i < 3 && place; i++) {
           place = view.pick(point, this.painter.tiles.elevation(place) * reliefScale(view.range))
         }
+      }
+      const extra = this.style.overlay
+      if (extra?.epoch?.year) {
+        this.events.territory(place ?? undefined)
+        return
       }
       const country = place && countryAt(this.areas, place)
       this.events.pick(country ? { kind: "country", id: country } : undefined)
@@ -443,6 +518,7 @@ export class Globe {
   private manual() {
     this.stopTap()
     this.hideHover()
+    this.expedition?.interrupt()
     this.events.interrupt()
   }
 
@@ -474,11 +550,16 @@ export class Globe {
 
   styleMap(style: BorderStyle, layers: Layers, sheet: boolean, spin: boolean) {
     this.style = style
+    const resize = layers.ultra !== this.layers.ultra
+    if (this.layers !== layers || this.rig.sheet !== sheet) this.dirty = true
     this.layers = layers
+    if (resize) this.resize()
     this.rig.autoSpin = spin
     this.rig.sheet = sheet
     this.hideHover()
-    this.redraw()
+    // Picking a marker, filtering borders and comparing epochs only change
+    // the overlay. Camera easing schedules terrain frames on its own.
+    this.linesDirty = true
   }
 
   destroy() {

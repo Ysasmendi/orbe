@@ -1,9 +1,11 @@
 // Select the cells most useful when a reader first opens a close-up.
 // These samples form a bounded offline cache, independent of screen size.
+import summits from "../src/globe/summits.json" with { type: "json" }
 import { chapters } from "../src/explore.ts"
+import { readFileSync } from "node:fs"
 import { CameraRig } from "../src/globe/camera.ts"
 import { visibleCells, ancestor } from "../src/globe/quadtree.ts"
-import { angular, fromWorld, R, RAD } from "../src/geo.ts"
+import { angular, fromWorld, R, RAD, decode, toWorld } from "../src/geo.ts"
 
 const dem = new Set<string>()
 const cover = new Set<string>()
@@ -72,4 +74,41 @@ for (const chapter of chapters) {
 }
 for (const key of backup) dem.add(key)
 for (const key of materials) cover.add(key)
+
+// Keep a contiguous corridor under the trans-Pyrenean flight, even when
+// the camera points away from the original chapter's field of view.
+function include(lat: number, lon: number, z: number, padding: number) {
+  const p = toWorld({ lat, lon })
+  const x = p.x * 2 ** z,
+    y = p.y * 2 ** z
+  for (let i = Math.floor(x - padding); i <= x + padding; i++)
+    for (let j = Math.floor(y - padding); j <= y + padding; j++) {
+      dem.add([z, i, j].join("/"))
+      cover.add([z - 1, i >> 1, j >> 1].join("/"))
+    }
+}
+const all = JSON.parse(readFileSync("public/atlas/borders.json", "utf8"))
+for (const segment of all["ESP-FRA"].segments) {
+  for (const [lon, lat] of decode(segment[3])) {
+    include(lat, lon, 10, 0.3)
+    include(lat, lon, 11, 0)
+  }
+}
+for (const [lat, lon] of [
+  [27.988, 86.925],
+  [28.267, -16.64],
+  [42.47, 1.98],
+  [43.344, -1.766],
+  [42.68, 0.632],
+]) {
+  include(lat, lon, 12, 0.5)
+}
+// Hold terrain and cover behind the whole Copernicus frame, including
+// the two summits that can be reached from search and the thematic layers.
+for (const place of summits) {
+  for (const z of [10, 11, 12]) {
+    const km = (2 * Math.PI * R * Math.cos(place.lat * RAD)) / 2 ** z
+    include(place.lat, place.lon, z, (place.span * (z === 12 ? 0.34 : 0.6)) / km)
+  }
+}
 console.log(JSON.stringify({ dem: [...dem], cover: [...cover] }))

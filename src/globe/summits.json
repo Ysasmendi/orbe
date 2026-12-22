@@ -1,0 +1,58 @@
+[
+  {
+    "id": "everest",
+    "lat": 27.9881,
+    "lon": 86.925,
+    "span": 22,
+    "size": 2048,
+    "scenes": ["S2A_45RVM_20241217_0_L2A", "S2A_45RVL_20241217_0_L2A"]
+  },
+  {
+    "id": "teide",
+    "lat": 28.2724,
+    "lon": -16.6423,
+    "span": 24,
+    "size": 2048,
+    "scenes": ["S2C_28RCS_20250718_0_L2A"]
+  },
+  {
+    "id": "aneto",
+    "lat": 42.666,
+    "lon": 0.65,
+    "span": 24,
+    "size": 2048,
+    "scenes": ["S2A_31TCH_20250903_1_L2A", "S2A_30TYN_20250903_0_L2A"]
+  },
+  {
+    "id": "aconcagua",
+    "lat": -32.654,
+    "lon": -70.011,
+    "span": 22,
+    "size": 1792,
+    "scenes": ["S2B_19HDD_20250211_0_L2A", "S2B_19HCD_20250211_0_L2A"]
+  },
+  {
+    "id": "mont-blanc",
+    "lat": 45.832,
+    "lon": 6.85,
+    "span": 19,
+    "size": 1792,
+    "scenes": ["S2B_31TGL_20240806_0_L2A"]
+  },
+  {
+    "id": "kilimanjaro",
+    "lat": -3.069,
+    "lon": 37.355,
+    "span": 24,
+    "size": 1792,
+    "scenes": ["S2A_37MCS_20250916_1_L2A"]
+  },
+  {
+    "id": "fuji",
+    "lat": 35.36,
+    "lon": 138.72,
+    "span": 20,
+    "size": 1536,
+    "scenes": ["S2B_54STE_20250421_0_L2A"]
+  }
+]

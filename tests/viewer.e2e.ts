@@ -263,10 +263,12 @@ test("a landscape leads to a nearby border and a related flight", async ({ page 
   await expect(page).toHaveURL(/#viaje\/pirineos$/)
 })
 
-test("the orchestra starts on demand and the output responds to playback controls", async ({ page }) => {
+test("the orchestra starts on demand and the output responds to playback controls", async ({
+  page,
+}, info) => {
   const mp3: string[] = []
   page.on("request", (r) => {
-    if (r.url().includes("orchestra.mp3")) mp3.push(r.url())
+    if (r.url().endsWith(".mp3")) mp3.push(r.url())
   })
   await page.addInitScript(() => {
     const connect = AudioNode.prototype.connect
@@ -293,6 +295,8 @@ test("the orchestra starts on demand and the output responds to playback control
   expect(mp3).toHaveLength(0)
   await button(page, "Música").click()
   await expect(page.getByRole("heading", { name: "La primera luz" })).toBeVisible()
+  const download = page.getByRole("link", { name: /Descargar la grabación/ })
+  await expect(download).toHaveAttribute("href", "./music/la-primera-luz.mp3")
   await expect.poll(peak).toBeGreaterThan(0.005)
   expect(mp3).toHaveLength(1)
   await button(page, "Silenciar").click()
@@ -301,12 +305,41 @@ test("the orchestra starts on demand and the output responds to playback control
   await expect.poll(peak).toBeGreaterThan(0.005)
   await button(page, "Pieza siguiente").click()
   await expect(page.getByRole("heading", { name: "El río de jade" })).toBeVisible()
+  await expect(download).toHaveAttribute("href", "./music/el-rio-de-jade.mp3")
+  await page.getByLabel("Elegir pieza").selectOption("4")
+  await expect(page.getByRole("heading", { name: "Los continentes se mueven" })).toBeVisible()
+  const position = page.getByRole("slider", { name: "Posición de la pieza" })
+  await position.fill("160")
+  await expect.poll(peak).toBeGreaterThan(0.005)
   await button(page, "Pausar música").click()
   await expect.poll(peak).toBe(0)
   await page.keyboard.press("m")
   await expect.poll(peak).toBeGreaterThan(0.005)
   await page.keyboard.press("m")
   await expect.poll(peak).toBe(0)
+  await button(page, "Sonido ambiente").click()
+  await expect(button(page, "Sonido ambiente")).toHaveAttribute("aria-pressed", "true")
+  await expect.poll(peak).toBeGreaterThan(0.0007)
+  if (process.env.ORBE_CAPTURES) await page.screenshot({ path: info.outputPath("music.jpg"), quality: 90 })
+  await button(page, "Sonido ambiente").click()
+  await expect.poll(peak).toBe(0)
+  expect(mp3).toHaveLength(1)
+  expect(mp3[0]).toMatch(/orchestra\.mp3$/)
+  await page.setViewportSize({ width: 320, height: 568 })
+  await expect(download).toBeInViewport()
+  await expect(page.locator(".piece-picker")).toBeInViewport()
+  if (process.env.ORBE_CAPTURES)
+    await page.screenshot({ path: info.outputPath("music-mobile.jpg"), quality: 95 })
+  const [file] = await Promise.all([page.waitForEvent("download"), download.click()])
+  expect(await file.failure()).toBe(null)
+  expect(file.suggestedFilename()).toBe("Los continentes se mueven · Orbe.mp3")
+  expect(file.url()).toMatch(/los-continentes-se-mueven\.mp3$/)
+  await page.getByLabel("Elegir pieza").selectOption("5")
+  await expect(page.getByRole("heading", { name: "Más allá del horizonte" })).toBeVisible()
+  await position.fill((await position.getAttribute("max"))!)
+  await expect(page.getByRole("heading", { name: "La primera luz" })).toBeVisible()
+  await expect(download).toHaveAttribute("href", "./music/la-primera-luz.mp3")
+  await expect.poll(peak).toBeGreaterThan(0.005)
 })
 
 test("compact screens, legend and chapters without WebGL", async ({ page }) => {

@@ -1,0 +1,366 @@
+# Punto de referencia aproximado para localizar el tramo más cercano de cada episodio.
+# Par|fecha de la ficha|lugar|latitud|longitud
+ESP-FRA|1659|Isla de los Faisanes|43.3430|-1.7657
+ESP-FRA|1660|Enclave de Llívia|42.4649|1.9802
+ESP-FRA|1856–1866|Paso de Somport|42.79361|-0.54583
+ESP-FRA|1868|Cova Foradada|42.4351|3.1763
+ESP-PRT|1267|Bajo Guadiana|37.186|-7.414
+ESP-PRT|1801|Guadiana frente a Olivenza|38.776|-7.175
+ESP-PRT|1864|Antiguo Couto Mixto|41.90868|-7.83313
+ESP-PRT|1926|Arroyo de Cuncos|38.178|-7.036
+ESP-MAR|1415|Ceuta|35.871|-5.343
+ESP-MAR|1497|Melilla|35.286|-2.956
+ESP-GIB|1909|Istmo de Gibraltar|36.155|-5.35
+AND-ESP|1288|Valle del Valira|42.434|1.473
+AND-FRA|2012|Lago de las Abelletes|42.530|1.738
+FRA-ITA|1940|Menton|43.786|7.530
+FRA-ITA|1965|Macizo del Mont Blanc|45.833|6.865
+CHE-ITA|2024|Monte Rosa|45.93|7.87
+CHE-FRA|1860|Lago Lemán|46.426|6.45
+CHE-DEU|1964|Büsingen|47.697|8.692
+DEU-FRA|1871|Rin frente a Estrasburgo|48.573|7.799
+DEU-POL|1950|Görlitz y Zgorzelec|51.157|14.995
+DEU-POL|1945|Al oeste de Szczecin|53.43|14.372
+AUT-ITA|1919|Paso del Brennero|47.003|11.507
+BEL-DEU|1920–1922|Vennbahn en Roetgen|50.647|6.181
+BEL-NLD|1843|Baarle|51.442|4.932
+BEL-NLD|2018|Río Mosa en Visé|50.762|5.698
+FIN-SWE|1810|Tornio y Haparanda|65.843|24.137
+CAN-USA|1783|Río Santa Cruz|45.165|-67.294
+CAN-USA|1818|Paralelo 49|49|-103
+CAN-USA|1846|Point Roberts|49|-123.06
+CAN-USA|1903|Paso de White Pass|59.626|-135.144
+CAN-GRL|2022|Isla de Hans|80.827|-66.457
+MEX-USA|1848|Río Bravo en Big Bend|29.092|-103.076
+MEX-USA|1853|Ambos Nogales|31.334|-110.944
+MEX-USA|1963|El Chamizal|31.763|-106.454
+MEX-USA|1970|Río Colorado|32.602|-114.81
+KOR-PRK|1953|Panmunjom|37.96|126.665
+IND-PAK|1947|Wagah y Attari|31.605|74.574
+IND-PAK|1968|Rann de Kutch|24.223|69.0
+CHN-NPL|2020|Cima del Everest|27.988|86.925
+BGD-IND|1992|Corredor de Tin Bigha|26.30028|88.94528
+ARG-CHL|1817|Paso de Uspallata|-32.825|-70.071
+ARG-CHL|1881|Meridiano de Tierra del Fuego|-53.35|-68.607
+ARG-CHL|1902|Lago Buenos Aires / General Carrera|-46.55|-71.66
+ARG-CHL|1998|Sector del Fitz Roy|-49.27|-73.043
+ARG-PRY|1876|Río Paraná|-27.296|-58.608
+ARG-URY|2010|Frente a Fray Bentos|-33.1|-58.35
+BRA-URY|1909|Laguna Merín|-32.96|-53.33
+BOL-PER|1925|Lago Titicaca|-16.21|-68.982
+CHL-PER|1930|Litoral de Arica|-18.35|-70.376
+ARG-BRA|1895|Río Pepirí Guazú|-26.268|-53.679
+ARG-BOL|1925|La Quiaca y Villazón|-22.093|-65.595
+BOL-CHL|2022|Aguas del Silala|-22.014|-68.02
+COL-PER|1932|Leticia, en el Amazonas|-4.224|-69.942
+COL-ECU|1916|Puente de Rumichaca|0.814|-77.664
+COL-VEN|1941|Río Táchira|7.819|-72.449
+CRI-NIC|2009|Río San Juan|10.965|-84.35
+GTM-MEX|1882|Río Suchiate|14.678|-92.146
+BLZ-GTM|1931|Rápidos de Gracias a Dios|15.892|-89.225
+HND-SLV|1992|Golfo de Fonseca|13.403|-87.816
+DOM-HTI|1929|Dajabón y Ouanaminthe|19.548|-71.714
+EGY-ISR|1988–1989|Taba|29.492|34.901
+EGY-PSX|2005|Paso de Rafah|31.24858|34.25923
+ISR-JOR|2019|Confluencia del Yarmuk|32.64|35.563
+ISR-LBN|2000|Costa de Naqura|33.094|35.105
+ISR-SYR|1974|Proximidades de Quneitra|33.125|35.825
+KHM-THA|1962|Templo de Preah Vihear|14.391|104.68
+CHN-IND|2020|Valle de Galwan|34.775|78.211
+CHN-RUS|1969|Isla de Zhenbao|46.489|133.845
+CHN-RUS|2004–2008|Confluencia del Amur y el Ussuri|48.366|134.78
+CHN-PRK|1712|Monte Paektu|42.003|128.052
+CHN-PRK|1950|Yalu frente a Sinuiju|40.118|124.398
+PRK-RUS|1959|Río Tumen|42.416|130.638
+AFG-PAK|1893|Paso de Jáiber|34.122|71.092
+ARM-TUR|2023|Margara y Alican|40.033|44.188
+AZE-GEO|1996|David Gareja|41.447|45.377
+BWA-NAM|1999|Isla de Kasikili o Sedudu|-17.817|25.138
+BWA-ZMB|2021|Kazungula|-17.79|25.262
+NAM-ZAF|1890|Desembocadura del Orange|-28.634|16.474
+NAM-ZMB|2004|Puente de Katima Mulilo|-17.47167|24.249925
+ZAF-ZWE|1929|Beitbridge|-22.223|29.99
+MOZ-TZA|2010|Puente de la Unidad|-11.41444|38.49417
+ZMB-ZWE|1905|Cataratas Victoria|-17.929|25.857
+ZMB-ZWE|1958–1959|Presa de Kariba|-16.522|28.761
+KEN-TZA|1886|Norte del Kilimanjaro|-2.792|37.2
+MLI-SEN|1924|Paso de Kidira|14.46|-12.213
+MRT-SEN|1989|Río Senegal en Diawara|15.022|-12.555
+POL-UKR|2022|Paso de Medyka|49.800|22.951
+BGR-TUR|2007|Kapitan Andreevo|41.72|26.35
+ALB-MKD|1924–1925|Monasterio de San Naum|40.913|20.740
+BRA-FRA|2017|Puente del Oyapock|3.860|-51.826
+EST-LVA|1920|Valga y Valka|57.775|26.028
+EST-RUS|1944–1945|Narva e Ivangórod|59.376|28.203
+NOR-RUS|2012|Storskog|69.655|30.21
+DEU-DNK|1920|Fiordo de Flensburgo|54.840|9.447
+AUT-HUN|1989|Al norte de Sopron|47.756|16.62
+HRV-MNE|2002|Península de Prevlaka|42.421|18.516
+GBR-IRL|1998|Frontera junto a Derry|54.985|-7.40
+CHN-HKG|1898|Río Shenzhen|22.529|114.121
+CHN-MAC|1999|Portas do Cerco|22.215|113.549
+CHN-VNM|1979|Paso de la Amistad|21.977|106.714
+GEO-TUR|1921|Paso de Sarpi|41.521|41.547
+ARM-IRN|1996|Puente de Agarak|38.848|46.201
+IRN-IRQ|1975|Shatt al-Arab|30.414|48.18
+MYS-THA|1925|Río Golok|6.029|101.986
+IDN-MYS|1891|Isla de Sebatik|4.1667|117.75
+IDN-PNG|1973|Meridiano 141|-4.5|141.00
+IDN-TLS|1904|Este del enclave de Oecusse|-9.266|124.455
+DZA-MAR|1994|Frontera junto a Uchda|34.762|-1.776
+EGY-SDN|1899|Paralelo 22|22|27.5
+AFG-CHN|1965|Paso de Wakhjir|37.096|74.487
+AFG-IRN|1973|Delta del Helmand|31.18|61.78
+AFG-TJK|1895|Lago Zorkul|37.45|73.7
+AFG-TKM|1887|Río Hari junto al trifinio iraní|35.6052|61.2741
+AFG-UZB|1982|Puente de la Amistad|37.229|67.427
+AGO-COD|1885|Bajo Congo al sur de Cabinda|-5.8715|13.1883
+AGO-COG|1886|Mayombe de Cabinda|-4.5634|12.5712
+AGO-NAM|1926|Río Cunene en las cataratas de Ruacaná|-17.406|14.216
+AGO-ZMB|1905|Meridiano 22 este|-13.2991|22.001
+ALB-GRC|1926|Trifinio del lago Prespa|40.8539|20.9803
+ALB-KOS|2008|Paso de Morinë|42.158|20.54
+ALB-MNE|1880|Desembocadura del Buna|41.8421|19.3709
+ARE-OMN|1969|Enclave de Nahwa|25.273|56.303
+ARE-SAU|1974|Salida saudí al golfo|24.2608|51.5907
+ARM-AZE|2024|Sector de Kirants|41.177|45.091
+ARM-GEO|1991|Valle del Debed|41.243|44.831
+AUT-CHE|1892|Rin alpino|47.3661|9.6245
+AUT-CZE|1919|Gmünd y České Velenice|48.77|14.968
+AUT-DEU|1816|Confluencia del Inn y el Salzach|48.21|12.95
+AUT-LIE|1719|Rätikon junto al Naafkopf|47.0608|9.6071
+AUT-SVK|1989|Desembocadura del Morava en el Danubio|48.173|16.976
+AUT-SVN|1991|Paso de Loibl en los Karavanke|46.438|14.258
+AZE-IRN|1828|Río Aras|39.152|46.94
+AZE-RUS|2010|Desembocadura del Samur|41.8426|48.5926
+AZE-TUR|1992|Puente de la Esperanza|39.649|44.806
+BDI-COD|1923|Valle del Ruzizi|-3.1|29.24
+BDI-RWA|1962|Río Akanyaru|-2.7657|29.7786
+BDI-TZA|1962|Trifinio en el lago Tanganica|-4.4444|29.4146
+BEL-FRA|1668–1678|Frontera al norte de Lille|50.756|3.151
+BEL-LUX|1843|Sector de Arlon|49.65|5.906
+BEN-BFA|1919|Río Pendjari|11.4664|1.463
+BEN-NER|2005|Cauce del Níger|12.158|3.124
+BEN-NGA|1898|Borgú entre Benín y Nigeria|9.07|2.8819
+BEN-TGO|1960|Bajo Mono|6.56|1.66
+BFA-CIV|1947|Límite sur del Alto Volta|9.6449|-4.4093
+BFA-GHA|1957|Trifinio con Togo|11.1396|-0.1362
+BFA-MLI|1986|Extremo oriental de la franja de Agacher|14.911|0.2185
+BFA-NER|2013|Sahel en la zona de la sentencia|13.81|0.553
+BFA-TGO|1960|Trifinio con Benín|10.9927|0.9015
+BGD-MMR|1826|Estuario del Naf|21.0611|92.2651
+BGR-GRC|1919|Montes Ródope|41.3505|24.7979
+BGR-MKD|1919|Valle de Strumica|41.421|22.968
+BGR-ROU|2025|Puente de la Amistad sobre el Danubio|43.889|26.004
+BGR-SRB|1919|Sector de Dimitrovgrad|42.999|22.836
+BIH-HRV|1992|Costa de Neum|42.9384|17.5812
+BIH-MNE|2015|Montañas al norte de Sutorina|42.5557|18.4381
+BIH-SRB|1914|Drina a la altura de Zvornik|44.397|19.147
+BLR-LTU|1940|Saliente de Dieveniškės|54.2633|25.7501
+BLR-LVA|1994|Trifinio de Lituania|55.6807|26.6304
+BLR-POL|1945|Bosque de Białowieża|52.767|23.93
+BLR-RUS|1924|Frontera al oeste de Smolensk|54.692|30.99
+BLR-UKR|1986|Prípiat al norte de Chernóbil|51.49|29.98
+BLZ-MEX|1893|Bahía de Chetumal|18.4801|-88.3052
+BOL-BRA|1912|Mamoré frente a Guajará-Mirim|-10.792|-65.349
+BOL-PRY|1938|Chaco Boreal|-19.5339|-61.0906
+BRA-BRI|1862|Isla Brasileña junto al Cuareim|-30.1867|-57.6072
+BRA-COL|1851|Tabatinga en el Amazonas|-4.223|-69.945
+BRA-GUY|1904|Río Tacutu junto a Lethem|3.38|-59.81
+BRA-PER|1851|Río Yavarí|-4.9|-72.415
+BRA-PRY|1982|Presa de Itaipú|-25.409|-54.59
+BRA-SUR|1930–1938|Sierra de Tumucumaque|2.4137|-55.7497
+BRA-VEN|1928–1929|Paso de Pacaraima|4.48|-61.132
+BRI-URY|1964|Isla Brasileña junto a Bella Unión|-30.1918|-57.6226
+BRN-MYS|1890|Sector occidental del corredor de Limbang|4.7484|115.0219
+BTN-CHN|1984|Cordillera del Himalaya|28.2762|90.4658
+BTN-IND|1865|Duars junto a Phuentsholing|26.855|89.384
+BWA-ZAF|1881–1884|Limpopo en la confluencia con el Shashe|-22.1955|29.3753
+BWA-ZWE|1923|Desembocadura del Shashe|-22.1955|29.3753
+CAF-CMR|1894|Cuenca del Sangha junto al trifinio congoleño|2.2231|16.1912
+CAF-COD|1960|Ubangui entre Bangui y Zongo|4.352|18.586
+CAF-COG|1926|Sector del río Sangha|2.2231|16.1912
+CAF-SDN|1899|Divisoria del Nilo y el Congo|9.4615|23.6174
+CAF-SDS|2011|Trifinio con Sudán|8.6893|24.1703
+CAF-TCD|1906|Cuenca del Chari|9.0131|19.1077
+CHE-LIE|1924|Rin a la altura de Vaduz|47.135|9.508
+CHN-KAS|1984|Sector septentrional de la cresta del Saltoro|35.6461|76.7773
+CHN-KAZ|2002|Puerta de Zungaria|45.239|82.61
+CHN-KGZ|1864|Trifinio del Tian Shan|42.1895|80.2103
+CHN-LAO|2021|Boten y Mohan|21.186|101.669
+CHN-MMR|1960|Sector de Namwan|23.89|97.68
+CHN-MNG|1962|Altái en el extremo occidental|49.1702|87.8144
+CHN-PAK|1978|Paso de Khunjerab|36.85|75.43
+CHN-TJK|1895|Meseta del Pamir|38.5751|74.5995
+CIV-GHA|1889|Bajo Tano|5.29|-2.8
+CIV-GIN|1958|Montes Nimba en el trifinio con Liberia|7.5561|-8.4722
+CIV-LBR|1911|Desembocadura del Cavally|4.3623|-7.5346
+CIV-MLI|1932|Trifinio con el antiguo Alto Volta|10.4308|-5.5132
+CMR-COG|1894|Encuentro del Ngoko y el Sangha|2.033|16.055
+CMR-GAB|1885|Trifinio con Río Muni|2.1722|11.3333
+CMR-GNQ|1919|Desembocadura del Campo o Ntem|2.3489|9.8226
+CMR-NGA|2006–2008|Sector de la península de Bakassi|4.8063|8.5977
+CMR-TCD|1894|Confluencia del Logone y el Chari|12.101|15.03
+CNM-CYN|1963|Línea Verde en Nicosia|35.175|33.36
+CNM-CYP|2008|Calle Ledra en Nicosia|35.175|33.36
+CNM-ESB|1974|Franja de la ONU junto a Dhekelia|35.0085|33.6969
+COD-COG|1960|Pool Malebo entre las dos capitales|-4.2838|15.3082
+COD-RWA|1994|Paso entre Goma y Gisenyi|-1.686|29.24
+COD-SDS|1910|Divisoria del Congo y el Nilo|4.4174|29.3486
+COD-TZA|1915–1916|Lago Tanganica|-6.4462|29.6556
+COD-UGA|1910|Ruwenzori en el macizo del monte Stanley|0.386|29.874
+COD-ZMB|1960–1964|Corredor de Katanga en Zambia|-13.2246|29.5581
+COG-GAB|1947|Alto Ogooué|-1.7128|14.4142
+COL-PAN|1924|Serranía del Darién|7.8425|-77.3522
+CRI-PAN|1941|Puente de Sixaola|9.502|-82.617
+CUB-USG|1903|Bahía de Guantánamo|19.9542|-75.095
+CYN-ESB|2004|Paso de Strovilia|35.09|33.902
+CYP-ESB|1960|Sector de Ormideia|34.997|33.78
+CYP-WSB|1960|Base soberana de Akrotiri|34.6654|32.9219
+CZE-DEU|1806|Bosque de Bohemia junto al trifinio de Austria|48.7664|13.8157
+CZE-POL|1920|Río Olza en Cieszyn y Český Těšín|49.749|18.632
+CZE-SVK|1918|Cárpatos Blancos|49.0221|17.9314
+DEU-LUX|1985|Mosela junto a Schengen|49.47|6.369
+DEU-NLD|1963|Sector de Elten|51.856|6.157
+DJI-ERI|2008|Ras Doumeira|12.7137|43.1371
+DJI-ETH|1917|Frontera cerca de Dewele|11.0698|42.6024
+DJI-SOL|1977|Costa del golfo de Adén|11.4879|43.2407
+DZA-LBY|1962|Macizo entre Ghat y Djanet|24.9815|10.0302
+DZA-MLI|1905–1909|Frente septentrional del Adrar de los Iforas|21.4765|0.6346
+DZA-MRT|1905|Desierto al sur de Tinduf|27.2854|-8.6824
+DZA-NER|1983|Trifinio con Libia|23.5174|11.9689
+DZA-SAH|1904|Meridiano al oeste de Tinduf|27.4734|-8.6824
+DZA-TUN|1910|Trifinio próximo a Gadamés|30.2289|9.5197
+ECU-PER|1995|Cabeceras del Cenepa|-3.4814|-78.3534
+EGY-LBY|1951|Paso de Sollum y Musaid|31.551|25.077
+ERI-ETH|1998–2000|Sector de Badme|14.7026|37.816
+ERI-SDN|1890|Costa del mar Rojo|18.0212|38.5836
+ETH-KEN|1970|Moyale|3.527|39.05
+ETH-SDN|2020|Región de Al Fashaga|13.3738|36.2824
+ETH-SDS|1902|Sector del río Baro|8.4306|33.2064
+ETH-SOL|1954|Pastos del Haud|8.7782|44.6559
+ETH-SOM|1977–1978|Franja del Ogadén|5.2472|45.2499
+FIN-NOR|1944|Río Tana en Utsjoki|69.91|27.027
+FIN-RUS|1944|Trifinio próximo a la antigua Petsamo|69.0519|28.9293
+FRA-LUX|2007|Belval|49.496|5.948
+FRA-MCO|1861|Límite oriental junto a Roquebrune|43.755|7.437
+FRA-SUR|1836|Estuario del Maroni|5.3473|-54.1702
+GAB-GNQ|1900|Paralelo 1 norte en Río Muni|1|11.0883
+GEO-RUS|1801|Garganta de Darial|42.744|44.622
+GHA-TGO|1957–1960|Límite costero entre Aflao y Lomé|6.1123|1.1997
+GIN-GNB|1886|Cuenca del Corubal|11.713|-13.8024
+GIN-LBR|1989|Montes Nimba|7.5561|-8.4722
+GIN-MLI|1899|Cuenca alta del Níger|11.9765|-8.7734
+GIN-SEN|1915|Vertiente norte del Futa Yalón|12.4386|-12.6403
+GIN-SLE|1911–1913|Trifinio con Liberia|8.4847|-10.2792
+GMB-SEN|1911|Costa atlántica al sur de Gambia|13.0639|-16.7472
+GNB-SEN|1888|Casamance al sur de Ziguinchor|12.455|-16.24
+GRC-MKD|2018|Trifinio del lago Prespa|40.8539|20.9803
+GRC-TUR|1923|Río Evros o Maritsa|41.1695|26.3082
+GTM-HND|1821|Costa junto al valle del Motagua|15.7246|-88.2317
+GTM-SLV|1938|Macizo de Montecristo|14.4205|-89.356
+GUY-SUR|1799|Desembocadura del Corentín|5.4931|-57.254
+GUY-VEN|1899|Litoral al este del delta del Orinoco|8.558|-60.021
+HND-NIC|1906|Desembocadura del río Coco|15.0081|-83.1196
+HRV-HUN|1991|Valle del Drava|45.9389|17.4089
+HRV-SRB|1991|Danubio frente a Vukovar|45.367|19.02
+HRV-SVN|1947|Costa de Istria en la bahía de Pirán|45.4888|13.5895
+HUN-ROU|2025|Paso de Nădlac|46.1507|20.6603
+HUN-SRB|2015|Paso de Röszke y Horgoš|46.173|19.975
+HUN-SVK|1920|Danubio en Komárno y Komárom|47.751|18.127
+HUN-SVN|1991|Colinas de Goričko en el trifinio de Austria|46.8691|16.1139
+HUN-UKR|1991|Záhony y Chop sobre el Tisza|48.416|22.17
+IND-KAS|1949|Sector de NJ9842|35.1104|77.049
+IND-MMR|1826|Manipur junto a Moreh|24.242|94.31
+IND-NPL|1816|Valle del Kali|29.6049|80.409
+IRN-PAK|1871|Costa del Makrán|25.2021|61.5882
+IRN-TKM|1881|Montes Kopet Dag|37.8436|57.9644
+IRN-TUR|1932|Sector del Pequeño Ararat|39.653|44.485
+IRQ-JOR|1984|Paso de Trebil y Karameh|32.5684|39.0640
+IRQ-KWT|1932|Sector de Umm Qasr|30.0047|47.9578
+IRQ-SAU|1922|Trifinio con Kuwait|29.1012|46.553
+IRQ-SYR|1932|Éufrates entre Abu Kamal y Al Qaim|34.416|40.992
+IRQ-TUR|1926|Tigris junto al trifinio de Siria|37.0999|42.3525
+ISR-PSX|1967|Sector de Jerusalén|31.774|35.254
+ITA-SMR|1463|Sector de Serravalle|43.983|12.493
+ITA-SVN|2007|Gorizia y Nova Gorica|45.956|13.633
+ITA-VAT|1929|Plaza de San Pedro|41.902|12.458
+JOR-PSX|1994|Puente Allenby o del Rey Husein|31.874|35.541
+JOR-SAU|1965|Costa del golfo de Áqaba|29.3572|34.9593
+JOR-SYR|2011|Frontera entre Daraa y Ramtha|32.612|36.024
+KAB-KAZ|1994|Perímetro arrendado de Baikonur|45.5658|63.3839
+KAS-PAK|1949|Sector de NJ9842|35.1104|77.049
+KAZ-KGZ|1991|Río Chu al norte de Biskek|43.062|74.639
+KAZ-RUS|1991|Macizo del Altái|49.0853|87.3238
+KAZ-TKM|1991|Costa del Caspio|41.761|52.4456
+KAZ-UZB|2001–2002|Cuenca del mar de Aral|45.17|59.37
+KEN-SDS|2011|Sector del triángulo de Ilemi|4.9398|35.1342
+KEN-SOM|2021|Costa del Índico en Kiunga|-1.6628|41.5593
+KEN-UGA|1962–1963|Macizo del monte Elgon|1.116|34.530
+KGZ-TJK|1991|Enclave de Voruj|39.865|70.568
+KGZ-UZB|1991|Enclave de Soj|39.967|71.122
+KHM-LAO|1904–1905|Mekong al sur de las cataratas de Khone|13.929|105.962
+KHM-VNM|1863|Litoral del golfo de Tailandia|10.4232|104.4392
+KOS-MKD|1999|Paso de Blace|42.098|21.303
+KOS-MNE|2015–2018|Macizo de Čakor|42.685|20.05
+KOS-SRB|2011–2013|Paso de Merdare|42.941|21.24
+KWT-SAU|1965|Costa de la antigua Zona Neutral|28.5344|48.4316
+LAO-MMR|1896|Confluencia del Ruak y el Mekong|20.3523|100.0846
+LAO-THA|1994|Puente de la Amistad sobre el Mekong|17.878|102.715
+LAO-VNM|1959–1975|Paso de Lao Bảo|16.622|106.593
+LBN-SYR|2005|Cordillera del Antilíbano|34.0664|36.4813
+LBR-SLE|1885|Desembocadura del río Mano|6.9222|-11.5002
+LBY-NER|1960|Sáhara entre Dirkou y el Fezzán|23.1246|13.5893
+LBY-SDN|1925|Encuentro de Libia, Sudán y Egipto|22|25
+LBY-TCD|1994|Franja de Aouzou|21.701|19.5161
+LBY-TUN|2011|Ras Jedir|33.1661|11.5625
+LSO-ZAF|1869|Valle del Orange en el sur de Lesoto|-30.4107|27.5576
+LTU-LVA|1921|Costa báltica al norte de Palanga|56.0692|21.0647
+LTU-POL|1990–1991|Corredor de Suwałki|54.2595|23.284
+LTU-RUS|1923|Niemen entre Panemunė y Sovetsk|55.083|21.905
+LVA-RUS|2007|Región de Abrene|57.009|27.688
+MAF-SXM|2023|Bahía de Oyster Pond|18.0537|-63.013
+MAR-SAH|1991|Muro de arena del Sáhara Occidental|24.6112|-12.7445
+MDA-ROU|1812|Valle del río Prut|47.0336|27.9957
+MDA-UKR|1999|Orilla del Danubio en Giurgiulești|45.4665|28.2139
+MKD-SRB|1991|Paso de Tabanovce|42.238|21.702
+MLI-MRT|1944|Región del Hodh|16.5168|-5.6108
+MLI-NER|2012|Triple frontera del Sahel|14.911|0.2185
+MMR-THA|1892–1894|Río Moei junto a Mae Sot|16.692|98.517
+MNE-SRB|1945|Región del Sandžak|43.1231|19.7968
+MNG-RUS|1727|Ruta del té en Kyakhta|50.323|106.489
+MOZ-MWI|1954|Aguas del lago Nyasa|-12.6274|34.4891
+MOZ-SWZ|1975|Paso de Lomahasha y Namaacha|-25.984|31.994
+MOZ-ZAF|1895|Ferrocarril de Ressano Garcia|-25.44|31.991
+MOZ-ZMB|1891|Desembocadura del Luangwa en el Zambeze|-15.6212|30.4218
+MOZ-ZWE|1895|Tierras altas de Manica|-18.977|32.715
+MRT-SAH|1900|Península de Cabo Blanco|20.7669|-17.0569
+MWI-TZA|1890|Extremo sur del tramo lacustre del Nyasa|-11.5736|34.9646
+MWI-ZMB|1964|Eje de Lilongüe a Chipata|-13.787|32.8
+MYS-SGP|1965|Calzada de Johor|1.4520|103.7684
+NER-NGA|1890|Cuenca del lago Chad|13.7041|13.6073
+NER-TCD|1931|Borde occidental del macizo del Tibesti|22.9957|14.9799
+NGA-TCD|1964|Lago Chad|13.3937|13.8453
+NOR-SWE|1658|Costa de Bohuslän|58.9855|11.4539
+OMN-SAU|1990|Arenas del Rub al Jali|19.9867|54.9602
+OMN-YEM|1992|Costa del mar Arábigo junto a Sarfait|16.6501|53.1091
+POL-RUS|1957|Laguna del Vístula|54.4584|19.6386
+POL-SVK|1958|Pico Rysy en los Tatras|49.18|20.088
+QAT-SAU|2017–2021|Corredor de Abu Samra|24.7335|50.8166
+ROU-SRB|1972|Presa de las Puertas de Hierro|44.672|22.53
+ROU-UKR|1947|Cárpatos orientales|47.8834|24.6678
+RUS-UKR|2014|Región del Donbás|48.5851|39.8256
+RWA-TZA|1994|Puente de Rusumo|-2.382|30.784
+RWA-UGA|1910|Volcán Sabyinyo en los Virunga|-1.3878|29.5918
+SAU-YEM|2000|Encuentro con Omán en el Rub al Jali|18.9996|52
+SDN-SDS|2009|Región de Abyei|9.3285|28.3876
+SDN-TCD|2003|Paso de Adré|13.466|22.213
+SDS-UGA|2011|Paso de Nimule|3.557|32.067
+SOL-SOM|1894|Costa del golfo de Adén|11.2491|48.9391
+SVK-UKR|2007|Paso de Vyšné Nemecké|48.652|22.264
+SWZ-ZAF|1968|Frontera de Mpumalanga|-26.1527|31.0231
+SYR-TUR|2011|Paso de Bab al Hawa|36.239|36.664
+TJK-UZB|1929|Valle de Ferganá|40.726|69.9509
+TKM-UZB|1936|Meseta de Ustyurt|41.3217|55.9784
+TZA-UGA|1890|Paralelo 1 sur en el lago Victoria|-1|32.1722
+TZA-ZMB|1976|Ferrocarril de Tunduma a Nakonde|-9.304|32.762

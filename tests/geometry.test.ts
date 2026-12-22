@@ -244,3 +244,34 @@ test("cover conversion neutralizes artificial surfaces and separates forests, ro
   const missing = coverWeights({ w: 1, h: 1, rgba: new Uint8ClampedArray([0, 0, 0, 0]) })
   assert.deepEqual([...missing], [0, 0, 0, 0])
 })
+test("nearby terrain stays detailed at the corners of a continent tile", () => {
+  const view = new Projection()
+  for (const [w, h] of [
+    [1180, 760],
+    [1440, 900],
+    [390, 844],
+    [820, 390],
+  ]) {
+    for (const origin of [
+      { lat: 42.71, lon: 0.26 },
+      fromWorld(0.5, 3 / 8),
+      fromWorld(0.25, 0.5),
+      fromWorld(0.99999, 0.625),
+      fromWorld(0.001, 0.25),
+    ]) {
+      for (const range of [24, 47, 89]) {
+        for (const bearing of [0, 90, 187, 267]) {
+          view.update({ ...origin, range, tilt: 56, bearing }, w, h, 0, 0, 1.6)
+          const { x, y } = toWorld(origin)
+          const center = visibleCells(view).find(
+            (c) => !c.cap && Math.floor(x * 2 ** c.z) === c.x && Math.floor(y * 2 ** c.z) === c.y,
+          )
+          assert.ok(center)
+          const localWidth = (2 * Math.PI * R * Math.cos((origin.lat * Math.PI) / 180)) / 2 ** center.z
+          const pixels = (localWidth * view.focal) / range
+          assert.ok(center.z === 13 || pixels < 950, center.id + " projects to " + Math.floor(pixels) + "px")
+        }
+      }
+    }
+  }
+})

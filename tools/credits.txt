@@ -142,12 +142,39 @@ Las clases urbanas y agrícolas se han sustituido por tonos naturales.
 https://esa-worldcover.org/en/data-access
 https://creativecommons.org/licenses/by/4.0/
 
+Capas de historia y ciencias de la Tierra
+
+Las atribuciones completas, versiones, enlaces y licencias de cada
+colección se pueden consultar en layers/sources/sources.txt.
+https://orbe.jaimedelatorre.com/layers/sources/sources.txt
+Los mapas de CShapes 2.0 se ofrecen bajo CC BY-NC-SA 4.0.
+Las adaptaciones de 1815 y 1871 se ofrecen bajo GPL 3.0.
+Las trazas de fallas y la selección de impactos se ofrecen bajo CC BY-SA 4.0.
+
+EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)
+Se combinan texturas del mosaico s2cloudless_3857 con el modelo del
+terreno y la máscara de cobertura natural. Algunos viajes incluyen
+teselas comprimidas para el uso con conexión limitada.
+https://creativecommons.org/licenses/by/4.0/
+
+Detalle de alta montaña
+Contains modified Copernicus Sentinel data (2024, 2025).
+Bandas multiespectrales L2A de Copernicus Sentinel-2, Unión Europea.
+Se recortan y reproyectan las bandas roja, verde y azul, con ajuste
+de luminancia y contraste antes de simular la luz sobre el relieve.
+Las escenas y fechas se indican en layers/sources/sources.txt.
+https://dataspace.copernicus.eu/terms-and-conditions
+https://registry.opendata.aws/sentinel-2-l2a-cogs/
+
 Música
 
-La partitura de Orbe se genera y se interpreta en el navegador. Utiliza
+La partitura de Orbe es original. Sus seis movimientos se interpretan
+en el navegador. El arreglo reacciona al paisaje y al vuelo. El timbre
+orquestal combina síntesis, percusión y reverberación espacial con
 muestras de Versilian Studios Chamber Orchestra 2, Community Edition.
+El viento, las olas y los truenos se sintetizan en el dispositivo.
 Sam Gossner y Simon Dalzell · CC0 1.0 Universal
-Selección de 84 grabaciones, recortadas, procesadas y mezcladas en mono.
+Selección de 124 grabaciones, recortadas, procesadas y mezcladas en mono.
 https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e
 https://creativecommons.org/publicdomain/zero/1.0/
 
