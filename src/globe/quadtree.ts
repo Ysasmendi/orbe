@@ -1,0 +1,128 @@
+import { R, RAD, fromWorld, unit } from "../geo.ts"
+import { reliefScale } from "./camera.ts"
+import type { Projection } from "./camera.ts"
+
+// A tile references one Web Mercator cell. The two polar caps use the base
+// equirectangular textures beyond ±85.05°, where Mercator ends.
+export type Cell = { x: number; y: number; z: number; cap: number; id: string }
+export const tileId = (x: number, y: number, z: number) => z + "/" + x + "/" + y
+export const ancestor = (cell: Cell, z: number) => {
+  const d = 2 ** (cell.z - z)
+  return tileId(Math.floor(cell.x / d), Math.floor(cell.y / d), z)
+}
+
+// Each unset edge keeps its full-resolution neighbour. At the edge of a
+// loaded region the vertex and fragment shaders fade back to the base map.
+export function transitionEdges(cell: Cell, loaded: Set<string>): [number, number, number, number] {
+  const { x, y, z } = cell
+  const missing = (i: number, j: number) => {
+    for (let k = Math.min(13, z + 2); k >= 7; k--) {
+      const factor = 2 ** (k - z),
+        n = 2 ** k
+      const tx = (Math.floor((x + 0.5 + i) * factor) + n) % n
+      if (loaded.has(tileId(tx, Math.floor((y + 0.5 + j) * factor), k))) return 0
+    }
+    return 1
+  }
+  return [missing(-0.51, 0), missing(0.51, 0), missing(0, -0.51), missing(0, 0.51)]
+}
+
+// Reject a surface patch only if every corner of its height envelope falls
+// outside the same clipping plane. Work in homogeneous coordinates to keep
+// tiles straddling the eye plane when tilting nearly parallel to a ridge.
+function intersects(x: number, y: number, n: number, view: Projection, maxHeight: number) {
+  const { eye, right, up, back, width, height, cx, cy, focal } = view
+  const west = (x / n - 0.5) * Math.PI * 2
+  const step = Math.PI / n
+  const north = fromWorld(0, y / n).lat * RAD
+  const south = fromWorld(0, (y + 1) / n).lat * RAD
+  const curve = R * (north - south) * step * 0.27
+  const padding = (focal + Math.max(width, height)) * curve + 50
+  let planes = 0
+  for (let i = 0; i < 3; i++) {
+    const lon = west + i * step
+    const sin = Math.sin(lon),
+      cos = Math.cos(lon)
+    for (let j = 0; j < 3; j++) {
+      const lat = north + (south - north) * j * 0.5
+      const px = sin * Math.cos(lat),
+        py = Math.sin(lat),
+        pz = cos * Math.cos(lat)
+      for (let k = 0; k < 2; k++) {
+        const r = R + k * maxHeight
+        const a = eye[0] - px * r,
+          b = eye[1] - py * r,
+          c = eye[2] - pz * r
+        const distance = back[0] * a + back[1] * b + back[2] * c
+        const rx = (right[0] * a + right[1] * b + right[2] * c) * focal
+        const ry = (up[0] * a + up[1] * b + up[2] * c) * focal
+        if (rx <= cx * distance + padding) planes |= 1
+        if (-rx <= (width - cx) * distance + padding) planes |= 2
+        if (ry <= (height - cy) * distance + padding) planes |= 4
+        if (-ry <= cy * distance + padding) planes |= 8
+        if (distance >= -curve) planes |= 16
+        if (planes === 31) return true
+      }
+    }
+  }
+  return false
+}
+
+export function visibleCells(view: Projection, coarse = false) {
+  const cells: Cell[] = []
+  const { eye, back, right, up, range, focal, width, height, cx, cy } = view
+  const eyeDistance = Math.hypot(...eye)
+  const horizon = Math.acos(Math.min(1, R / eyeDistance))
+  const globe = Math.max(0.56, Math.min(1.4, Math.min(width, height) / 850))
+  const threshold = range > 9500 ? 500 * globe : Math.max(325, 465 * globe) * (coarse ? 1.38 : 1)
+  const maxHeight = 9 * reliefScale(range)
+
+  function cell(x: number, y: number, z: number) {
+    const n = 2 ** z
+    const { lon, lat } = fromWorld((x + 0.5) / n, (y + 0.5) / n)
+    const [a, b, c] = unit(lon, lat)
+    const extent = (Math.PI * 2) / n
+    const cos = Math.cos(lat * RAD)
+    const side = R * extent * cos
+    const angle = Math.min(Math.PI, extent * cos * (0.775 + extent * 0.38))
+    if (
+      horizon + angle + 0.06 < Math.PI &&
+      a * eye[0] + b * eye[1] + c * eye[2] < Math.cos(horizon + angle + 0.06) * eyeDistance
+    )
+      return
+    const dx = eye[0] - R * a,
+      dy = eye[1] - R * b,
+      dz = eye[2] - R * c
+    const dist = back[0] * dx + back[1] * dy + back[2] * dz
+    const radius = angle * R + maxHeight
+    if (dist + radius < 0) return
+    const rx = (right[0] * dx + right[1] * dy + right[2] * dz) * focal
+    const ry = (up[0] * dx + up[1] * dy + up[2] * dz) * focal
+    const pad = (focal + Math.max(width, height) * 0.58) * radius
+    if (
+      rx > cx * dist + pad ||
+      -rx > (width - cx) * dist + pad ||
+      ry > (height - cy) * dist + pad ||
+      -ry > cy * dist + pad
+    )
+      return
+    if (z > 3 && !intersects(x, y, n, view, maxHeight)) return
+    const distance = Math.max(range * 0.57, Math.hypot(dx, dy, dz) - side * 0.34)
+    // At low pitch the far side of the view disappears into the haze.
+    // Spend geometry near the camera, with a coarse mesh at the horizon.
+    const close = range < 1600
+    if (close && dist - radius > range * 5.7) return
+    const lod = close && distance > range * 2.7 ? 2.45 : 1
+    if (z < 13 && (side * focal) / distance > threshold * lod) {
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) cell(2 * x + i, 2 * y + j, z + 1)
+    } else {
+      cells.push({ x, y, z, cap: 0, id: tileId(x, y, z) })
+    }
+  }
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) cell(x, y, 2)
+  for (const cap of [-1, 1]) {
+    if ((eye[1] * cap) / eyeDistance < Math.cos(horizon + 0.2)) continue
+    for (let i = 0; i < 8; i++) cells.push({ x: i, y: 0, z: 3, cap, id: "cap" + cap + "-" + i })
+  }
+  return cells
+}

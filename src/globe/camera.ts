@@ -1,0 +1,341 @@
+import { HOME, R, RAD, angular, arc, clamp, geographic, mix, smooth, unit, wrap } from "../geo.ts"
+import type { Place, Position, Vector } from "../geo.ts"
+
+export type Pose = Position & { range: number; bearing: number; tilt: number }
+export type Pixel = { x: number; y: number }
+export type ScreenPoint = Pixel & { visible: boolean; facing: number }
+export const MIN_RANGE = 10
+export const FOV = 30
+export const defaultTilt = (range: number) => 47 * (1 - smooth(15, 1450, range))
+export const reliefScale = (range: number) =>
+  1.15 + 1.55 * smooth(50, 650, range) + 4.8 * smooth(1000, 12000, range)
+
+export class Projection {
+  eye: Vector = [0, 0, 0]
+  back: Vector = [0, 0, 1]
+  up: Vector = [0, 1, 0]
+  right: Vector = [1, 0, 0]
+  normal: Vector = [0, 0, 1]
+  height = 1
+  width = 1
+  cx = 0
+  cy = 0
+  focal = 1
+  range = 0
+  targetZ = 0
+  origin: Position = HOME
+
+  update(pose: Pose, width: number, height: number, dx: number, dy: number, elevation: number) {
+    const { lon, lat, bearing, tilt, range } = pose
+    this.origin = { lon, lat }
+    this.width = width
+    this.height = height
+    this.cx = width / 2 + dx
+    this.cy = height / 2 + dy
+    this.focal = height / 2 / Math.tan((FOV * RAD) / 2)
+    this.targetZ = elevation
+    this.range = range
+    const u = (this.normal = unit(lon, lat))
+    const east = unit(lon + 90, 0),
+      north = unit(lon, lat + 90)
+    const b = bearing * RAD,
+      a = tilt * RAD
+    for (let i = 0; i < 3; i++) {
+      const along = north[i] * Math.cos(b) + east[i] * Math.sin(b)
+      this.right[i] = east[i] * Math.cos(b) - north[i] * Math.sin(b)
+      this.up[i] = along * Math.cos(a) + u[i] * Math.sin(a)
+      this.back[i] = u[i] * Math.cos(a) - along * Math.sin(a)
+      this.eye[i] = u[i] * (R + elevation) + this.back[i] * range
+    }
+  }
+
+  project(lon: number, lat: number, km = 0): ScreenPoint {
+    const p = unit(lon, lat)
+    return this.projectUnit(p[0], p[1], p[2], km)
+  }
+
+  projectUnit(a: number, b: number, c: number, km = 0): ScreenPoint {
+    const { eye, back, right, up } = this
+    const r = R + km
+    const x = eye[0] - r * a,
+      y = eye[1] - r * b,
+      z = eye[2] - r * c
+    const depth = back[0] * x + back[1] * y + back[2] * z
+    const facing = (a * x + b * y + c * z) / Math.hypot(x, y, z)
+    const k = this.focal / depth
+    return {
+      visible: depth > 0 && facing > 0,
+      facing,
+      x: this.cx - k * (right[0] * x + right[1] * y + right[2] * z),
+      y: this.cy + k * (up[0] * x + up[1] * y + up[2] * z),
+    }
+  }
+
+  pick({ x, y }: Pixel, km = this.targetZ): Position | null {
+    const u = (x - this.cx) / this.focal,
+      v = (this.cy - y) / this.focal
+    const { eye, right, up, back } = this
+    const a = right[0] * u + up[0] * v - back[0],
+      b = right[1] * u + up[1] * v - back[1],
+      c = right[2] * u + up[2] * v - back[2]
+    const len = a * a + b * b + c * c
+    const dot = -(a * eye[0] + b * eye[1] + c * eye[2])
+    const det = dot * dot - len * (eye[0] ** 2 + eye[1] ** 2 + eye[2] ** 2 - (R + km) ** 2)
+    if (det < 0 || dot <= 0) return null
+    const k = (dot - Math.sqrt(det)) / len
+    return geographic(eye[0] + k * a, eye[1] + k * b, eye[2] + k * c)
+  }
+}
+
+export function homeRange(width: number, height: number) {
+  const focal = height / 2 / Math.tan((FOV * RAD) / 2)
+  const topBottom = height <= 500 && width > height ? 119 : height <= 780 ? 158 : 188
+  const diameter = Math.min(
+    height * 0.805,
+    Math.max(height * 0.54, height - topBottom),
+    width * (width < 730 ? 0.915 : 0.816),
+  )
+  return R * (Math.hypot(1, (2 * focal) / diameter) - 1)
+}
+
+export type Flight = { from: Pose; to: Pose; start: number; duration: number; lift: number }
+
+export class CameraRig {
+  readonly projection = new Projection()
+  pose: Pose = { ...HOME, range: 0, bearing: 0, tilt: 0 }
+  width = 1
+  height = 1
+  home = 1
+  far = 1
+  reducedMotion = false
+  autoSpin = false
+  sheet = false
+  sampleGround?: (p: Position) => number
+  flying?: Flight
+  private anchored?: Pixel
+  private zoomTarget = 0
+  private offset = { x: 0, y: 0 }
+  private altitude = 0
+  private velocity = { lon: 0, lat: 0 }
+  private tiltLock = false
+  private destinationHeight = 0
+
+  resize(w: number, h: number) {
+    const home = homeRange(w, h)
+    const wasHome = !this.pose.range || Math.abs(this.home - this.pose.range) < 2
+    this.width = w
+    this.height = h
+    this.home = home
+    this.far = home * 1.48
+    if (wasHome) this.pose.range = home
+    this.pose.range = this.zoomTarget = clamp(this.pose.range, MIN_RANGE, this.far)
+    this.refresh()
+  }
+
+  refresh() {
+    const effective = { ...this.pose }
+    const update = () =>
+      this.projection.update(effective, this.width, this.height, this.offset.x, this.offset.y, this.altitude)
+    update()
+    // On a low pass the camera can be over a much higher ridge than
+    // the object of interest. Lift it along its orbit, keeping the focus.
+    if (this.sampleGround && this.pose.range < 150 && this.pose.tilt > 20) {
+      for (let i = 0; i < 3; i++) {
+        const eye = this.projection.eye
+        const ground = this.sampleGround(geographic(...eye))
+        const clearance = Math.hypot(...eye) - R - ground * reliefScale(this.pose.range)
+        if (clearance >= 0.35) break
+        effective.tilt = Math.max(0, effective.tilt - Math.max(2, (0.48 - clearance) / this.pose.range / RAD))
+        update()
+      }
+    }
+  }
+
+  cancel() {
+    this.flying = undefined
+    this.velocity = { lon: 0, lat: 0 }
+    this.zoomTarget = this.pose.range
+    this.anchored = undefined
+  }
+
+  fly(place: Place, angle?: number, bearing = 0) {
+    const portrait = this.width < 730 && (this.width <= this.height || this.height > 500)
+    const available = portrait
+      ? Math.min(this.width * 0.82, this.height * (this.sheet ? 0.44 : 0.68))
+      : Math.min(this.width * (this.sheet ? 0.57 : 0.8), this.height * 0.7)
+    const range = clamp((this.projection.focal * place.span) / available, MIN_RANGE, this.home * 0.975)
+    this.tiltLock = angle !== undefined
+    this.move({ ...place, range, bearing, tilt: angle ?? defaultTilt(range) })
+  }
+
+  reset() {
+    this.tiltLock = false
+    this.move({ ...HOME, range: this.home, tilt: 0, bearing: 0 })
+  }
+
+  orient(tilt = 0, bearing = 0) {
+    this.tiltLock = tilt !== 0 || this.pose.range < 1450
+    this.move({ ...this.pose, tilt, bearing }, 500)
+  }
+
+  move(target: Pose, duration?: number) {
+    this.cancel()
+    const to = {
+      lon: wrap(target.lon),
+      lat: clamp(target.lat, -89.999, 89.999),
+      tilt: clamp(target.tilt, 0, this.maxTilt(target.range)),
+      bearing: wrap(target.bearing),
+      range: clamp(target.range, MIN_RANGE, this.far),
+    }
+    const angle = angular(this.pose, to)
+    const lift = Math.max(0, Math.min(this.home, R * angle * 1.25) - Math.max(this.pose.range, to.range))
+    const time =
+      duration ??
+      clamp(
+        850 + angular(this.pose, to) * 480 + Math.abs(Math.log(to.range / this.pose.range)) * 180,
+        850,
+        3300,
+      )
+    this.flying = {
+      from: { ...this.pose },
+      to,
+      lift,
+      start: performance.now(),
+      duration: this.reducedMotion ? 0 : time,
+    }
+  }
+
+  zoomBy(factor: number, anchor?: Pixel) {
+    if (this.flying || this.velocity.lon || this.velocity.lat) this.cancel()
+    this.anchored = anchor
+    this.zoomTarget = clamp(this.zoomTarget * factor, MIN_RANGE, this.far)
+  }
+
+  private maxTilt(range: number) {
+    return 81 * (1 - smooth(500, 12000, range))
+  }
+
+  private setRange(range: number, anchor?: Pixel) {
+    const before = anchor && this.projection.pick(anchor)
+    this.pose.range = clamp(range, MIN_RANGE, this.far)
+    this.pose.tilt = this.tiltLock ? Math.min(this.pose.tilt, this.maxTilt(range)) : defaultTilt(range)
+    this.refresh()
+    if (before && anchor) this.align(before, anchor)
+  }
+
+  private align(before: Position, pixel: Pixel) {
+    for (let i = 0; i < 3; i++) {
+      const after = this.projection.pick(pixel)
+      if (!after) break
+      const x = wrap(before.lon - after.lon),
+        y = before.lat - after.lat
+      if (Math.abs(x) > 75 || Math.abs(y) > 55) break
+      this.shift(x, y)
+      this.refresh()
+      if (Math.abs(x) + Math.abs(y) < 0.00001) break
+    }
+  }
+
+  private shift(lon: number, lat: number) {
+    this.pose.lon = wrap(this.pose.lon + lon)
+    this.pose.lat = clamp(this.pose.lat + lat, -89.995, 89.995)
+  }
+
+  drag(dx: number, dy: number, origin?: Pixel, after?: Pixel) {
+    this.cancel()
+    const p = origin && this.projection.pick(origin)
+    const a = this.pose.bearing * RAD,
+      scale = this.pose.range / this.projection.focal / (R * RAD)
+    if (p && after && this.projection.pick(after) && Math.abs(p.lat) < 85) {
+      this.align(p, after)
+    } else {
+      const k = scale / Math.max(0.15, Math.cos(this.pose.lat * RAD))
+      this.shift((-dx * Math.cos(a) + dy * Math.sin(a)) * k, (dx * Math.sin(a) + dy * Math.cos(a)) * scale)
+      this.refresh()
+    }
+  }
+
+  inertia(lon: number, lat: number) {
+    if (!this.reducedMotion) this.velocity = { lon, lat }
+  }
+
+  orbit(dx: number, dy: number) {
+    this.cancel()
+    this.pose.bearing = wrap(this.pose.bearing + dx * 0.32)
+    this.pose.tilt = clamp(this.pose.tilt - dy * 0.27, 0, this.maxTilt(this.pose.range))
+    this.tiltLock = true
+    this.refresh()
+  }
+
+  pinch(factor: number, pixel: Pixel, rotation: number) {
+    this.cancel()
+    this.pose.bearing = wrap(this.pose.bearing - rotation)
+    this.setRange(this.pose.range * factor, pixel)
+    this.zoomTarget = this.pose.range
+  }
+
+  setTerrainElevation(km: number) {
+    this.destinationHeight = km * reliefScale(this.pose.range) * (1 - smooth(1200, 8500, this.pose.range))
+  }
+
+  tick(now: number, dt: number) {
+    let dirty = false
+    const pose = this.pose,
+      f = this.flying
+    const easing = this.reducedMotion ? 1 : 1 - Math.exp(-dt / 110)
+    const adjust = (a: number, b: number) => (Math.abs(a - b) < 0.08 ? b : mix(a, b, easing))
+    const slim = this.width < 730 && (this.width <= this.height || this.height > 500)
+    const dx = this.sheet && !slim ? Math.min(this.width * 0.175, 184) : 0
+    const dy = this.sheet && slim ? -this.height * 0.168 : slim ? -this.height * 0.018 : 0
+    if (this.offset.x !== dx || this.offset.y !== dy) {
+      this.offset = { x: adjust(this.offset.x, dx), y: adjust(this.offset.y, dy) }
+      dirty = true
+    }
+    if (f) {
+      const t = f.duration === 0 ? 1 : clamp((now - f.start) / f.duration, 0, 1)
+      const value = smooth(0, 1, t)
+      const center = arc(f.from, f.to, value)
+      const range =
+        Math.exp(mix(Math.log(f.from.range), Math.log(f.to.range), value)) +
+        Math.sin(value * Math.PI) * f.lift
+      const tilt = mix(f.from.tilt, f.to.tilt, value)
+      const bearing = wrap(f.from.bearing + wrap(f.to.bearing - f.from.bearing) * value)
+      this.pose = { ...center, range, bearing, tilt: Math.min(tilt, this.maxTilt(range)) }
+      if (t >= 1) {
+        this.pose = f.to
+        this.flying = undefined
+        this.zoomTarget = f.to.range
+      }
+      dirty = true
+    } else {
+      if (pose.range !== this.zoomTarget) {
+        const delta = Math.log(this.zoomTarget / pose.range)
+        const ratio = this.reducedMotion ? 1 : 1 - Math.exp(-dt / 105)
+        const next = Math.abs(delta) < 0.0008 ? this.zoomTarget : pose.range * Math.exp(delta * ratio)
+        this.setRange(next, this.anchored)
+        dirty = true
+      }
+      if (this.velocity.lon || this.velocity.lat) {
+        const k = Math.exp(-dt / 245)
+        this.shift(this.velocity.lon * dt, this.velocity.lat * dt)
+        this.velocity.lon *= k
+        this.velocity.lat *= k
+        if (Math.hypot(this.velocity.lon, this.velocity.lat) * 1e6 < pose.range * 0.035)
+          this.velocity = { lon: 0, lat: 0 }
+        dirty = true
+      } else if (this.autoSpin && !this.sheet && pose.range > 2000) {
+        this.shift(0.00095 * dt * smooth(2000, 11000, pose.range), 0)
+        dirty = true
+      }
+    }
+    if (this.altitude !== this.destinationHeight) {
+      this.altitude =
+        Math.abs(this.altitude - this.destinationHeight) < 0.001
+          ? this.destinationHeight
+          : mix(this.altitude, this.destinationHeight, easing)
+      dirty = true
+    }
+    if (dirty) this.refresh()
+    return dirty
+  }
+}

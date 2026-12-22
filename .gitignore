@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.DS_Store
+.vite/
+.playwright/
+test-results/
+playwright-report/
+*.local
+*.log
+__pycache__/
+.venv/
+tools/data/
+.env*
+!.env.example

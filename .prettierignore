@@ -1,0 +1,5 @@
+src/globe/regions.json
+tools/inputs.json
+public
+dist
+package-lock.json

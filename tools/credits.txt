@@ -1,0 +1,118 @@
+ORBE · ATLAS DE FRONTERAS
+
+Cartografía y textos
+
+La idea del atlas se inspira en «What Is the Origin of Every Border?»,
+de Tomás Pueyo, Uncharted Territories.
+https://unchartedterritories.tomaspueyo.com/
+
+Los textos y la clasificación de Orbe son una interpretación divulgativa.
+Los colores distinguen el trazado físico de cada tramo y el contexto histórico
+predominante de cada frontera. La geometría está simplificada y las distancias
+no tienen valor jurídico. La selección de territorios, líneas y nombres no
+implica reconocimiento ni adhesión a ninguna reivindicación de soberanía.
+
+Natural Earth · Datos de dominio público
+Países y territorios, límites terrestres, hidrografía, costas y accidentes
+geográficos de las colecciones físicas y culturales a escala 1:10 millones.
+Se adaptan los polígonos y las líneas. Se seleccionan, traducen y agrupan
+lugares para la búsqueda.
+https://www.naturalearthdata.com/
+https://www.naturalearthdata.com/about/terms-of-use/
+
+U.S. Department of State, Office of the Geographer and Global Issues.
+Large Scale International Boundaries (LSIB) 11.4, 24 de febrero de 2025.
+Se simplificaron y ajustaron tramos con correspondencia espacial con Natural
+Earth. El original refleja la política exterior de EE. UU. Orbe no es un mapa
+oficial de esa institución. El cierre de Kazungula se basa en LSIB.
+https://catalog.data.gov/dataset/large-scale-international-boundaries
+https://data.geodata.state.gov/LSIB.zip
+
+geoBoundaries y Wikimedia Commons · Ciudad del Vaticano
+gbOpen VAT-ADM0-52476719, 2017, dominio público según geoBoundaries.
+Se ha adaptado el contorno para representar el enclave dentro de Italia.
+https://www.geoboundaries.org/api/current/gbOpen/VAT/ADM0/
+https://commons.wikimedia.org/wiki/File:Flag_map_of_Vatican_City.svg
+Runfola, D. et al. (2020). geoBoundaries: A global database of political
+administrative boundaries. PLoS ONE 15(4), e0231866.
+https://doi.org/10.1371/journal.pone.0231866
+
+U.S. Department of State · International Boundary Studies
+Archivo del centro de investigación de la Facultad de Derecho de Florida State
+University. Los enlaces a estudios históricos sirven para ampliar contexto.
+Hay documentos anteriores a los países y trazados actuales.
+https://library.law.fsu.edu/Digital-Collections/LimitsinSeas/numericalibs.html
+
+Global Affairs Canada · Acuerdo de Canadá y el Reino de Dinamarca junto con
+Groenlandia (2022). La línea de la isla de Hans o Tartupaluk es esquemática.
+https://www.canada.ca/en/global-affairs/news/2022/06/canada-and-the-kingdom-of-denmark-together-with-greenland-reach-historic-agreement-on-long-standing-boundary-disputes.html
+
+Superficie, profundidad y atmósfera
+
+NOAA National Centers for Environmental Information (2022). ETOPO 2022
+60 Arc-Second Global Relief Model, Ice Surface. NOAA NCEI.
+Relieve y batimetría adaptados, sombreados a varias escalas, coloreados
+y reproyectados. Las alturas terrestres se exageran según la vista.
+https://doi.org/10.25921/fd45-gt74
+https://www.ncei.noaa.gov/products/etopo-global-relief-model
+
+NASA Earth Observatory · Blue Marble Next Generation
+Reto Stöckli, NASA Earth Observatory. Reflectancia MODIS de julio de 2004.
+Se ha usado como guía de color de la vegetación y el suelo.
+https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/
+
+Solar System Scope · Earth Clouds · CC BY 4.0
+Mapa de nubes en escala de grises, remuestreado y animado.
+https://www.solarsystemscope.com/textures/
+https://creativecommons.org/licenses/by/4.0/
+El fondo de estrellas se genera por procedimiento y el cielo diurno se
+calcula en el navegador. No se representan el tiempo ni la hora en directo.
+
+Mapzen Terrain Tiles · AWS Open Data
+Modelo de altitud Terrarium. Se han recortado y cuantizado teselas en torno
+a las vistas guiadas. La aplicación puede solicitar más teselas al acercarse.
+https://registry.opendata.aws/terrain-tiles/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+
+* ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and
+  funded under National Science Foundation awards 1043681, 1559691, and 1542736;
+* Australia terrain data © Commonwealth of Australia (Geoscience Australia) 2017;
+* Austria terrain data © offene Daten Österreichs – Digitales Geländemodell (DGM)
+  Österreich;
+* Canada terrain data contains information licensed under the Open Government
+  Licence – Canada;
+* Europe terrain data produced using Copernicus data and information funded by the
+  European Union - EU-DEM layers;
+* Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration
+* Mexico terrain data source: INEGI, Continental relief, 2016;
+* New Zealand terrain data Copyright 2011 Crown copyright (c) Land Information New
+  Zealand and the New Zealand Government (All rights reserved);
+* Norway terrain data © Kartverket;
+* United Kingdom terrain data © Environment Agency copyright and/or database right
+  2015. All rights reserved;
+* United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data
+  courtesy of the U.S. Geological Survey.
+
+ESA WorldCover 2021 v200 · CC BY 4.0
+© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium
+
+Zanaga, D., Van De Kerchove, R., Daems, D., De Keersmaecker, W., Brockmann,
+C., Kirches, G., Wevers, J., Cartus, O., Santoro, M., Fritz, S., Lesiv, M.,
+Herold, M., Tsendbazar, N.E., Xu, P., Ramoino, F., Arino, O., 2022.
+ESA WorldCover 10 m 2021 v200. https://doi.org/10.5281/zenodo.7254221
+Cobertura de suelo servida por Terrascope. Se han adaptado las categorías
+a vegetación, rocas, hielo y agua, reinterpretadas con una paleta propia.
+Las clases urbanas y agrícolas se han sustituido por tonos naturales.
+https://esa-worldcover.org/en/data-access
+https://creativecommons.org/licenses/by/4.0/
+
+Música
+
+La partitura de Orbe se genera y se interpreta en el navegador. Utiliza
+muestras de Versilian Studios Chamber Orchestra 2, Community Edition.
+Sam Gossner y Simon Dalzell · CC0 1.0 Universal
+Selección de 84 grabaciones, recortadas, procesadas y mezcladas en mono.
+https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Bibliotecas, iconos y tipografías incluidos en la aplicación

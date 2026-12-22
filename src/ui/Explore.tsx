@@ -1,0 +1,380 @@
+import { useEffect, useMemo, useRef, useState } from "react"
+import {
+  ArrowDownLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Bookmark,
+  ChevronRight,
+  Compass,
+  Earth,
+  MapPin,
+  Mountain,
+  Search,
+  Shuffle,
+  Waypoints,
+  X,
+} from "lucide-react"
+import { categories, types, originTypes, origins } from "../atlas"
+import type { Atlas, Category } from "../atlas"
+import { buildIndex, chapters, describe, filterBorders, fromLink, linkOf, matchesTrace } from "../explore"
+import type { Destination, Result, BorderFilter } from "../explore"
+import { Close, Dialog, Stroke } from "./common"
+
+type Travel = { atlas: Atlas; go: (d: Destination) => void; close: () => void }
+type Tab = "viajes" | "fronteras" | "paises" | "paisajes" | "guardados"
+export type CatalogStart = { tab: Tab; category?: BorderFilter }
+const tabs: Record<Tab, string> = {
+  viajes: "Viajes",
+  fronteras: "Fronteras",
+  paises: "Países",
+  paisajes: "Paisajes",
+  guardados: "Guardados",
+}
+
+function ResultRow({
+  result,
+  active = false,
+  go,
+  index,
+  listbox = false,
+}: {
+  result: Result
+  active?: boolean
+  go: Travel["go"]
+  index: number
+  listbox?: boolean
+}) {
+  const { title, subtitle, type, target } = result
+  const Icon =
+    target.kind === "country"
+      ? Earth
+      : target.kind === "border"
+        ? Waypoints
+        : target.kind === "landscape"
+          ? Mountain
+          : MapPin
+  return (
+    <button
+      id={listbox ? "result-" + index : undefined}
+      className={"result-row" + (active ? " active" : "")}
+      role={listbox ? "option" : undefined}
+      aria-selected={listbox ? active : undefined}
+      onClick={() => go(target)}
+      tabIndex={listbox ? -1 : 0}
+    >
+      <span className="result-symbol" style={{ color: type ? categories[type].color : undefined }}>
+        <Icon size={18} />
+      </span>
+      <div>
+        <strong>{title}</strong>
+        <small>{subtitle}</small>
+      </div>
+      {active ? <ArrowDownLeft size={17} /> : <ChevronRight size={16} />}
+    </button>
+  )
+}
+
+export function SearchBox({
+  atlas,
+  go,
+  close,
+  open,
+  activate,
+}: {
+  atlas?: Atlas
+  go: Travel["go"]
+  close: () => void
+  open: boolean
+  activate: () => void
+}) {
+  const ref = useRef<HTMLInputElement>(null)
+  const [query, setQuery] = useState("")
+  const [active, setActive] = useState(0)
+  const search = useMemo(() => (atlas ? buildIndex(atlas) : undefined), [atlas])
+  const suggestions = useMemo(() => {
+    if (!atlas || !search) return []
+    return query.trim()
+      ? search(query, 32)
+      : ["pirineos", "everest", "paralelo-49", "rio-bravo", "coreas"].map((id) =>
+          describe(atlas, { kind: "chapter", id }),
+        )
+  }, [query, atlas, search])
+  useEffect(() => {
+    if (open) {
+      ref.current?.focus()
+    } else {
+      ref.current?.blur()
+      setQuery("")
+      setActive(0)
+    }
+  }, [open])
+  useEffect(() => {
+    if (open) document.getElementById("result-" + active)?.scrollIntoView({ block: "nearest" })
+  }, [active, open, query])
+  return (
+    <div data-window className={"search-wrapper " + (open ? "expanded" : "")} role="search">
+      <div className="search glass" onClick={activate}>
+        <Search size={19} />
+        <input
+          ref={ref}
+          aria-label="Buscar país o frontera"
+          placeholder="Buscar país, frontera o paisaje…"
+          value={query}
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="search"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls="suggestions"
+          aria-autocomplete="list"
+          aria-activedescendant={open && suggestions.length ? "result-" + active : undefined}
+          onFocus={activate}
+          onChange={(e) => {
+            setQuery(e.currentTarget.value)
+            setActive(0)
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && suggestions[active]) {
+              e.preventDefault()
+              go(suggestions[active].target)
+            }
+            if ((e.key === "ArrowDown" || e.key === "ArrowUp") && suggestions.length) {
+              e.preventDefault()
+              setActive(
+                (a) => (a + (e.key === "ArrowDown" ? 1 : -1) + suggestions.length) % suggestions.length,
+              )
+            }
+          }}
+        />
+        {open ? (
+          <button
+            aria-label="Cerrar búsqueda"
+            className="clear-search"
+            onClick={(e) => {
+              e.stopPropagation()
+              close()
+            }}
+          >
+            <X size={18} />
+          </button>
+        ) : (
+          <kbd>/</kbd>
+        )}
+      </div>
+      {open && (
+        <div className="suggestions glass">
+          <h3 className="eyebrow">{query.trim() ? "Resultados" : "Viajes sugeridos"}</h3>
+          <div role="listbox" id="suggestions" className="result-list">
+            {suggestions.map((r, i) => (
+              <ResultRow key={linkOf(r.target)} index={i} active={active === i} result={r} go={go} listbox />
+            ))}
+          </div>
+          {!atlas ? (
+            <p className="empty-search">Cargando el atlas…</p>
+          ) : (
+            suggestions.length === 0 && (
+              <p className="empty-search">
+                No hay coincidencias. Prueba con un país, un río o una cordillera.
+              </p>
+            )
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function Catalog({
+  atlas,
+  go,
+  close,
+  start,
+  saved,
+  random,
+}: Travel & { start: CatalogStart; saved: string[]; random: () => void }) {
+  const [tab, setTab] = useState<Tab>(start.tab)
+  const [filter, setFilter] = useState<BorderFilter>(start.category ?? "all")
+  const [form, setForm] = useState("")
+  const [limit, setLimit] = useState(60)
+  const [query, setQuery] = useState("")
+  const landscapes = useMemo(() => Object.values(atlas.landscapes), [atlas])
+  const forms = useMemo(
+    () => [...new Set(landscapes.map((p) => p.landform))].sort((a, b) => a.localeCompare(b, "es")),
+    [landscapes],
+  )
+  const search = useMemo(() => buildIndex(atlas), [atlas])
+  const list = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    list.current?.scrollTo(0, 0)
+    setLimit(60)
+  }, [tab, filter, query, form])
+  const rows = useMemo(() => {
+    if (tab === "paisajes") {
+      const results = query
+        ? search(query, Infinity).filter((r) => r.target.kind === "landscape")
+        : landscapes.map((p) => describe(atlas, { kind: "landscape", id: p.id }))
+      return form ? results.filter((r) => atlas.landscapes[r.target.id].landform === form) : results
+    }
+    const present = query ? new Set(search(query, Infinity).map((i) => linkOf(i.target))) : undefined
+    const base =
+      tab === "fronteras"
+        ? filterBorders(atlas, filter)
+            .map((b) => {
+              const result = describe(atlas, { kind: "border", id: b.pair })
+              if (filter.startsWith("origin-"))
+                return { ...result, type: b.origin, subtitle: origins[b.origin] }
+              const first = b.sections.find((s) => matchesTrace(s.type, filter))!
+              return { ...result, type: first.type, subtitle: "Frontera · " + categories[first.type].label }
+            })
+            .sort((a, b) => a.title.localeCompare(b.title, "es"))
+        : tab === "paises"
+          ? atlas.names.map((c) => describe(atlas, { kind: "country", id: c.code }))
+          : saved
+              .map((id) => fromLink(id, atlas))
+              .filter((v) => v !== undefined)
+              .map((v) => describe(atlas, v))
+    return present ? base.filter((r) => present.has(linkOf(r.target))) : base
+  }, [tab, atlas, search, saved, filter, query, form, landscapes])
+  return (
+    <Dialog title="Explorar el atlas" onClose={close} className="catalog">
+      <div className="dialog-heading">
+        <h2>Explorar</h2>
+        <button className="random-text" onClick={random}>
+          <Shuffle size={16} /> <span>Vuelo aleatorio</span>
+        </button>
+        <Close onClick={close} />
+      </div>
+      <div className="tabs" role="group" aria-label="Colecciones">
+        {(Object.keys(tabs) as Tab[]).map((k) => (
+          <button
+            key={k}
+            aria-pressed={tab === k}
+            onClick={() => {
+              setTab(k)
+              setQuery("")
+            }}
+          >
+            {tabs[k]}
+            {k === "guardados" && saved.length > 0 && <small> {saved.length}</small>}
+          </button>
+        ))}
+      </div>
+      {tab !== "viajes" && tab !== "guardados" && (
+        <div className="catalog-filter">
+          <label>
+            <Search size={17} />
+            <input
+              aria-label="Filtrar resultados"
+              value={query}
+              onChange={(e) => setQuery(e.currentTarget.value)}
+              placeholder={
+                tab === "paises"
+                  ? "Buscar país o territorio"
+                  : tab === "paisajes"
+                    ? "Buscar paisaje"
+                    : "Buscar frontera"
+              }
+            />
+          </label>
+          {tab === "paisajes" && (
+            <select
+              aria-label="Accidente geográfico"
+              value={form}
+              onChange={(e) => setForm(e.currentTarget.value)}
+            >
+              <option value="">Todos los tipos</option>
+              {forms.map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
+          )}
+          {tab === "fronteras" && (
+            <select
+              aria-label="Tipo de frontera"
+              value={filter}
+              onChange={(e) => setFilter(e.currentTarget.value as typeof filter)}
+            >
+              <option value="all">Todos los tipos</option>
+              <optgroup label="Por trazado">
+                <option value="natural">Naturales</option>
+                <option value="political">Políticas y trazadas</option>
+                {types.map((k) => (
+                  <option key={k} value={k}>
+                    {categories[k].label}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Por origen">
+                {originTypes.map((k) => (
+                  <option key={k} value={"origin-" + k}>
+                    {origins[k]}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+          )}
+        </div>
+      )}
+      <div
+        className="catalog-content"
+        ref={list}
+        onScroll={(e) => {
+          const el = e.currentTarget
+          if (limit < rows.length && el.scrollTop + el.clientHeight >= el.scrollHeight - 400)
+            setLimit((n) => n + 60)
+        }}
+      >
+        {tab === "viajes" ? (
+          <div className="gallery">
+            {chapters.map((c) => (
+              <button key={c.id} className="chapter" onClick={() => go({ kind: "chapter", id: c.id })}>
+                <img src={"./places/" + c.id + ".webp"} alt="" loading="lazy" decoding="async" />
+                <span className="chapter-region">
+                  {c.type ? <Stroke small type={c.type} /> : <Compass size={14} />} {c.region}
+                </span>
+                <strong>{c.title}</strong>
+                <ArrowUpRight size={17} />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <>
+            {tab === "fronteras" && types.includes(filter as Category) && (
+              <div className="group-explanation">
+                <Stroke type={filter as Category} />
+                <span>{categories[filter as Category].explanation}</span>
+              </div>
+            )}
+            {tab === "guardados" && saved.length === 0 ? (
+              <div className="empty-state">
+                <Bookmark />
+                <h3>Tu colección de lugares</h3>
+                <p>
+                  Pulsa el marcador de una ficha para volver a ese país, frontera, paisaje o viaje desde aquí.
+                </p>
+                <button onClick={() => setTab("viajes")}>
+                  Descubrir viajes <ArrowRight size={16} />
+                </button>
+              </div>
+            ) : (
+              <div className="catalog-rows">
+                {rows.slice(0, limit).map((r, i) => (
+                  <ResultRow key={linkOf(r.target)} result={r} index={i} go={go} />
+                ))}
+                {!rows.length && <p className="empty-search">Sin coincidencias para esta búsqueda.</p>}
+              </div>
+            )}
+            {rows.length > limit && (
+              <button className="more-places" onClick={() => setLimit((n) => n + 60)}>
+                Mostrar más
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </Dialog>
+  )
+}
