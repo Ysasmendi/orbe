@@ -176,6 +176,9 @@ test("visible quadtree covers the globe and approaches, without parent/child dup
     for (const [lon, lat, range, tilt, bearing, el] of [
       [0, 0, 24000, 0, 0, 0],
       [18, 24, 23500, 0, 0, 0],
+      [18, 24, 23500, 81, -95, 0],
+      [179.99, -23, 16000, 60, 170, 0],
+      [-3, -88, 8000, 81, 35, 0],
       [-179.99, -53, 4700, 15, 122, 0],
       [86.92, 27.98, 75, 60, -8, 8.3],
       [0, 42.71, 500, 51, 13, 1.8],

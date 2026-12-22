@@ -5,6 +5,7 @@ export type Pose = Position & { range: number; bearing: number; tilt: number }
 export type Pixel = { x: number; y: number }
 export type ScreenPoint = Pixel & { visible: boolean; facing: number }
 export const MIN_RANGE = 10
+export const MAX_TILT = 81
 export const FOV = 30
 export const defaultTilt = (range: number) => 47 * (1 - smooth(15, 1450, range))
 export const reliefScale = (range: number) =>
@@ -87,6 +88,8 @@ export class Projection {
   }
 }
 
+const phone = (width: number, height: number) => width < 730 && (width <= height || height > 500)
+
 export function homeRange(width: number, height: number) {
   const focal = height / 2 / Math.tan((FOV * RAD) / 2)
   const topBottom = height <= 500 && width > height ? 119 : height <= 780 ? 158 : 188
@@ -94,6 +97,7 @@ export function homeRange(width: number, height: number) {
     height * 0.805,
     Math.max(height * 0.54, height - topBottom),
     width * (width < 730 ? 0.915 : 0.816),
+    phone(width, height) ? Math.max(height * 0.39, height - 328) : height,
   )
   return R * (Math.hypot(1, (2 * focal) / diameter) - 1)
 }
@@ -118,10 +122,25 @@ export class CameraRig {
   private altitude = 0
   private velocity = { lon: 0, lat: 0 }
   private tiltLock = false
+  private turn = 0
+  private pitch = 0
   private destinationHeight = 0
+
+  private get bottomSheet() {
+    return phone(this.width, this.height)
+  }
+
+  // Keep the focus in the unobstructed map between the sheet and the
+  // camera controls. The desktop sheet is 264–284 px wide.
+  private get sideInset() {
+    return this.height <= 500 && this.width > this.height
+      ? Math.min(256, this.width * 0.39)
+      : clamp(this.width * 0.22, 264, 284)
+  }
 
   resize(w: number, h: number) {
     const home = homeRange(w, h)
+    if (!this.pose.range && phone(w, h)) this.offset.y = -33
     const wasHome = !this.pose.range || Math.abs(this.home - this.pose.range) < 2
     this.width = w
     this.height = h
@@ -153,16 +172,19 @@ export class CameraRig {
 
   cancel() {
     this.flying = undefined
+    this.turn = this.pitch = 0
     this.velocity = { lon: 0, lat: 0 }
     this.zoomTarget = this.pose.range
     this.anchored = undefined
   }
 
   fly(place: Place, angle?: number, bearing = 0) {
-    const portrait = this.width < 730 && (this.width <= this.height || this.height > 500)
-    const available = portrait
-      ? Math.min(this.width * 0.82, this.height * (this.sheet ? 0.44 : 0.68))
-      : Math.min(this.width * (this.sheet ? 0.57 : 0.8), this.height * 0.7)
+    const available = this.bottomSheet
+      ? Math.min(this.width * 0.82, this.height * (this.sheet ? 0.42 : 0.68))
+      : Math.min(
+          this.sheet ? Math.max(this.width * 0.34, this.width - this.sideInset - 154) : this.width * 0.8,
+          this.height * 0.7,
+        )
     const range = clamp((this.projection.focal * place.span) / available, MIN_RANGE, this.home * 0.975)
     this.tiltLock = angle !== undefined
     this.move({ ...place, range, bearing, tilt: angle ?? defaultTilt(range) })
@@ -174,7 +196,7 @@ export class CameraRig {
   }
 
   orient(tilt = 0, bearing = 0) {
-    this.tiltLock = tilt !== 0 || this.pose.range < 1450
+    if (tilt !== this.pose.tilt) this.tiltLock = true
     this.move({ ...this.pose, tilt, bearing }, 500)
   }
 
@@ -183,7 +205,7 @@ export class CameraRig {
     const to = {
       lon: wrap(target.lon),
       lat: clamp(target.lat, -89.999, 89.999),
-      tilt: clamp(target.tilt, 0, this.maxTilt(target.range)),
+      tilt: clamp(target.tilt, 0, MAX_TILT),
       bearing: wrap(target.bearing),
       range: clamp(target.range, MIN_RANGE, this.far),
     }
@@ -211,14 +233,21 @@ export class CameraRig {
     this.zoomTarget = clamp(this.zoomTarget * factor, MIN_RANGE, this.far)
   }
 
-  private maxTilt(range: number) {
-    return 81 * (1 - smooth(500, 12000, range))
+  // Queue angular increments, not absolute headings. This keeps rotation
+  // continuous across north and lets a held button and zoom work together.
+  turnBy(turn: number, pitch: number) {
+    if (this.flying || this.velocity.lon || this.velocity.lat) this.cancel()
+    this.turn += turn
+    if (pitch) {
+      this.tiltLock = true
+      this.pitch = clamp(this.pose.tilt + this.pitch + pitch, 0, MAX_TILT) - this.pose.tilt
+    }
   }
 
-  private setRange(range: number, anchor?: Pixel) {
-    const before = anchor && this.projection.pick(anchor)
+  private setRange(range: number, anchor?: Pixel, from = anchor) {
+    const before = from && this.projection.pick(from)
     this.pose.range = clamp(range, MIN_RANGE, this.far)
-    this.pose.tilt = this.tiltLock ? Math.min(this.pose.tilt, this.maxTilt(range)) : defaultTilt(range)
+    if (!this.tiltLock) this.pose.tilt = defaultTilt(this.pose.range)
     this.refresh()
     if (before && anchor) this.align(before, anchor)
   }
@@ -262,15 +291,17 @@ export class CameraRig {
   orbit(dx: number, dy: number) {
     this.cancel()
     this.pose.bearing = wrap(this.pose.bearing + dx * 0.32)
-    this.pose.tilt = clamp(this.pose.tilt - dy * 0.27, 0, this.maxTilt(this.pose.range))
-    this.tiltLock = true
+    if (dy) {
+      this.pose.tilt = clamp(this.pose.tilt - dy * 0.27, 0, MAX_TILT)
+      this.tiltLock = true
+    }
     this.refresh()
   }
 
-  pinch(factor: number, pixel: Pixel, rotation: number) {
+  pinch(factor: number, pixel: Pixel, rotation: number, from = pixel) {
     this.cancel()
     this.pose.bearing = wrap(this.pose.bearing - rotation)
-    this.setRange(this.pose.range * factor, pixel)
+    this.setRange(this.pose.range * factor, pixel, from)
     this.zoomTarget = this.pose.range
   }
 
@@ -284,9 +315,9 @@ export class CameraRig {
       f = this.flying
     const easing = this.reducedMotion ? 1 : 1 - Math.exp(-dt / 110)
     const adjust = (a: number, b: number) => (Math.abs(a - b) < 0.08 ? b : mix(a, b, easing))
-    const slim = this.width < 730 && (this.width <= this.height || this.height > 500)
-    const dx = this.sheet && !slim ? Math.min(this.width * 0.175, 184) : 0
-    const dy = this.sheet && slim ? -this.height * 0.168 : slim ? -this.height * 0.018 : 0
+    const slim = this.bottomSheet
+    const dx = this.sheet && !slim ? (this.sideInset - 50) / 2 : 0
+    const dy = slim ? (this.sheet ? 26 - Math.min(this.height * 0.22, 210) : -33) : 0
     if (this.offset.x !== dx || this.offset.y !== dy) {
       this.offset = { x: adjust(this.offset.x, dx), y: adjust(this.offset.y, dy) }
       dirty = true
@@ -300,7 +331,7 @@ export class CameraRig {
         Math.sin(value * Math.PI) * f.lift
       const tilt = mix(f.from.tilt, f.to.tilt, value)
       const bearing = wrap(f.from.bearing + wrap(f.to.bearing - f.from.bearing) * value)
-      this.pose = { ...center, range, bearing, tilt: Math.min(tilt, this.maxTilt(range)) }
+      this.pose = { ...center, range, bearing, tilt }
       if (t >= 1) {
         this.pose = f.to
         this.flying = undefined
@@ -308,6 +339,17 @@ export class CameraRig {
       }
       dirty = true
     } else {
+      if (this.turn || this.pitch) {
+        const ratio = this.reducedMotion ? 1 : 1 - Math.exp(-dt / 67)
+        const consume = (a: number) => (Math.abs(a) < 0.015 ? a : a * ratio)
+        const turn = consume(this.turn),
+          pitch = consume(this.pitch)
+        this.turn -= turn
+        this.pitch -= pitch
+        pose.bearing = wrap(pose.bearing + turn)
+        pose.tilt = clamp(pose.tilt + pitch, 0, MAX_TILT)
+        dirty = true
+      }
       if (pose.range !== this.zoomTarget) {
         const delta = Math.log(this.zoomTarget / pose.range)
         const ratio = this.reducedMotion ? 1 : 1 - Math.exp(-dt / 105)

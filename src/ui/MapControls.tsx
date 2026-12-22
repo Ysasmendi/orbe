@@ -10,13 +10,10 @@ import {
   Globe2,
   Layers,
   ListFilter,
-  Minus,
   Mountain,
   Orbit,
-  Plus,
   Shuffle,
   SlidersHorizontal,
-  Sunrise,
   X,
 } from "lucide-react"
 import { useState } from "react"
@@ -25,7 +22,6 @@ import { categories, types, originTypes } from "../atlas"
 import type { BorderFilter, Origin } from "../explore"
 import { matchesTrace } from "../explore"
 import { coordinate } from "../geo"
-import type { Globe } from "../globe/engine"
 import type { Pose } from "../globe/camera"
 import type { Layers as LayerState } from "../globe/renderer"
 import { Close, Coloring, IconButton, Stroke, Toggle } from "./common"
@@ -192,133 +188,6 @@ export function Legend({
         )}
       </aside>
     </>
-  )
-}
-
-export function North({ angle, onClick }: { angle: number; onClick: () => void }) {
-  return (
-    <IconButton className="compass" label="Orientar al norte" tip="left" onClick={onClick}>
-      <svg
-        viewBox="0 0 70 70"
-        width="70"
-        height="70"
-        style={{ transform: "rotate(" + -angle + "deg)" }}
-        aria-hidden
-      >
-        <circle
-          cx="35"
-          cy="35"
-          r="32"
-          fill="#080f1c"
-          fillOpacity=".75"
-          stroke="#f3f6ff"
-          strokeOpacity=".22"
-          strokeWidth="1"
-        />
-        <g strokeWidth="1">
-          {Array.from(
-            { length: 48 },
-            (_, i) =>
-              i !== 0 &&
-              i !== 1 &&
-              i !== 47 && (
-                <path
-                  key={i}
-                  d={"M35 6 V" + (i % 12 === 0 ? 12 : i % 3 === 0 ? 10 : 8.2)}
-                  stroke="#ffffff"
-                  strokeOpacity={i % 12 === 0 ? 0.85 : 0.4}
-                  transform={"rotate(" + i * 7.5 + " 35 35)"}
-                />
-              ),
-          )}
-        </g>
-        <text x="35" y="15.7" fill="#f3d09b" textAnchor="middle" fontSize="10" fontWeight="700">
-          N
-        </text>
-        <path d="M35 19L29.5 36H35Z" fill="#ffe1aa" />
-        <path d="M35 19L40.5 36H35Z" fill="#c59859" />
-        <path d="M35 53L29.5 36H35Z" fill="#c4cbd3" />
-        <path d="M35 53L40.5 36H35Z" fill="#868e9a" />
-      </svg>
-    </IconButton>
-  )
-}
-
-export function NavControls({
-  globe,
-  home,
-  pose,
-  interrupt,
-  hardware,
-}: {
-  globe?: Globe
-  home: () => void
-  pose: Pose
-  interrupt: () => void
-  hardware: boolean
-}) {
-  const rig = globe?.rig
-  const close = pose.range < 9000
-  return (
-    <div className="nav-tools" role="group" aria-label="Navegar por el globo">
-      <North
-        angle={pose.bearing}
-        onClick={() => {
-          interrupt()
-          rig?.orient(pose.tilt, 0)
-        }}
-      />
-      <div className="zoom-tools glass">
-        <IconButton
-          label="Acercar"
-          tip="left"
-          onClick={() => globe?.zoom(0.52)}
-          disabled={pose.range <= 10.01}
-        >
-          <Plus size={22} />
-        </IconButton>
-        <div className="divider" />
-        <IconButton
-          label="Alejar"
-          tip="left"
-          onClick={() => globe?.zoom(1 / 0.52)}
-          disabled={rig ? pose.range >= rig.far - 0.01 : false}
-        >
-          <Minus size={22} />
-        </IconButton>
-      </div>
-      {close && hardware && (
-        <IconButton
-          label={pose.tilt > 5 ? "Vista cenital" : "Inclinar cámara"}
-          tip="left"
-          aria-pressed={pose.tilt > 5}
-          className="round glass"
-          onClick={() => {
-            interrupt()
-            rig?.orient(pose.tilt > 5 ? 0 : 56, pose.bearing)
-          }}
-        >
-          <Mountain />
-        </IconButton>
-      )}
-      {pose.range < 1600 && hardware && (
-        <IconButton
-          label={pose.tilt > 70 ? "Alejar del horizonte" : "Ver el horizonte"}
-          tip="left"
-          aria-pressed={pose.tilt > 70}
-          className="round glass"
-          onClick={() => {
-            interrupt()
-            rig?.orient(pose.tilt > 70 ? 51 : 80, pose.bearing)
-          }}
-        >
-          <Sunrise />
-        </IconButton>
-      )}
-      <IconButton label="Volver al globo" tip="left" className="round glass" onClick={home}>
-        <Globe2 />
-      </IconButton>
-    </div>
   )
 }
 

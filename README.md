@@ -1,5 +1,7 @@
 # Orbe · Atlas de fronteras
 
+[Abrir Orbe](https://orbe.dcycle-0170.chatgpt.site/) · [Volar al Everest](https://orbe.dcycle-0170.chatgpt.site/#viaje/everest) · [Explorar España](https://orbe.dcycle-0170.chatgpt.site/#pais/ESP)
+
 Un globo topográfico en 3D para explorar por qué una frontera sigue un río, sube a una cresta o corta un desierto en línea recta. La Tierra se presenta sin rótulos, carreteras ni edificios. Las fichas aparecen al elegir un lugar.
 
 ![Vista inicial de Orbe con el relieve de África y Europa y la leyenda de fronteras](docs/orbe.jpg)
@@ -36,11 +38,17 @@ Sirve el contenido de `dist/` por HTTP o HTTPS. Los recursos usan rutas relativa
 
 ### Controles
 
+En un **trackpad**, desliza dos dedos en horizontal para girar y en vertical para acercar o alejar. También puedes pellizcar para ajustar el zoom sobre el punto señalado. Mantén **Mayús** y desliza dos dedos en vertical para cambiar la inclinación. Con Mayús y arrastre puedes combinar ambos ángulos.
+
+Los cuatro botones que rodean la brújula permiten hacer ajustes precisos. Una pulsación gira 15° o inclina 10°. Mantén pulsado cualquier botón de dirección o de zoom para continuar. También puedes arrastrar la aguja de la brújula. El rumbo y la inclinación se muestran durante el ajuste.
+
 | Acción | Ratón, pantalla táctil o teclado |
 | --- | --- |
 | Mover el globo | Arrastrar con un dedo o el ratón, o usar las flechas |
 | Acercarse a un lugar | Rueda, pellizco, doble clic o doble toque, botones + y − |
-| Cambiar orientación e inclinación | Arrastrar con botón derecho o Mayús, o usar Mayús y flechas. Girar dos dedos cambia la orientación |
+| Girar la cámara | Botones laterales de la brújula, Mayús y flechas izquierda o derecha, Alt y rueda, o girar dos dedos en pantalla táctil |
+| Inclinar la cámara | Botones superior e inferior de la brújula, Mayús y flechas arriba o abajo, Mayús y rueda, o deslizar dos dedos juntos en vertical sobre la pantalla táctil |
+| Girar e inclinar a la vez | Arrastrar la brújula o arrastrar el mapa con Mayús, el botón central o el botón derecho |
 | Recuperar el norte | Pulsar la brújula |
 | Ver las montañas de perfil | Al acercarse, pulsar la montaña o el sol |
 | Leer una frontera o país | Pulsar una línea o el interior del territorio con Fronteras activo |

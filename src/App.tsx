@@ -10,7 +10,8 @@ import { Globe } from "./globe/engine"
 import { initialLayers } from "./globe/renderer"
 import type { Layers } from "./globe/renderer"
 import { IconButton, readStored, store, Stroke } from "./ui/common"
-import { Footer, Legend, NavControls, Settings } from "./ui/MapControls"
+import { Footer, Legend, Settings } from "./ui/MapControls"
+import { NavControls } from "./ui/CameraControls"
 import { SearchBox, Catalog } from "./ui/Explore"
 import type { CatalogStart } from "./ui/Explore"
 import { Details } from "./ui/Details"
@@ -319,7 +320,10 @@ export default function App() {
         return
       }
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
-      if (k === "h") hide()
+      if (e.shiftKey && e.key.startsWith("Arrow") && e.target !== view.current && !panel) {
+        e.preventDefault()
+        view.current?.dispatchEvent(new KeyboardEvent("keydown", { key: e.key, shiftKey: true }))
+      } else if (k === "h") hide()
       else if (k === "m") toggleMusic.current()
       else if (k === "f") void toggleFullscreen()
       else if (k === "b") setEnabled(!enabled)
@@ -327,8 +331,8 @@ export default function App() {
       else if ((k === "/" || k === "k") && !hidden) {
         e.preventDefault()
         setPanel("search")
-      } else if (k === "+" || k === "=") map.current?.zoom(0.56)
-      else if (k === "-") map.current?.zoom(1 / 0.56)
+      } else if (k === "+" || k === "=") map.current?.zoom(1 / 1.5)
+      else if (k === "-") map.current?.zoom(1.5)
       else if (e.key.startsWith("Arrow") && e.target === document.body) {
         view.current?.focus({ preventScroll: true })
         view.current?.dispatchEvent(new KeyboardEvent("keydown", { key: e.key, shiftKey: e.shiftKey }))
@@ -363,7 +367,7 @@ export default function App() {
         className="globe"
         tabIndex={0}
         role="application"
-        aria-label="Globo interactivo. Usa las flechas para girar y las teclas más y menos para acercar o alejar."
+        aria-label="Globo interactivo. Usa las flechas para desplazarte, Mayús y flechas para girar o inclinar, más y menos para el zoom."
         data-ready={status}
         data-loaded={loaded || undefined}
       >
@@ -474,7 +478,7 @@ export default function App() {
             setMobileOpen={(b) => setPanel(b ? "legend" : undefined)}
           />
         )}
-        <NavControls {...{ globe, home, pose, interrupt, hardware }} />
+        <NavControls {...{ globe, home, pose, hardware }} />
         <Footer
           {...{ pose, hide, random }}
           selected={!!target}

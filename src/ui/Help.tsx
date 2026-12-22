@@ -1,23 +1,43 @@
 import { useState } from "react"
-import { ExternalLink, Hand, Layers, Maximize, MousePointer2, Move3d, Radar, Search } from "lucide-react"
+import {
+  ExternalLink,
+  Hand,
+  Layers,
+  Maximize,
+  MousePointer2,
+  Move3d,
+  Radar,
+  Search,
+  Touchpad,
+} from "lucide-react"
 import { Close, Dialog, Stroke } from "./common"
 import { categories, types } from "../atlas"
 
 const gestures = [
   {
     icon: Hand,
-    title: "Girar y acercar",
-    body: "Arrastra el globo. Usa la rueda, un doble toque o dos dedos para acercarte a un punto.",
+    title: "Moverte y hacer zoom",
+    body: "Arrastra el globo para desplazarte. Usa la rueda, un doble clic o un doble toque para acercarte a un punto. Los botones + y − acercan y alejan la vista.",
+  },
+  {
+    icon: Touchpad,
+    title: "Trackpad",
+    body: "Desliza dos dedos en horizontal para girar. Deslízalos en vertical o pellizca para cambiar el zoom. Mantén Mayús y desliza en vertical para inclinar. También puedes pulsar Mayús y arrastrar en cualquier dirección.",
+  },
+  {
+    icon: Move3d,
+    title: "Girar e inclinar la cámara",
+    body: "Usa los botones a los lados de la brújula para girar y los de arriba y abajo para inclinar. Mantenlos pulsados para continuar. También puedes arrastrar el centro de la brújula o usar el botón derecho del ratón sobre el mapa.",
+  },
+  {
+    icon: Hand,
+    title: "Pantalla táctil",
+    body: "Separa o junta dos dedos para cambiar el zoom. Gíralos para cambiar de rumbo o deslízalos juntos hacia arriba o hacia abajo para inclinar la vista.",
   },
   {
     icon: MousePointer2,
     title: "Leer una frontera",
     body: "Pulsa una línea para abrir su ficha o un país para ver sus vecinos. En la ficha del país, pulsa un color para filtrar los límites y la lista de vecinos a la vez.",
-  },
-  {
-    icon: Move3d,
-    title: "Ver el relieve de perfil",
-    body: "Al acercarte, arrastra con el botón derecho o con Mayús. Pulsa la montaña para alternar con la vista cenital o el sol para mirar al horizonte. Gira con dos dedos en una pantalla táctil.",
   },
   {
     icon: Layers,
@@ -32,7 +52,7 @@ const gestures = [
   {
     icon: Radar,
     title: "Volver a orientarte",
-    body: "Pulsa la brújula para colocar el norte arriba y el globo para regresar a la vista inicial.",
+    body: "Pulsa la brújula para colocar el norte arriba y el globo para regresar a la vista inicial. Al acercarte, la montaña alterna entre la vista cenital y la inclinada. El sol te lleva al horizonte.",
   },
 ]
 const shortcuts = [
@@ -41,6 +61,8 @@ const shortcuts = [
   ["H", "Ocultar controles"],
   ["M", "Música"],
   ["+ / −", "Zoom"],
+  ["Mayús + ← →", "Girar"],
+  ["Mayús + ↑ ↓", "Inclinar"],
   ["R", "Vista inicial"],
   ["F", "Pantalla completa"],
   ["Esc", "Cerrar"],

@@ -1,9 +1,10 @@
 import { countryAt, types } from "../atlas.ts"
 import type { Areas, Atlas, Segment, Selection } from "../atlas.ts"
-import { RAD, clamp, wrap } from "../geo.ts"
+import { clamp, wrap } from "../geo.ts"
 import type { Place } from "../geo.ts"
 import { CameraRig, reliefScale } from "./camera.ts"
 import type { Pixel, Pose } from "./camera.ts"
+import { TouchPair, Trackpad } from "./navigation.ts"
 import { CanvasRenderer } from "./fallback.ts"
 import { Boundaries } from "./lines.ts"
 import type { BorderStyle } from "./lines.ts"
@@ -53,6 +54,9 @@ export class Globe {
   private ready = false
   private destroyed = false
   private pointers = new Map<number, Pointer>()
+  private readonly trackpad = new Trackpad()
+  private pair?: TouchPair
+  private gesture?: { scale: number; rotation: number; anchor: Pixel }
   private velocity = { lon: 0, lat: 0, t: 0 }
   private observer: ResizeObserver
   private controller = new AbortController()
@@ -82,8 +86,14 @@ export class Globe {
     node.addEventListener("pointermove", this.move, { signal })
     node.addEventListener("pointerup", this.up, { signal })
     node.addEventListener("pointercancel", this.cancel, { signal })
+    node.addEventListener("lostpointercapture", this.cancel, { signal })
     node.addEventListener("pointerleave", this.hideHover, { signal })
     node.addEventListener("wheel", this.wheel, { passive: false, signal })
+    for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
+      node.addEventListener(type, this.webkitGesture, { passive: false, signal })
+    }
+    window.addEventListener("blur", this.clearInput, { signal })
+    node.addEventListener("auxclick", (e) => e.preventDefault(), { signal })
     node.addEventListener("contextmenu", (e) => e.preventDefault(), { signal })
     node.addEventListener("keydown", this.key, { signal })
     canvas.addEventListener(
@@ -226,7 +236,8 @@ export class Globe {
   }
 
   private down = (e: PointerEvent) => {
-    if (e.button !== 0 && e.button !== 2) return
+    if (e.button < 0 || e.button > 2) return
+    if (e.button === 1) e.preventDefault()
     this.events.interrupt()
     this.hideHover()
     this.rig.cancel()
@@ -239,11 +250,33 @@ export class Globe {
       id: e.pointerId,
       start: pt,
       started: performance.now(),
-      orbit: e.button === 2 || e.shiftKey,
+      orbit: e.button !== 0 || e.shiftKey || e.ctrlKey,
       touch: e.pointerType === "touch",
       moved: false,
     })
-    if (this.pointers.size > 1) for (const p of this.pointers.values()) p.moved = true
+    if (this.pointers.size > 1) {
+      this.gesture = undefined
+      this.stopTap()
+      for (const p of this.pointers.values()) p.moved = true
+      this.startPair()
+    }
+  }
+
+  private startPair() {
+    const [a, b] = this.pointers.values()
+    this.pair = this.pointers.size === 2 ? new TouchPair(a, b) : undefined
+  }
+
+  private clearInput = () => {
+    this.stopTap()
+    this.gesture = this.pair = undefined
+    this.pointers.clear()
+    this.node.classList.remove("dragging")
+  }
+
+  private stopTap() {
+    clearTimeout(this.pickTimeout)
+    this.lastTap = undefined
   }
 
   private move = (e: PointerEvent) => {
@@ -265,26 +298,18 @@ export class Globe {
       return
     }
     if (!original.moved && Math.hypot(point.x - original.start.x, point.y - original.start.y) < 4) return
+    if (!original.moved) this.stopTap()
     original.moved = true
     const { rig } = this
     const dx = point.x - original.x,
       dy = point.y - original.y
-    if (this.pointers.size === 2) {
-      const other = Array.from(this.pointers.values()).find((p) => p.id !== original.id)!
-      const a = original.x - other.x,
-        b = original.y - other.y,
-        c = point.x - other.x,
-        d = point.y - other.y
-      const distance = Math.hypot(a, b)
-      if (distance > 12) {
-        const rotation = wrap((Math.atan2(d, c) - Math.atan2(b, a)) / RAD)
-        rig.pinch(
-          clamp(distance / Math.max(1, Math.hypot(c, d)), 0.72, 1.36),
-          { x: (point.x + other.x) / 2, y: (point.y + other.y) / 2 },
-          rotation,
-        )
-        rig.drag(dx * 0.5, dy * 0.5)
-      }
+    if (this.pointers.size > 1) {
+      Object.assign(original, point)
+      const [a, b] = this.pointers.values()
+      const change = this.pair?.update(a, b)
+      if (!change) return
+      if (change.tilt !== undefined) rig.turnBy(0, change.tilt)
+      else rig.pinch(change.factor, change.to, change.rotation, change.from)
       this.velocity = { lon: 0, lat: 0, t: 0 }
     } else if (original.orbit) {
       rig.orbit(dx, dy)
@@ -304,7 +329,8 @@ export class Globe {
   }
 
   private cancel = (e: PointerEvent) => {
-    this.pointers.delete(e.pointerId)
+    if (!this.pointers.delete(e.pointerId)) return
+    this.startPair()
     if (!this.pointers.size) this.node.classList.remove("dragging")
     this.lastMove = performance.now()
     this.redraw()
@@ -362,8 +388,37 @@ export class Globe {
 
   private wheel = (e: WheelEvent) => {
     e.preventDefault()
-    const delta = e.deltaMode === 1 ? e.deltaY * 22 : e.deltaY
-    this.zoom(Math.exp(clamp(delta * (e.ctrlKey ? 0.009 : 0.0027), -0.73, 0.73)), this.point(e))
+    if (this.gesture || this.pointers.size) return
+    const action = this.trackpad.read(e, this.rig.height)
+    if (!action) return
+    if ("zoom" in action) this.zoom(action.zoom, this.point(e))
+    else this.turn(action.turn, action.tilt)
+  }
+
+  // Safari reports a trackpad twist and pinch as one cumulative gesture.
+  // Touchscreen contacts are handled above and must not be applied twice.
+  private webkitGesture = (event: Event) => {
+    event.preventDefault()
+    if (event.type === "gestureend" || this.pointers.size) {
+      this.gesture = undefined
+      return
+    }
+    const e = event as MouseEvent & { scale: number; rotation: number }
+    const scale = Number.isFinite(e.scale) && e.scale > 0 ? e.scale : 1
+    const rotation = Number.isFinite(e.rotation) ? e.rotation : 0
+    if (event.type === "gesturestart") {
+      this.manual()
+      this.rig.cancel()
+      const { cx, cy } = this.rig.projection
+      const anchor = e.clientX || e.clientY ? this.point(e) : { x: cx, y: cy }
+      this.gesture = { scale, rotation, anchor }
+    } else if (this.gesture) {
+      const last = this.gesture
+      this.rig.pinch(last.scale / scale, last.anchor, wrap(rotation - last.rotation))
+      this.gesture = { scale, rotation, anchor: last.anchor }
+      this.lastMove = performance.now()
+      this.redraw()
+    }
   }
 
   private key = (e: KeyboardEvent) => {
@@ -377,17 +432,32 @@ export class Globe {
     }
     if (direction[e.key]) {
       e.preventDefault()
-      this.events.interrupt()
+      this.manual()
       const [x, y] = direction[e.key]
-      if (e.shiftKey) this.rig.orbit(x * 36, -y * 36)
+      if (e.shiftKey) this.rig.turnBy(-x * 15, y * 10)
       else this.rig.drag(x * distance, y * distance)
       this.redraw()
     }
   }
 
-  zoom(factor: number, point?: Pixel) {
+  private manual() {
+    this.stopTap()
     this.hideHover()
     this.events.interrupt()
+  }
+
+  turn(bearing: number, tilt: number) {
+    this.manual()
+    this.rig.turnBy(bearing, tilt)
+  }
+
+  orient(tilt: number, bearing: number) {
+    this.manual()
+    this.rig.orient(tilt, bearing)
+  }
+
+  zoom(factor: number, point?: Pixel) {
+    this.manual()
     this.rig.zoomBy(factor, point)
   }
 

@@ -1,0 +1,235 @@
+.nav-tools {
+  --dial: 124px;
+  --control: 33px;
+  --preset: var(--round);
+  --nav-gap: 11px;
+  position: absolute;
+  bottom: calc(var(--bottom) + 52px);
+  right: max(10px, var(--margin) - 14px);
+  width: var(--dial);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--nav-gap);
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.nav-tools button {
+  touch-action: none;
+}
+@media (min-width: 730px) and (hover: hover) {
+  .nav-tools .icon-btn[aria-description]::after {
+    content: attr(aria-label) "\A" attr(aria-description);
+    white-space: pre;
+    line-height: 1.6;
+    text-align: left;
+  }
+}
+.camera-pad {
+  position: relative;
+  width: var(--dial);
+  height: var(--dial);
+  display: grid;
+  place-items: center;
+  grid-template-areas:
+    ". up ."
+    "left compass right"
+    ". down .";
+  grid-template-rows: var(--control) 1fr var(--control);
+  grid-template-columns: var(--control) 1fr var(--control);
+  border-radius: 50%;
+  --glass: rgba(11, 19, 32, 0.88);
+}
+.camera-pad .icon-btn {
+  position: static;
+  width: var(--control);
+  height: var(--control);
+  --size: 17px;
+  border-radius: 50%;
+}
+.camera-pad .turn-left {
+  grid-area: left;
+}
+.camera-pad .turn-right {
+  grid-area: right;
+}
+.camera-pad .tilt-up {
+  grid-area: up;
+  --size: 22px;
+}
+.camera-pad .tilt-down {
+  grid-area: down;
+  --size: 22px;
+}
+.camera-pad .compass {
+  grid-area: compass;
+  --size: calc(var(--dial) - var(--control) * 2 + 1px);
+  width: var(--size);
+  height: var(--size);
+  cursor: grab;
+}
+.camera-pad .compass:active {
+  cursor: grabbing;
+}
+.compass:is(:hover, :focus-visible) circle {
+  stroke: var(--gold);
+  stroke-opacity: 0.75;
+}
+.nav-tools .icon-btn:not(:disabled):active {
+  background: #eec58c24;
+  color: var(--gold);
+}
+.angle-readout {
+  position: absolute;
+  right: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  gap: 4px;
+  width: 142px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  background: #0c1525ed;
+  border: 1px solid var(--edge);
+  box-shadow: 0 4px 12px #070d1840;
+  color: #ccd5e4;
+  padding: 10px 12px;
+  border-radius: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s;
+}
+.angle-readout span {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.angle-readout b {
+  color: var(--gold);
+  font-weight: 650;
+  font-size: 14px;
+}
+.angle-readout.visible {
+  opacity: 1;
+}
+.camera-pad:has(.angle-readout.visible) .icon-btn[data-tip]::after {
+  visibility: hidden;
+  opacity: 0;
+}
+.zoom-tools,
+.view-presets {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.zoom-tools {
+  flex-direction: column;
+  width: var(--round);
+  border-radius: 30px;
+}
+.zoom-tools button {
+  width: calc(var(--round) - 2px);
+  height: calc(var(--round) - 1px);
+  border-radius: 50%;
+  --size: 21px;
+}
+.zoom-tools .divider {
+  width: 55%;
+  height: 1px;
+  background: var(--edge);
+}
+.view-presets {
+  gap: 7px;
+  min-height: var(--preset);
+}
+.view-presets .round {
+  width: var(--preset);
+  height: var(--preset);
+}
+
+@media (min-width: 730px) and (max-width: 1110px), (max-height: 700px) {
+  .nav-tools {
+    --dial: 112px;
+    --control: 30px;
+    --preset: 37px;
+    --nav-gap: 8px;
+    right: 14px;
+  }
+}
+@media (max-width: 729px) {
+  .nav-tools {
+    --dial: 110px;
+    --control: 30px;
+    --preset: 36px;
+    --nav-gap: 8px;
+    bottom: calc(var(--bottom) + 92px);
+    right: 13px;
+  }
+  .has-detail .nav-tools {
+    bottom: calc(min(44dvh, 420px) + 21px + env(safe-area-inset-bottom));
+  }
+  .view-presets .round {
+    --size: 17px;
+  }
+  .view-presets {
+    gap: 5px;
+  }
+  .camera-pad .icon-btn:not(.compass) {
+    --size: 17px;
+  }
+}
+@media (max-width: 729px) and (max-height: 665px), (max-height: 455px) {
+  .nav-tools {
+    --dial: 102px;
+    --control: 28px;
+    --preset: 34px;
+    --nav-gap: 6px;
+    right: 11px;
+  }
+}
+@media (orientation: landscape) and (max-height: 455px),
+  (orientation: landscape) and (max-width: 729px) and (max-height: 500px) {
+  .zoom-tools {
+    flex-direction: row-reverse;
+    width: auto;
+  }
+  .zoom-tools button {
+    width: calc(var(--round) + 4px);
+    height: calc(var(--round) - 2px);
+  }
+  .zoom-tools .divider {
+    width: 1px;
+    height: 21px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .nav-tools,
+  .has-detail .nav-tools {
+    bottom: 49px;
+  }
+}
+
+/* Keep the middle of the scene free, including when a phone is showing
+   a mountain in profile. The dial stays put as presets appear. */
+@media (max-width: 729px) and (orientation: portrait), (max-width: 729px) and (min-height: 501px) {
+  .nav-tools {
+    flex-direction: row-reverse;
+    align-items: flex-end;
+    width: max-content;
+    gap: clamp(9px, 3.2vw, 15px);
+  }
+  .angle-readout {
+    width: max-content;
+    grid-auto-flow: column;
+    gap: 16px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    top: auto;
+    bottom: calc(100% + 9px);
+    right: 0;
+    transform: none;
+  }
+  .angle-readout span {
+    gap: 5px;
+  }
+}

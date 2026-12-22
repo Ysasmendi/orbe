@@ -42,14 +42,15 @@
       @media (max-width: 729px) {
         #root:empty::after,
         .loader {
-          --fit: 91.5vw;
-          top: 48.2%;
+          --fit: min(91.5vw, max(39dvh, 100dvh - 328px));
+          top: calc(50% - 33px);
         }
       }
       @media (orientation: landscape) and (max-height: 500px) {
         #root:empty::after,
         .loader {
           --inset: 119px;
+          --fit: 81.6vw;
           top: 50%;
         }
       }

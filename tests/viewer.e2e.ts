@@ -370,3 +370,228 @@ test.describe("interactive 3D flight", () => {
     await expect(button(page, "Leyenda de fronteras")).toBeVisible()
   })
 })
+
+test("camera dial, trackpad and keys work at orbital distance and interrupt a tour", async ({ page }) => {
+  await start(page)
+  const dial = page.getByRole("group", { name: "Giro e inclinación" })
+  const numbers = dial.locator(".angle-readout b")
+  const angle = async (bearing: number, tilt: number) => {
+    await expect(numbers).toHaveText([bearing + "°", tilt + "°"])
+  }
+  await angle(0, 0)
+  await page.mouse.move(590, 380)
+  await page.mouse.wheel(100, 0)
+  await angle(24, 0)
+  await page.keyboard.down("Shift")
+  await page.mouse.wheel(0, -100)
+  await page.keyboard.up("Shift")
+  await angle(24, 14)
+  await expect(page.locator("main")).not.toHaveClass(/local/)
+  for (let i = 0; i < 2; i++) {
+    await page
+      .locator(".globe")
+      .dispatchEvent("wheel", { clientX: 590, clientY: 380, ctrlKey: true, deltaY: -80 })
+  }
+  await expect(page.locator("main")).toHaveClass(/local/)
+  await angle(24, 14)
+  await button(page, "Girar a la izquierda").click()
+  await angle(9, 14)
+  await button(page, "Girar a la derecha").click()
+  await angle(24, 14)
+  await button(page, "Aumentar inclinación").click()
+  await angle(24, 24)
+  await button(page, "Reducir inclinación").click()
+  await angle(24, 14)
+  await page.keyboard.press("Shift+ArrowLeft")
+  await angle(9, 14)
+  await page.keyboard.press("Shift+ArrowDown")
+  await angle(9, 4)
+  const compass = button(page, "Orientar al norte")
+  const box = (await compass.boundingBox())!
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x - 40, y - 50, { steps: 4 })
+  await page.mouse.up()
+  await angle(339, 28)
+  await compass.click()
+  await angle(0, 28)
+  await button(page, "Vista cenital").click()
+  await angle(0, 0)
+  await expect(locationText(page)).toContainText("24.00° N")
+  await expect(locationText(page)).toContainText("18.00° E")
+  await page.evaluate(() => (location.hash = "#viaje/everest"))
+  await button(page, "Iniciar recorrido").click()
+  await button(page, "Girar a la derecha").click()
+  await expect(button(page, "Iniciar recorrido")).toBeVisible()
+})
+
+test("holding a camera button keeps moving until release and the north reset preserves tilt", async ({
+  page,
+}) => {
+  await start(page)
+  const readings = page.locator(".angle-readout b")
+  await button(page, "Girar a la derecha").hover()
+  await page.mouse.down()
+  await expect.poll(async () => parseInt(await readings.first().innerText())).toBeGreaterThan(20)
+  await page.mouse.move(600, 380)
+  await page.mouse.up()
+  const value = await readings.first().innerText()
+  await expect(page.locator(".angle-readout")).not.toHaveClass(/visible/)
+  await expect(readings.first()).toHaveText(value)
+  await button(page, "Aumentar inclinación").hover()
+  await page.mouse.down()
+  await expect(button(page, "Aumentar inclinación")).toBeDisabled()
+  await page.mouse.up()
+  await expect(readings.last()).toHaveText("81°")
+  await button(page, "Orientar al norte").click()
+  await expect(readings).toHaveText(["0°", "81°"])
+  await button(page, "Reducir inclinación").click()
+  await expect(readings.last()).toHaveText("71°")
+  await button(page, "Volver al globo").click()
+  await button(page, "Acercar").hover()
+  await page.mouse.down()
+  await expect(page.locator("main")).toHaveClass(/local/)
+  await page.mouse.up()
+  await expect(readings).toHaveText(["0°", "0°"])
+})
+
+test("narrow sheets leave room for every camera control at desktop and phone sizes", async ({
+  page,
+}, info) => {
+  test.setTimeout(110_000)
+  const capture = async (name: string) => {
+    if (!process.env.ORBE_CAPTURES) return
+    await page.mouse.move(1, 1)
+    await page.evaluate(() => document.fonts.ready)
+    await page.waitForLoadState("networkidle")
+    await page.waitForTimeout(1500)
+    await page.screenshot({ path: info.outputPath(name + ".jpg"), type: "jpeg", quality: 95 })
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await start(page)
+  await capture("globe")
+  if (process.env.ORBE_CAPTURES) {
+    for (const [width, height] of [
+      [390, 844],
+      [320, 568],
+    ]) {
+      await page.setViewportSize({ width, height })
+      await capture("globe-" + width)
+    }
+    await page.setViewportSize({ width: 1440, height: 900 })
+  }
+  await page.evaluate(() => (location.hash = "#pais/ESP"))
+  await expect(details(page)).toContainText("España")
+  await capture("spain")
+  await expect(details(page).getByRole("button", { name: /Francia/ })).toBeVisible()
+  await details(page)
+    .getByRole("button", { name: /Francia/ })
+    .click()
+  await expect(details(page)).toContainText("Llívia")
+  await capture("border")
+  await page.evaluate(() => (location.hash = "#viaje/everest"))
+  await expect(details(page)).toContainText("El techo del mundo")
+  await button(page, "Ver el horizonte").click()
+  await expect(button(page, "Alejar del horizonte")).toBeVisible()
+  for (const [width, height] of [
+    [1440, 900],
+    [1180, 760],
+    [768, 1024],
+    [667, 375],
+    [390, 844],
+    [320, 568],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const sheet = details(page)
+    await expect(sheet).toBeInViewport()
+    const box = (await sheet.boundingBox())!
+    expect(box.width).toBeLessThanOrEqual(width < 730 && height > width ? 312 : 284)
+    const covered = await page.evaluate(() => {
+      const wrong: string[] = []
+      for (const selector of [".nav-tools button", ".sheet-actions button"]) {
+        for (const item of document.querySelectorAll<HTMLButtonElement>(selector)) {
+          const rect = item.getBoundingClientRect()
+          const target = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+          if (!item.contains(target)) wrong.push(item.getAttribute("aria-label") || selector)
+        }
+      }
+      for (const item of document.querySelectorAll(".sheet-body,.sheet-actions,.next,.chapter-pair")) {
+        if (item.scrollWidth > item.clientWidth + 1) wrong.push(item.className)
+      }
+      return wrong
+    })
+    await capture("landscape-" + width)
+    expect(covered, width + "×" + height).toEqual([])
+  }
+})
+
+test("WebKit-style trackpad events combine twist with pinch without also applying wheel zoom", async ({
+  page,
+}) => {
+  await start(page)
+  const cancelled = await page.locator(".globe").evaluate((el) => {
+    const gesture = (name: string, scale: number, rotation: number) => {
+      const event = new MouseEvent(name, { clientX: 590, clientY: 380, bubbles: true, cancelable: true })
+      return !el.dispatchEvent(Object.assign(event, { scale, rotation }))
+    }
+    const start = gesture("gesturestart", 1, 0)
+    gesture("gesturechange", 1.3, 25)
+    el.dispatchEvent(new WheelEvent("wheel", { ctrlKey: true, cancelable: true, deltaY: -90 }))
+    gesture("gesturechange", 1.5, 35)
+    return start && gesture("gestureend", 1.5, 35)
+  })
+  expect(cancelled).toBe(true)
+  await expect(page.locator(".angle-readout b")).toHaveText(["325°", "0°"])
+  await expect(page.locator("main")).not.toHaveClass(/local/)
+  await page.mouse.move(590, 380)
+  await page.mouse.wheel(0, -400)
+  await expect(page.locator("main")).toHaveClass(/local/)
+  await expect(locationText(page)).toContainText("24.00° N")
+  await expect(locationText(page)).toContainText("18.00° E")
+})
+
+test.describe("touchscreen camera gestures", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+  test("parallel fingers tilt, a twist rotates, and tapping the compass restores north", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "Multi-contact input is available in Chromium")
+    await start(page)
+    const input = await page.context().newCDPSession(page)
+    async function gesture(steps: number[][]) {
+      for (const [i, [ax, ay, bx, by]] of steps.entries()) {
+        await input.send("Input.dispatchTouchEvent", {
+          type: i === 0 ? "touchStart" : "touchMove",
+          touchPoints: [
+            { x: ax, y: ay, id: 1 },
+            { x: bx, y: by, id: 2 },
+          ],
+        })
+      }
+      await input.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+    }
+    const angles = page.locator(".angle-readout b")
+    await gesture([
+      [145, 400, 245, 400],
+      [145, 388, 245, 388],
+      [145, 378, 245, 378],
+      [145, 360, 245, 360],
+    ])
+    await expect(angles).toHaveText(["0°", "13°"])
+    await gesture([
+      [145, 400, 245, 400],
+      [145, 392, 245, 408],
+      [145, 380, 245, 420],
+    ])
+    await expect(angles).toHaveText(["338°", "13°"])
+    await button(page, "Orientar al norte").tap()
+    await expect(angles).toHaveText(["0°", "13°"])
+    await button(page, "Girar a la izquierda").tap()
+    await expect(angles).toHaveText(["345°", "13°"])
+    await expect(details(page)).toHaveCount(0)
+    await input.detach()
+  })
+})

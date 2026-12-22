@@ -2,6 +2,7 @@
 @import "@fontsource-variable/cinzel";
 @import "@fontsource-variable/source-serif-4";
 @import "./ui/panels.css";
+@import "./ui/camera.css";
 
 :root {
   color-scheme: dark;
@@ -838,48 +839,6 @@ header {
 .legend.off .legend-title {
   color: var(--secondary);
 }
-.nav-tools {
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  gap: 12px;
-  position: absolute;
-  bottom: calc(var(--bottom) + 52px);
-  right: calc(var(--margin) - 9px);
-  width: 64px;
-}
-.compass {
-  width: 68px;
-  height: 68px;
-  --size: 68px;
-  filter: drop-shadow(0 3px 10px #0004);
-  border-radius: 50%;
-}
-.compass:hover {
-  background: none !important;
-}
-.compass:hover circle {
-  stroke: var(--gold);
-  stroke-opacity: 0.55;
-}
-.zoom-tools {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: var(--round);
-  border-radius: 30px;
-}
-.zoom-tools button {
-  width: calc(var(--round) - 2px);
-  height: calc(var(--round) - 1px);
-  border-radius: 50%;
-  --size: 21px;
-}
-.divider {
-  width: 55%;
-  height: 1px;
-  background: var(--edge);
-}
 footer {
   position: absolute;
   left: var(--margin);
@@ -1179,13 +1138,6 @@ footer {
   .legend .legend-key {
     height: 26px;
   }
-  .nav-tools {
-    gap: 8px;
-  }
-  .compass {
-    --size: 55px;
-    height: 55px;
-  }
   .explore-control {
     height: 40px;
   }
@@ -1313,31 +1265,7 @@ footer {
   .location svg {
     width: 13px;
   }
-  .nav-tools {
-    width: 46px;
-    right: var(--margin);
-    bottom: calc(var(--bottom) + 41px);
-    gap: 10px;
-  }
-  .nav-tools .round {
-    width: 45px;
-    height: 45px;
-  }
-  .compass {
-    height: 53px;
-    --size: 54px;
-  }
-  .has-detail .nav-tools {
-    bottom: 43dvh;
-    gap: 7px;
-  }
-  .has-detail .nav-tools .round {
-    width: 39px;
-    height: 39px;
-    --size: 17px;
-  }
-  .has-detail .location,
-  .has-detail .compass {
+  .has-detail .location {
     display: none;
   }
   .has-detail .search-wrapper:not(.expanded) {
@@ -1381,13 +1309,6 @@ footer {
     padding: 0 12px;
     gap: 8px;
   }
-  .has-detail .nav-tools {
-    gap: 4px;
-  }
-  .has-detail .nav-tools .round {
-    width: 35px;
-    height: 35px;
-  }
   .legend-content {
     margin: 0 12px;
   }
@@ -1397,9 +1318,6 @@ footer {
   }
 }
 @media (max-width: 729px) and (max-height: 700px) and (orientation: portrait) {
-  .app:not(.local) .nav-tools .compass {
-    display: none;
-  }
   .app .settings .options {
     gap: 0;
     margin-block: 8px;
@@ -1463,14 +1381,6 @@ footer {
   }
   .search {
     height: 39px;
-  }
-  .nav-tools,
-  .has-detail .nav-tools {
-    bottom: 50px;
-    gap: 6px;
-  }
-  .compass {
-    display: none;
   }
   .legend,
   .legend.mobile-open {
