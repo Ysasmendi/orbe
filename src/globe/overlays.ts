@@ -5,7 +5,6 @@ import { visibleTracks } from "../stories/index.ts"
 import type { Scene } from "../stories/model.ts"
 import { angular, clamp, R, smooth } from "../geo.ts"
 import type { Point } from "../geo.ts"
-import { reliefScale } from "./camera.ts"
 import type { Pixel, Projection } from "./camera.ts"
 import type { TileCache } from "./tiles.ts"
 
@@ -118,13 +117,13 @@ export class OverlayPainter {
     }
     ctx.globalAlpha = 1
     ctx.setLineDash([])
-    const scale = relief ? reliefScale(view.range) * (1 - smooth(3900, 9500, view.range)) : 0
+    const scale = relief ? view.overlayScale : 0
     const draw = (i: number) => {
       const place = book.stops[i]
       const { x, y, facing, visible } = view.project(
         place.lon,
         place.lat,
-        scale ? tiles.elevation(place) * scale : 0,
+        scale ? tiles.displayedElevation(place) * scale : 0,
       )
       if (!visible || facing < 0.045 || x < -16 || y < -16 || x > view.width + 16 || y > view.height + 16)
         return
@@ -277,7 +276,7 @@ export class OverlayPainter {
     if (points.length) {
       const ratio = smooth(900, 12500, view.range)
       const radius = 11.6 - 7.3 * ratio
-      const scale = relief ? reliefScale(view.range) * (1 - smooth(3900, 9500, view.range)) : 0
+      const scale = relief ? view.overlayScale : 0
       const cell = radius * 2.7
       const taken = new Map<number, Pin>()
       const add = (item: Discovery) => {
@@ -285,7 +284,11 @@ export class OverlayPainter {
         const focus = selected === item
         const { lon, lat } = item
         if (scope < Math.PI && angular(item, view.origin) > scope) return
-        const { x, y, facing, visible } = view.project(lon, lat, scale ? tiles.elevation(item) * scale : 0)
+        const { x, y, facing, visible } = view.project(
+          lon,
+          lat,
+          scale ? tiles.displayedElevation(item) * scale : 0,
+        )
         if (!visible || facing < 0.045 || x < -12 || y < -12 || x > view.width + 12 || y > view.height + 12)
           return
         const key = Math.floor(x / cell) + 65536 * Math.floor(y / cell)

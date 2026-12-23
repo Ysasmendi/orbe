@@ -100,7 +100,7 @@ export class CanvasRenderer implements Painter {
     const surface = this.buffer.getContext("2d", { willReadFrequently: true })!
     const output = surface.createImageData(w, h)
     const { eye, right, up, back, range } = view
-    const f = view.focal * ratio
+    const f = view.opticalFocal * ratio
     const local = 1 - smooth(500, 6600, range)
     const edge = eye[0] ** 2 + eye[1] ** 2 + eye[2] ** 2 - R * R
     const sun = back.map((val, i) => (0.78 * val + 0.62 * up[i] - 0.65 * right[i]) / 1.19)

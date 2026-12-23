@@ -1,7 +1,8 @@
-import { angular, clamp, fromWorld, R, RAD, toWorld } from "../geo.ts"
+import { angular, fromWorld, R, RAD, toWorld } from "../geo.ts"
 import type { Position } from "../geo.ts"
 import type { Projection } from "./camera.ts"
 import { ancestor, tileId } from "./quadtree.ts"
+import { RegionalMesh, heightSample } from "./relief.ts"
 import { terrainElevation } from "./terrain.ts"
 import type { Cell } from "./quadtree.ts"
 import summits from "./summits.json" with { type: "json" }
@@ -49,6 +50,37 @@ type JobType = "local" | "dem" | "cover" | "optical"
 type Request = { id: string; priority: number; type: JobType; bundled?: string }
 type Tile = Surface | { cover: Raster; id: string } | { optical: Raster; id: string }
 
+// Mercator tiles vary from 100² to 676² pixels. A count alone can retain
+// over a gigabyte of old equatorial maps after a few continent-wide pans.
+// Charge a raster for each source and derived map, using the decoded size
+// for regional heights whose original bitmap has already been closed.
+const rasterPixels = ({ data, bitmap }: Raster) => (data ? data.w * data.h : bitmap.width * bitmap.height)
+
+function pixels(tile: Tile) {
+  if ("optical" in tile) return rasterPixels(tile.optical)
+  if ("cover" in tile) return 2 * rasterPixels(tile.cover)
+  return rasterPixels(tile.height) + rasterPixels(tile.color ?? tile.height)
+}
+
+export function trimTileCache(
+  cache: Map<string, Tile>,
+  wanted: ReadonlySet<string>,
+  budget: { tiles: number; pixels: number },
+  release: (tile: Tile) => void,
+) {
+  // The working set wins over the budget, even on a very wide display.
+  // Never start a download loop by discarding a visible height field.
+  let total = 0
+  for (const tile of cache.values()) total += pixels(tile)
+  for (const [id, tile] of cache) {
+    if (cache.size <= budget.tiles && total <= budget.pixels) break
+    if (wanted.has(id)) continue
+    total -= pixels(tile)
+    cache.delete(id)
+    release(tile)
+  }
+}
+
 // EOxCloudless 2016, CC BY 4.0. WMTS addresses rows before columns.
 // The unsuffixed layer is intentional. Later vintages have different terms.
 export function opticalUrl(id: string) {
@@ -87,7 +119,13 @@ export function readImage(bitmap: ImageBitmap, limit = Infinity): Pixels {
   return { w, h, rgba: ctx.getImageData(0, 0, w, h).data }
 }
 
-export async function raster(url: string, signal: AbortSignal, read = false): Promise<Raster> {
+type HeightReader = (bitmap: ImageBitmap) => Promise<Pixels>
+
+export async function raster(
+  url: string,
+  signal: AbortSignal,
+  read: boolean | HeightReader = false,
+): Promise<Raster> {
   const res = await fetch(url, { signal, credentials: "same-origin", referrerPolicy: "no-referrer" })
   if (!res.ok) throw new Error("No se pudo leer el mosaico")
   const bitmap = await createImageBitmap(await res.blob(), { colorSpaceConversion: "none" })
@@ -95,27 +133,21 @@ export async function raster(url: string, signal: AbortSignal, read = false): Pr
     bitmap.close()
     throw new DOMException("Cancelado", "AbortError")
   }
-  return { bitmap, data: read ? readImage(bitmap) : undefined }
-}
-
-function heightSample(data: Pixels, u: number, v: number) {
-  const { w, h, rgba } = data
-  const x = clamp(w * u - 0.5, 0, w - 1.00001),
-    y = clamp(h * v - 0.5, 0, h - 1.00001)
-  const tx = x % 1,
-    ty = y % 1
-  const pos = (Math.floor(y) * w + Math.floor(x)) * 4
-  function read(i: number) {
-    return rgba[i] / 255
+  if (typeof read !== "function") return { bitmap, data: read ? readImage(bitmap) : undefined }
+  try {
+    const data = await read(bitmap)
+    signal.throwIfAborted()
+    return { bitmap, data }
+  } finally {
+    // Packed DEMs live entirely in the shared CPU/GPU pixel buffer.
+    bitmap.close()
   }
-  const a = read(pos) * (1 - tx) + read(pos + 4) * tx
-  const b = read(pos + w * 4) * (1 - tx) + read(pos + w * 4 + 4) * tx
-  const raw = a * (1 - ty) + b * ty
-  return raw * raw * 9
 }
 
 /** Bounds CPU memory and GPU lifetime together. Never queue a pyramid on a flyby. */
 export class TileCache {
+  readonly mesh = new RegionalMesh()
+  readHeight: HeightReader | true = true
   base?: Surface
   clouds?: Raster
   detail = true
@@ -138,13 +170,13 @@ export class TileCache {
   private highLevel = 5
   private invalidate: () => void
   private release: (r: Raster) => void
-  private maxTiles = 194
+  private budget = { tiles: 194, pixels: 32 * 1024 ** 2 }
   private loading = { dem: 0, cover: 0, optical: 0 }
 
   constructor(invalidate: () => void, release: (r: Raster) => void) {
     this.invalidate = invalidate
     this.release = release
-    if (window.innerWidth < 740) this.maxTiles = 132
+    if (window.innerWidth < 740) this.budget = { tiles: 132, pixels: 14 * 1024 ** 2 }
     window.addEventListener(
       "online",
       () => {
@@ -216,7 +248,7 @@ export class TileCache {
     const signal = this.life.signal
     const [color, height] = await Promise.all([
       raster("./earth/preview.webp", signal),
-      raster("./earth/height.webp", signal, true),
+      raster("./earth/height.webp", signal, this.readHeight),
     ])
     if (signal.aborted) return
     this.base = { id: "base", color, height, remote: false }
@@ -241,7 +273,7 @@ export class TileCache {
 
   supportsLargeTexture = () => true
 
-  private drop(t: Tile) {
+  private drop = (t: Tile) => {
     if ("optical" in t) {
       this.release(t.optical)
       return
@@ -256,6 +288,7 @@ export class TileCache {
 
   dispose() {
     this.life.abort()
+    this.mesh.reset(0)
     clearTimeout(this.settle)
     this.focus(undefined, false)
     for (const a of this.requests.values()) a.abort()
@@ -320,7 +353,7 @@ export class TileCache {
     }
     const ordered = Array.from(wants.values())
       .sort((a, b) => a.priority - b.priority)
-      .slice(0, this.maxTiles)
+      .slice(0, this.budget.tiles)
     this.wanted = new Set(ordered.map((t) => t.id))
     this.pending = []
     for (const item of ordered) {
@@ -338,6 +371,9 @@ export class TileCache {
       return
     }
     for (const [id, req] of this.requests) if (!this.wanted.has(id)) req.abort()
+    // A wide view may have exceeded the pixel budget. Reclaim it even
+    // when the next view (e.g. orbit) doesn't need to fetch any tiles.
+    trimTileCache(this.cache, this.wanted, this.budget, this.drop)
     if (!this.requests.size && this.pending.length) this.settleSoon()
     this.pump()
   }
@@ -369,9 +405,10 @@ export class TileCache {
                   signal,
                   true,
                 ).then((height) => ({ height, id, remote: true }))
-              : Promise.all([raster(url + ".webp", signal), raster(url + "-h.webp", signal, true)]).then(
-                  ([color, height]) => ({ color, height, id, remote: false }),
-                )
+              : Promise.all([
+                  raster(url + ".webp", signal),
+                  raster(url + "-h.webp", signal, this.readHeight),
+                ]).then(([color, height]) => ({ color, height, id, remote: false }))
       request
         .then((tile) => {
           if (this.life.signal.aborted) {
@@ -385,11 +422,7 @@ export class TileCache {
             this.retryAfter[type] = 0
           }
           this.failed.delete(id)
-          while (this.cache.size > this.maxTiles) {
-            const oldest = this.cache.keys().next().value!
-            this.drop(this.cache.get(oldest)!)
-            this.cache.delete(oldest)
-          }
+          trimTileCache(this.cache, this.wanted, this.budget, this.drop)
           this.invalidate()
         })
         .catch(() => {
@@ -486,10 +519,18 @@ export class TileCache {
     }
   }
 
-  elevation(p: Position) {
+  displayedElevation(p: Position) {
+    return this.elevation(p, true)
+  }
+
+  elevation(p: Position, displayed = false) {
     if (!this.base) return 0
     const { x, y } = toWorld(p)
     if (Math.abs(p.lat) < 85.0511287) {
+      if (displayed) {
+        const height = this.mesh.elevation(x, y)
+        if (height !== undefined) return height
+      }
       for (let z = this.highLevel; z >= 5; z--) {
         const n = 2 ** z
         const id = tileId(Math.floor(x * n), Math.floor(y * n), z)

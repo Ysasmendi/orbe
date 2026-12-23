@@ -1,6 +1,5 @@
-/** Draw a single transparent WebP from the application's live globe renderer.
- * This is displayed while WebGL starts, with no baked-in labels or controls.
- */
+/** Render the start-up globe or the relief gallery from the actual WebGL
+ * scene. Pass --panoramas to record the continental views instead. */
 import { chromium } from "@playwright/test"
 import { existsSync } from "node:fs"
 import { writeFile } from "node:fs/promises"
@@ -15,48 +14,111 @@ try {
       process.env.CHROMIUM_PATH || (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined),
     args: ["--enable-unsafe-swiftshader"],
   })
-  const size = 1536
+  const gallery = process.argv.includes("--panoramas")
+  const size = gallery ? 768 : 1536
   const page = await browser.newPage({ viewport: { width: size, height: size } })
-  page.on("pageerror", (error) => console.error(error))
+  const issues = []
+  page.on("pageerror", (error) => issues.push(error.message))
+  page.on("console", (message) => {
+    if (message.type() === "error") issues.push(message.text())
+  })
+  // Screens in this gallery use only Orbe's bundled terrain.
+  await page.route("**/*", (route) =>
+    new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort(),
+  )
   await page.route("**/orbit.html", (r) => r.fulfill({ contentType: "text/html", body: "<canvas></canvas>" }))
   await page.goto(server.resolvedUrls.local[0] + "orbit.html")
-  const data = await page.evaluate(async (size) => {
-    const [{ GlobeRenderer, initialLayers }, { CameraRig }] = await Promise.all([
-      import("/src/globe/renderer.ts"),
-      import("/src/globe/camera.ts"),
-    ])
-    const output = document.querySelector("canvas")
-    const gl = output.getContext("webgl2", { alpha: true, antialias: true, preserveDrawingBuffer: true })
-    let ready
-    const loaded = new Promise((done) => {
-      ready = done
-    })
-    const renderer = new GlobeRenderer(output, gl, () => {
-      if (renderer.tiles.base?.color?.bitmap.width === 5400 && renderer.tiles.clouds) ready()
-    })
-    renderer.resize(size, size, 1)
-    const camera = new CameraRig()
-    camera.resize(size, size)
-    await renderer.tiles.load()
-    await Promise.race([
-      loaded,
-      new Promise((_, reject) => setTimeout(() => reject(new Error("Textures unavailable")), 30000)),
-    ])
-    renderer.draw({
-      view: camera.projection,
-      layers: initialLayers,
-      time: 0,
-      moving: false,
-      refresh: true,
-      allowDownload: false,
-    })
-    const url = output.toDataURL("image/webp", 0.9)
-    renderer.destroy()
-    return url.split(",")[1]
-  }, size)
-  const pixels = Buffer.from(data, "base64")
-  await writeFile("public/earth/orbit.webp", pixels)
-  console.log("Rendered initial position", pixels.length)
+  const images = await page.evaluate(
+    async ({ size, gallery }) => {
+      const [{ GlobeRenderer, initialLayers }, { CameraRig, panoramas }, { visibleCells }] =
+        await Promise.all([
+          import("/src/globe/renderer.ts"),
+          import("/src/globe/camera.ts"),
+          import("/src/globe/quadtree.ts"),
+        ])
+      const output = document.querySelector("canvas")
+      const gl = output.getContext("webgl2", { alpha: true, antialias: true, preserveDrawingBuffer: true })
+      let ready
+      const loaded = new Promise((done) => {
+        ready = done
+      })
+      const renderer = new GlobeRenderer(
+        output,
+        gl,
+        () => {
+          if (renderer.tiles.base?.color?.bitmap.width === 5400 && renderer.tiles.clouds) ready()
+        },
+        { still: gallery },
+      )
+      const camera = new CameraRig()
+      camera.reducedMotion = true
+      await renderer.tiles.load()
+      await Promise.race([
+        loaded,
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Textures unavailable")), 30000)),
+      ])
+      const images = []
+      const frames = gallery
+        ? [
+            ...panoramas.map((place) => ({
+              place,
+              width: size,
+              height: 496,
+              file: "places/relieve-" + place.id + ".webp",
+            })),
+            {
+              place: panoramas.find((place) => place.id === "europa"),
+              width: 1969,
+              height: 1280,
+              file: "relieve.jpg",
+            },
+          ]
+        : [{ place: null, width: size, height: size, file: "earth/orbit.webp" }]
+      for (const { place, width, height, file } of frames) {
+        const full = file.endsWith(".jpg")
+        renderer.resize(width, height, 1)
+        camera.resize(width, height)
+        if (place) {
+          camera.panorama(place)
+          camera.tick(performance.now(), 16)
+          const view = camera.projection
+          renderer.tiles.detail = false
+          for (let pass = 0; pass < 2; pass++) {
+            renderer.tiles.plan(visibleCells(view, false, full), view, true)
+            const end = performance.now() + 30000
+            while (renderer.tiles.streaming) {
+              if (performance.now() > end) throw new Error("Missing tiles for " + place.id)
+              await new Promise((resolve) => setTimeout(resolve, 25))
+            }
+            camera.setTerrainElevation(renderer.tiles.elevation(place))
+            camera.tick(performance.now(), 16)
+          }
+        }
+        renderer.draw({
+          view: camera.projection,
+          layers: place ? { ...initialLayers, clouds: false, detail: false, ultra: full } : initialLayers,
+          time: 0,
+          moving: false,
+          refresh: true,
+          allowDownload: false,
+        })
+        if (gl.getError() !== gl.NO_ERROR) throw new Error("Error rendering globe")
+        images.push({
+          file,
+          data: output.toDataURL(full ? "image/jpeg" : "image/webp", full ? 0.96 : 0.9).split(",")[1],
+        })
+      }
+      renderer.destroy()
+      return images
+    },
+    { size, gallery },
+  )
+  if (issues.length) throw new Error(issues.join("\n"))
+  for (const { file, data } of images) {
+    const pixels = Buffer.from(data, "base64")
+    await writeFile("public/" + file, pixels)
+    console.log("Rendered", file, pixels.length)
+  }
 } finally {
   await browser?.close()
   await server.close()

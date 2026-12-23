@@ -9,6 +9,7 @@ import {
   Compass,
   Earth,
   MapPin,
+  Maximize,
   Mountain,
   Search,
   Shuffle,
@@ -33,6 +34,8 @@ import { fetchBook } from "../records"
 import { chronicleSearch } from "../chronicleSearch"
 import { searchHistory } from "../stories"
 import type { HistoricalResult } from "../stories"
+import { panoramas } from "../globe/camera"
+import type { Panorama } from "../globe/camera"
 
 type Travel = { atlas: Atlas; go: (d: Destination) => void; close: () => void }
 type Tab = "viajes" | "fronteras" | "paises" | "paisajes" | "guardados"
@@ -90,6 +93,24 @@ function ResultRow({
   )
 }
 
+type PanoramaOption = { id: string; title: string; subtitle: string; panorama: Panorama }
+
+function findPanoramas(query: string): PanoramaOption[] {
+  const key = normalize(query)
+  if (key.length < 3 && key !== "3d") return []
+  return panoramas
+    .filter(({ name }) => {
+      const tags = normalize(name + " en relieve 3D panoramas panorámicas").split(" ")
+      return key.split(" ").every((word) => tags.some((tag) => tag.startsWith(word)))
+    })
+    .map((panorama) => ({
+      id: "relieve-" + panorama.id,
+      panorama,
+      title: panorama.name,
+      subtitle: "Panorámica · Relieve 3D",
+    }))
+}
+
 export function SearchBox({
   atlas,
   go,
@@ -97,6 +118,7 @@ export function SearchBox({
   open,
   activate,
   past,
+  panorama,
 }: {
   atlas?: Atlas
   go: Travel["go"]
@@ -104,6 +126,7 @@ export function SearchBox({
   open: boolean
   activate: () => void
   past: (value: HistoricalResult["history"]) => void
+  panorama?: (place: Panorama) => void
 }) {
   const ref = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState("")
@@ -127,7 +150,8 @@ export function SearchBox({
       disposed = true
     }
   }, [atlas, open, historyIndex])
-  const suggestions = useMemo<(Result | HistoricalResult)[]>(() => {
+  const canShowRelief = !!panorama
+  const suggestions = useMemo<(Result | HistoricalResult | PanoramaOption)[]>(() => {
     if (!atlas || !search) return []
     if (!query.trim())
       return ["pirineos", "everest", "paralelo-49", "rio-bravo", "coreas"].map((id) =>
@@ -145,13 +169,19 @@ export function SearchBox({
     const first = atlasRows.findIndex((r) => normalize(r.title) === normalize(query))
     const split = first === 0 ? 1 : times.length ? 0 : 5
     return [
+      ...(canShowRelief ? findPanoramas(query) : []),
       ...atlasRows.slice(0, split),
       ...times,
       ...atlasRows.slice(split, 5),
       ...history,
       ...atlasRows.slice(5),
     ].slice(0, 32)
-  }, [query, atlas, search, historyIndex])
+  }, [query, atlas, search, historyIndex, canShowRelief])
+  function choose(result: Result | HistoricalResult | PanoramaOption) {
+    if ("panorama" in result) panorama?.(result.panorama)
+    else if ("history" in result) past(result.history)
+    else go(result.target)
+  }
   useEffect(() => {
     if (open) {
       ref.current?.focus()
@@ -190,9 +220,7 @@ export function SearchBox({
           onKeyDown={(e) => {
             if (e.key === "Enter" && suggestions[active]) {
               e.preventDefault()
-              const chosen = suggestions[active]
-              if ("history" in chosen) past(chosen.history)
-              else go(chosen.target)
+              choose(suggestions[active])
             }
             if ((e.key === "ArrowDown" || e.key === "ArrowUp") && suggestions.length) {
               e.preventDefault()
@@ -222,7 +250,7 @@ export function SearchBox({
           <h3 className="eyebrow">{query.trim() ? "Resultados" : "Viajes sugeridos"}</h3>
           <div role="listbox" id="suggestions" className="result-list">
             {suggestions.map((r, i) =>
-              "history" in r ? (
+              !("target" in r) ? (
                 <button
                   key={r.id}
                   id={"result-" + i}
@@ -230,10 +258,16 @@ export function SearchBox({
                   aria-selected={active === i}
                   className={"result-row" + (active === i ? " active" : "")}
                   tabIndex={-1}
-                  onClick={() => past(r.history)}
+                  onClick={() => choose(r)}
                 >
                   <span className="result-symbol">
-                    {"year" in r.history ? <Earth size={18} /> : <BookOpen size={18} />}
+                    {"panorama" in r ? (
+                      <Mountain size={18} />
+                    ) : "year" in r.history ? (
+                      <Earth size={18} />
+                    ) : (
+                      <BookOpen size={18} />
+                    )}
                   </span>
                   <div>
                     <strong>{r.title}</strong>
@@ -273,7 +307,13 @@ export function Catalog({
   start,
   saved,
   random,
-}: Travel & { start: CatalogStart; saved: string[]; random: () => void }) {
+  panorama,
+}: Travel & {
+  start: CatalogStart
+  saved: string[]
+  random: () => void
+  panorama?: (place: Panorama) => void
+}) {
   const [tab, setTab] = useState<Tab>(start.tab)
   const [filter, setFilter] = useState<BorderFilter>(start.category ?? "all")
   const [form, setForm] = useState("")
@@ -410,6 +450,22 @@ export function Catalog({
       >
         {tab === "viajes" ? (
           <div className="gallery">
+            {panorama &&
+              panoramas.map((place) => (
+                <button
+                  key={place.id}
+                  className="chapter panorama"
+                  onClick={() => panorama(place)}
+                  aria-label={place.name + " en relieve"}
+                >
+                  <img src={"./places/relieve-" + place.id + ".webp"} alt="" decoding="async" />
+                  <span className="chapter-region">
+                    <Mountain size={14} /> Relieve 3D
+                  </span>
+                  <strong>{place.name}</strong>
+                  <Maximize size={16} />
+                </button>
+              ))}
             {chapters.map((c) => (
               <button key={c.id} className="chapter" onClick={() => go({ kind: "chapter", id: c.id })}>
                 <img src={"./places/" + c.id + ".webp"} alt="" loading="lazy" decoding="async" />

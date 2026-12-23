@@ -6,13 +6,15 @@ uniform vec3 crop;       // local image offset and span
 uniform vec3 demCrop;
 uniform float gutter;
 uniform float heightScale;
+uniform float soften;
 uniform vec4 skirtDepth;
 uniform sampler2D altitude;
 uniform sampler2D mapAltitude;
+uniform sampler2D worldHeight;
+uniform float overview;
 uniform vec4 terrainEdges;
 uniform vec4 coverEdges;
 varying vec2 vDetail;
-uniform bool terrarium;
 varying vec2 vEarth;
 varying vec2 vAlbedo;
 varying vec2 vHeight;
@@ -47,8 +49,18 @@ void main() {
       z=mix(low*low*9.,z,vDetail.x);
     }
   } else {
-    float low=texture2D(altitude,vHeight).r;
-    z=low*low*9.;
+    vec4 point=textureLod(altitude,vHeight,0.);
+    z=point.r*point.r*9.;
+    if(crop.z>=0.){
+      // Suppress isolated spikes when viewed from far away. RegionalMesh
+      // uses the same filter and triangulation to project lines and picks.
+      float crest=(point.a*255.-128.)/224.;
+      z=clamp(z-crest*soften*smoothstep(.01,.20,z),0.,9.);
+      if(overview>0.){
+        float low=textureLod(worldHeight,vEarth,0.).r;
+        z=mix(z,low*low*9.,overview);
+      }
+    }
   }
   vNormal = vec3(cos(lat)*sin(lon),sin(lat),cos(lat)*cos(lon));
   float drop=position.z>0. ? skirtDepth[int(position.z)-1] : 0.;

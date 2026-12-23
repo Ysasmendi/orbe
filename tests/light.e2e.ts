@@ -75,6 +75,15 @@ test("the solar clock changes illumination, Ultra changes resolution and an offl
   await expect.poll(width, { timeout: 45000 }).toBe(initial)
   await toggle(page, "Calidad Ultra").click()
   await expect.poll(width, { timeout: 45000 }).toBeGreaterThan(initial)
+  // The Ultra density can be fractional. A one-pixel viewport overrun
+  // shifts the topographic image relative to the projected boundary.
+  expect(
+    await canvas.evaluate((el: HTMLCanvasElement) => {
+      const gl = el.getContext("webgl2")!
+      const [x, y, w, h] = gl.getParameter(gl.VIEWPORT)
+      return [x, y, w - gl.drawingBufferWidth, h - gl.drawingBufferHeight]
+    }),
+  ).toEqual([0, 0, 0, 0])
   await button(page, "Mediodía").click()
   await expect(page.locator(".solar-head time")).toHaveText("12:00")
   await page.keyboard.press("Escape")

@@ -23,9 +23,11 @@ import {
 import { terrainPixels } from "./terrain.ts"
 import elevationShader from "./elevation.glsl?raw"
 import { R, smooth } from "../geo.ts"
-import { FOV, reliefScale } from "./camera.ts"
+import { FOV } from "./camera.ts"
 import type { Projection } from "./camera.ts"
 import { TileCache, sourceCrop, summitCrop } from "./tiles.ts"
+import { divisions, regionalGrid, overviewWeight } from "./relief.ts"
+import { ReliefDecoder } from "./reliefDecoder.ts"
 import { visibleCells, transitionEdges, skirtEdges } from "./quadtree.ts"
 import type { Raster } from "./tiles.ts"
 import type { Cell } from "./quadtree.ts"
@@ -33,6 +35,7 @@ import { coverWeights, textureGrain } from "./cover.ts"
 import { ShadowField, solarVector, vaporVolume } from "./lighting.ts"
 import vertexShader from "./terrain.vert.glsl?raw"
 import sky from "./sky.glsl?raw"
+import regionalShader from "./regional.glsl?raw"
 import fragmentShader from "./terrain.frag.glsl?raw"
 import atmosphereShader from "./atmosphere.frag.glsl?raw"
 
@@ -41,6 +44,7 @@ export type Layers = {
   contours: boolean
   detail: boolean
   relief: boolean
+  prominence: number
   motion: boolean
   natural: boolean
   ultra: boolean
@@ -52,6 +56,7 @@ export const initialLayers: Layers = {
   contours: false,
   detail: true,
   relief: true,
+  prominence: 1,
   motion: true,
   natural: true,
   ultra: false,
@@ -110,7 +115,8 @@ export class GlobeRenderer implements Painter {
   private renderer: WebGLRenderer
   private scene = new Scene()
   private camera = new PerspectiveCamera(FOV, 1, 0.1, R * 40)
-  private grids = [grid(13), grid(25), grid(54), grid(86), grid(136)]
+  private grids = new Map<number, BufferGeometry>()
+  private decoder = new ReliefDecoder()
   readonly lowPower: boolean
   private ratio = 1
   private coarse = false
@@ -124,6 +130,9 @@ export class GlobeRenderer implements Painter {
   private halo: Mesh<SphereGeometry, ShaderMaterial>
   private visible: Cell[] = []
   private shared = {
+    overview: { value: 0 },
+    worldColor: { value: this.empty },
+    worldHeight: { value: this.empty },
     sun: { value: new Vector3() },
     shadowField: { value: this.heights },
     shadowWidth: { value: 0 },
@@ -133,6 +142,9 @@ export class GlobeRenderer implements Painter {
     localView: { value: 0 },
     cloudOpacity: { value: 0 },
     heightScale: { value: 1 },
+    soften: { value: 0 },
+    regional: { value: 0 },
+    lens: { value: 1 },
     distanceToTarget: { value: 0 },
     weather: { value: this.empty },
     summitMap: { value: this.empty },
@@ -143,7 +155,12 @@ export class GlobeRenderer implements Painter {
   }
   readonly tiles: TileCache
 
-  constructor(canvas: HTMLCanvasElement, context: WebGL2RenderingContext, redraw: () => void) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    context: WebGL2RenderingContext,
+    redraw: () => void,
+    { still = false } = {},
+  ) {
     this.renderer = new WebGLRenderer({
       canvas,
       context,
@@ -165,12 +182,15 @@ export class GlobeRenderer implements Painter {
     this.vapor.needsUpdate = true
     const debug = context.getExtension("WEBGL_debug_renderer_info")
     const driver = debug ? context.getParameter(debug.UNMASKED_RENDERER_WEBGL) : ""
-    this.lowPower = /swiftshader|llvmpipe|software/i.test(driver)
+    // Still-image exports have no frame budget. Use the same mesh density
+    // as a hardware-accelerated browser even on a headless build machine.
+    this.lowPower = !still && /swiftshader|llvmpipe|software/i.test(driver)
     this.tiles = new TileCache(redraw, (r) => {
       this.textures.get(r)?.dispose()
       this.textures.delete(r)
       r.bitmap.close()
     })
+    this.tiles.readHeight = this.decoder.read
     this.tiles.supportsLargeTexture = () => this.renderer.capabilities.maxTextureSize >= 5400
     this.halo = new Mesh(
       new SphereGeometry(R * 1.52, 88, 64),
@@ -201,23 +221,34 @@ export class GlobeRenderer implements Painter {
     this.scene.add(this.halo)
   }
 
+  private sizeBuffer(w: number, h: number, density: number) {
+    // At fractional densities Three floors the canvas but rounds the
+    // viewport. Size both in whole device pixels so the last row/column
+    // of terrain is never cropped against the border canvas.
+    const pixels = (length: number) => Math.max(1, Math.floor(length * density))
+    this.renderer.setSize(pixels(w), pixels(h), false)
+  }
+
   resize(w: number, h: number, ratio: number) {
     this.ratio = this.lowPower ? Math.min(ratio, 1.18) : ratio
     this.coarse = false
-    this.renderer.setPixelRatio(this.ratio)
-    this.renderer.setSize(w, h, false)
+    this.sizeBuffer(w, h, this.ratio)
     this.visible = []
   }
 
   private texture(r: Raster, altitude = false, global = false) {
     let t = this.textures.get(r)
     if (t) return t
-    t = new Texture(r.bitmap)
+    if (altitude) {
+      const { w, h, rgba } = r.data!
+      t = new DataTexture(new Uint8Array(rgba.buffer, rgba.byteOffset, rgba.length), w, h)
+    } else t = new Texture(r.bitmap)
     t.flipY = false
     if (global) t.wrapS = RepeatWrapping
     if (altitude) {
-      t.generateMipmaps = false
-      t.minFilter = LinearFilter
+      t.generateMipmaps = !global
+      t.magFilter = LinearFilter
+      t.minFilter = global ? LinearFilter : LinearMipmapLinearFilter
     } else {
       t.anisotropy = this.lowPower ? 1 : Math.min(8, this.renderer.capabilities.getMaxAnisotropy())
     }
@@ -226,9 +257,22 @@ export class GlobeRenderer implements Painter {
     return t
   }
 
-  private patch(i: number) {
+  private geometry(index: number) {
+    let mesh = this.grids.get(index)
+    if (!mesh) {
+      mesh = grid(divisions[index])
+      this.grids.set(index, mesh)
+    }
+    return mesh
+  }
+
+  private patch(i: number, detailed: boolean) {
+    // Let the driver eliminate the unused DEM decoder, material and
+    // occlusion paths. Only two compiled programs are shared by all tiles.
+    const terrarium = String(detailed)
     if (!this.pool[i]) {
       const material = new ShaderMaterial({
+        defines: { terrarium },
         uniforms: {
           ...this.shared,
           cell: { value: new Vector4() },
@@ -236,7 +280,6 @@ export class GlobeRenderer implements Painter {
           gutter: { value: 0 },
           colorMap: { value: this.empty },
           altitude: { value: this.empty },
-          terrarium: { value: false },
           skirtDepth: { value: new Vector4() },
           landCover: { value: this.empty },
           shadowCrop: { value: new Vector3() },
@@ -253,14 +296,19 @@ export class GlobeRenderer implements Painter {
         },
         side: DoubleSide,
         vertexShader: elevationShader + vertexShader,
-        fragmentShader: elevationShader + sky + fragmentShader,
+        fragmentShader: elevationShader + sky + regionalShader + fragmentShader,
       })
-      const mesh = new Mesh(this.grids[0], material)
+      const mesh = new Mesh(this.geometry(0), material)
       mesh.frustumCulled = false
       this.scene.add(mesh)
       this.pool.push(mesh)
     }
-    return this.pool[i]
+    const mesh = this.pool[i]
+    if (mesh.material.defines.terrarium !== terrarium) {
+      mesh.material.defines.terrarium = terrarium
+      mesh.material.needsUpdate = true
+    }
+    return mesh
   }
 
   private coverTexture(r: Raster) {
@@ -296,12 +344,14 @@ export class GlobeRenderer implements Painter {
     const camera = this.camera
     const active = this.lowPower && (moving || layers.cycle)
     camera.position.fromArray(eye)
+    camera.zoom = view.lens
     camera.up.fromArray(up)
     camera.lookAt(eye[0] - back[0], eye[1] - back[1], eye[2] - back[2])
     camera.near = Math.max(0.08, range * 0.008)
     camera.far = Math.hypot(...eye) + R * 2
     camera.setViewOffset(w, h, w / 2 - cx, h / 2 - cy, w, h)
     camera.updateProjectionMatrix()
+    this.halo.visible = view.seesSky
     if (moving || refresh || this.visible.length === 0)
       this.visible = visibleCells(view, active && range >= 2300, layers.ultra)
     this.tiles.detail = layers.detail && layers.relief
@@ -310,23 +360,31 @@ export class GlobeRenderer implements Painter {
     if (refresh || moving) this.tiles.plan(this.visible, view, allowDownload)
     // Keep the full set of requested tiles even when we temporarily reduce
     // the render buffer. Otherwise changing resolution restarts the queue.
-    const coarse = active || (this.lowPower && range < 2500 && this.tiles.previewing)
+    const coarse = active || (this.lowPower && this.tiles.previewing)
     if (coarse !== this.coarse) {
       this.coarse = coarse
       const liveDensity = Math.min(this.ratio, Math.max(0.36, Math.min(0.72, Math.sqrt(201000 / (w * h)))))
-      this.renderer.setPixelRatio(coarse ? liveDensity : this.ratio)
+      this.sizeBuffer(w, h, coarse ? liveDensity : this.ratio)
       refresh = true
     }
     const u = this.shared
     u.localView.value = 1 - smooth(500, 6600, range)
+    u.regional.value = smooth(240, 1100, range) * (1 - smooth(9800, 20700, range))
     u.sun.value.fromArray(solarVector(view.origin.lon, layers.hour))
     u.highQuality.value = layers.ultra && !coarse && !this.lowPower
-    u.interactive.value = coarse
+    u.interactive.value = coarse || (moving && range > 1600 && !u.highQuality.value)
     u.weather.value = this.tiles.clouds ? this.texture(this.tiles.clouds, false, true) : this.empty
-    u.cloudOpacity.value = this.tiles.clouds && layers.clouds ? smooth(780, 8000, range) : 0
+    u.cloudOpacity.value = this.tiles.clouds && layers.clouds ? smooth(1300, 10700, range) : 0
     u.showClouds.value = layers.clouds
     u.drift.value = time / 2250000
-    u.heightScale.value = layers.relief ? reliefScale(range) : 0
+    u.heightScale.value = layers.relief ? view.verticalScale : 0
+    u.soften.value = u.regional.value * smooth(2, 19, u.heightScale.value)
+    u.overview.value = overviewWeight(range)
+    const world = this.tiles.base
+    u.worldColor.value = u.overview.value ? this.texture(world.color!, false, true) : this.empty
+    u.worldHeight.value = u.overview.value ? this.texture(world.height, true, true) : this.empty
+    this.tiles.mesh.reset(u.soften.value, world.height.data, u.overview.value)
+    u.lens.value = view.lens
     u.distanceToTarget.value = range
     u.contours.value = layers.contours
     const terrain = new Set<string>(),
@@ -373,27 +431,20 @@ export class GlobeRenderer implements Painter {
       const surface = this.tiles.surface(cell)
       const { fine, cover, optical } = data[i]
       const isBase = surface === this.tiles.base
-      const patch = this.patch(i)
-      patch.geometry =
-        this.grids[
-          cap
-            ? 2
-            : coarse
-              ? fine
-                ? 1
-                : 0
-              : z < 4
-                ? 1
-                : fine
-                  ? layers.ultra && z >= 8 && !this.lowPower
-                    ? 4
-                    : this.lowPower
-                      ? 2
-                      : 3
-                  : this.lowPower
-                    ? 1
-                    : 2
-        ]
+      const patch = this.patch(i, !!fine)
+      // Fill the depth buffer from the front so hidden valleys do not
+      // spend time computing textures, cast shadows and aerial haze.
+      patch.renderOrder = cell.depth ?? 0
+      const regional = !fine && !isBase && layers.relief && range >= 550
+      let index: number
+      if (regional) index = regionalGrid(surface.height.data!, z, layers.ultra, this.lowPower, coarse)
+      else if (cap) index = this.lowPower && range > 2200 ? 1 : 2
+      else if (coarse) index = fine ? 1 : 0
+      else if (!fine) index = this.lowPower || z < 4 ? 1 : 2
+      else if (this.lowPower) index = 2
+      else index = layers.ultra && z >= 8 ? 4 : 3
+      patch.geometry = this.geometry(index)
+      if (regional) this.tiles.mesh.add(cell, surface.height.data!, divisions[index])
       patch.visible = true
       const p = patch.material.uniforms
       p.cell.value.set(x, y, 2 ** z, cap)
@@ -407,7 +458,6 @@ export class GlobeRenderer implements Painter {
       p.colorMap.value = this.texture(surface.color!, false, isBase)
       p.mapAltitude.value = this.texture(surface.height, true, isBase)
       p.altitude.value = fine ? this.terrainTexture(fine.height, fine) : p.mapAltitude.value
-      p.terrarium.value = !!fine
       if (fine) {
         const dem = sourceCrop(cell, fine.z)
         p.demCrop.value.set(dem.x, dem.y, dem.scale)
@@ -434,13 +484,23 @@ export class GlobeRenderer implements Painter {
       if (fine) p.skirtDepth.value.fromArray(skirtEdges(cell, joined)).multiplyScalar(skirt)
       else p.skirtDepth.value.setScalar(skirt)
     }
-    for (let i = this.visible.length; i < this.pool.length; i++) this.pool[i].visible = false
+    for (let i = this.visible.length; i < this.pool.length; i++) {
+      const patch = this.pool[i]
+      if (!patch.visible) continue
+      patch.visible = false
+      // Disposing a GPU texture alone leaves its CPU height buffer alive
+      // while a hidden material still references the DataTexture.
+      const p = patch.material.uniforms
+      p.altitude.value = p.mapAltitude.value = p.colorMap.value = this.empty
+      p.landCover.value = p.opticalMap.value = this.empty
+    }
     this.renderer.render(this.scene, camera)
     this.renderer.info.reset()
   }
 
   destroy() {
     this.tiles.dispose()
+    this.decoder.dispose()
     this.pool.forEach((m) => m.material.dispose())
     this.grids.forEach((g) => g.dispose())
     this.empty.dispose()

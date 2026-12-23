@@ -628,3 +628,128 @@ test.describe("touchscreen camera gestures", () => {
     await input.detach()
   })
 })
+test("relief panoramas share a clean 3D view, restore borders, and remember the vertical scale", async ({
+  page,
+}, info) => {
+  test.setTimeout(180000)
+  const capture = async (name: string) => {
+    if (!process.env.ORBE_CAPTURES) return
+    await page.mouse.move(1, 1)
+    await page.waitForLoadState("networkidle")
+    await expect
+      .poll(
+        () =>
+          page
+            .locator(".globe canvas")
+            .first()
+            .evaluate((el: HTMLCanvasElement) => el.width >= el.clientWidth),
+        { timeout: 35000 },
+      )
+      .toBe(true)
+    await page.screenshot({ path: info.outputPath(name + ".jpg"), quality: 96 })
+  }
+
+  await start(page, "#relieve/europa")
+  const reveal = button(page, "Mostrar controles")
+  await expect(reveal).toBeVisible()
+  await expect(page.locator("main")).toHaveClass(/cinema/)
+  await expect.poll(() => borderPixels(page)).toBe(0)
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            performance
+              .getEntriesByType("resource")
+              .filter((r) => r.name.includes("/earth/tiles/") && r.name.endsWith("-h.webp")).length,
+        ),
+      { timeout: 35000 },
+    )
+    .toBeGreaterThan(32)
+  await capture("panorama-europa")
+  await reveal.click()
+  await expect(locationText(page)).toContainText("47.15° N")
+  await expect.poll(() => borderPixels(page)).toBeGreaterThan(100)
+  await button(page, "Ajustes del mapa").click()
+  const levels = page.getByRole("group", { name: "Escala vertical del relieve" })
+  await expect(levels.getByRole("button", { pressed: true })).toHaveText("Atlas")
+  const scale = page.locator(".height-factor")
+  const factor = async () => Number((await scale.innerText()).slice(1).replace(",", "."))
+  const atlas = await factor()
+  expect(atlas).toBeGreaterThan(18)
+  await capture("relieve-ajustes")
+  await button(page, "Real").click()
+  await expect(scale).toHaveText("×1")
+  await capture("relieve-real")
+  await button(page, "Intenso").click()
+  await expect.poll(factor).toBeGreaterThan(atlas)
+  await toggle(page, "Relieve 3D").click()
+  await expect(levels).toHaveCount(0)
+  await toggle(page, "Relieve 3D").click()
+  await expect(button(page, "Intenso")).toHaveAttribute("aria-pressed", "true")
+  await page.keyboard.press("Escape")
+  await page.keyboard.press("h")
+  await expect(reveal).toBeVisible()
+  await expect.poll(() => borderPixels(page)).toBeGreaterThan(100)
+  await capture("relieve-intenso")
+  await page.reload()
+  await expect(reveal).toBeVisible({ timeout: 30000 })
+  await expect.poll(() => borderPixels(page)).toBe(0)
+  await page.keyboard.press("Escape")
+  await button(page, "Ajustes del mapa").click()
+  await expect(button(page, "Intenso")).toHaveAttribute("aria-pressed", "true")
+  await button(page, "Atlas").click()
+  await page.keyboard.press("Escape")
+  await button(page, "Explorar").click()
+  await expect(page.locator(".panorama img")).toHaveCount(3)
+  await expect
+    .poll(() =>
+      page
+        .locator(".panorama img")
+        .evaluateAll((els: HTMLImageElement[]) => els.every((el) => el.naturalWidth > 0)),
+    )
+    .toBe(true)
+  await capture("relieve-viajes")
+  await button(page, "Los Andes en relieve").click()
+  await expect(page).toHaveURL(/#relieve\/andes$/)
+  await expect(reveal).toBeVisible()
+  await page.keyboard.press("b")
+  await expect.poll(() => borderPixels(page)).toBeGreaterThan(0)
+  await page.keyboard.press("h")
+  await expect(locationText(page)).toContainText("19.30° S")
+  await button(page, "Volver al globo").click()
+  await expect(locationText(page)).toContainText("24.00° N")
+  await page.keyboard.press("/")
+  const input = page.getByRole("combobox")
+  await input.fill("relieve")
+  await expect(page.getByRole("option", { name: /Panorámica · Relieve 3D/ })).toHaveCount(3)
+  await input.fill("Himalaya en relieve")
+  await input.press("Enter")
+  await expect(page).toHaveURL(/#relieve\/himalaya$/)
+  await expect(reveal).toBeVisible()
+})
+
+test.describe("relief on mobile", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 1 })
+  test("relief settings and immersive views are usable on a phone", async ({ page }, info) => {
+    // Embedded web views can support WebGL but disable background workers.
+    await page.addInitScript(() => Object.defineProperty(window, "Worker", { value: undefined }))
+    await start(page, "#relieve/europa")
+    await expect(button(page, "Mostrar controles")).toBeVisible({ timeout: 30000 })
+    await button(page, "Mostrar controles").tap()
+    await button(page, "Ajustes del mapa").tap()
+    await button(page, "Intenso").tap()
+    await expect(button(page, "Intenso")).toHaveAttribute("aria-pressed", "true")
+    const panel = page.getByRole("region", { name: "Ajustes del mapa" })
+    expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    if (process.env.ORBE_CAPTURES)
+      await page.screenshot({ path: info.outputPath("relieve-movil.jpg"), quality: 94 })
+    await button(page, "Ocultar controles").tap()
+    await expect(button(page, "Mostrar controles")).toBeVisible()
+    await button(page, "Mostrar controles").tap()
+    await button(page, "Explorar").tap()
+    await button(page, "El Himalaya en relieve").tap()
+    await expect(page).toHaveURL(/#relieve\/himalaya$/)
+    await expect(button(page, "Mostrar controles")).toBeVisible()
+  })
+})

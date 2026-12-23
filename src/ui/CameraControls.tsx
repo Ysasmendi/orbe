@@ -13,10 +13,11 @@ import {
 } from "lucide-react"
 import type { Globe } from "../globe/engine"
 import { FOV, MAX_TILT, MIN_RANGE } from "../globe/camera"
-import type { Pose } from "../globe/camera"
+import type { CameraRig, Pose } from "../globe/camera"
 import { IconButton } from "./common"
 
 type Control = {
+  rig?: CameraRig
   label: string
   hint: string
   className?: string
@@ -25,9 +26,12 @@ type Control = {
   action: (seconds?: number) => void
 }
 
-function HoldButton({ label, hint, className, disabled, children, action }: Control) {
-  const frame = useRef(0)
-  const stop = () => cancelAnimationFrame(frame.current)
+function HoldButton({ rig, label, hint, className, disabled, children, action }: Control) {
+  const release = useRef<(() => void) | undefined>(undefined)
+  const stop = () => {
+    release.current?.()
+    release.current = undefined
+  }
   useEffect(() => {
     window.addEventListener("blur", stop)
     document.addEventListener("visibilitychange", stop)
@@ -36,22 +40,14 @@ function HoldButton({ label, hint, className, disabled, children, action }: Cont
       window.removeEventListener("blur", stop)
       document.removeEventListener("visibilitychange", stop)
     }
-  }, [disabled])
+  }, [disabled, rig])
 
   function press(event: PointerEvent<HTMLButtonElement>) {
     if (!event.isPrimary || event.button !== 0 || disabled) return
     event.currentTarget.setPointerCapture(event.pointerId)
     stop()
     action()
-    let last = performance.now() + 260
-    function advance(now: number) {
-      if (now > last) {
-        action(Math.min(100, now - last) / 1000)
-        last = now
-      }
-      frame.current = requestAnimationFrame(advance)
-    }
-    frame.current = requestAnimationFrame(advance)
+    release.current = rig?.hold(action)
   }
 
   return (
@@ -183,10 +179,16 @@ type NavigationProps = {
   globe?: Globe
   home: () => void
   pose: Pose
+  setPose: (pose: Pose) => void
   hardware: boolean
 }
 
-export function NavControls({ globe, home, pose, hardware }: NavigationProps) {
+export function NavControls({ globe, home, pose, setPose, hardware }: NavigationProps) {
+  // The compass normally receives throttled frame reports. Publish the
+  // last drawn pose with the pointer event, before the held action clears.
+  const finishHold = () => {
+    if (globe?.rig.holding) setPose({ ...globe.rig.pose })
+  }
   // An oblique mountain photograph can be pitched past 70° and still
   // have no sky. Offer the horizon preset until the top ray is level.
   const atHorizon = pose.tilt >= 90 - FOV / 2
@@ -198,10 +200,17 @@ export function NavControls({ globe, home, pose, hardware }: NavigationProps) {
       y * (seconds === undefined ? 10 : seconds * 42),
     )
   return (
-    <div className="nav-tools" role="group" aria-label="Navegar por el globo">
+    <div
+      className="nav-tools"
+      role="group"
+      aria-label="Navegar por el globo"
+      onPointerUpCapture={finishHold}
+      onPointerCancelCapture={finishHold}
+    >
       <div className="camera-pad glass" role="group" aria-label="Giro e inclinación">
         <North globe={globe} angle={pose.bearing} />
         <HoldButton
+          rig={globe?.rig}
           className="turn-left"
           label="Girar a la izquierda"
           hint="Dos dedos en horizontal"
@@ -210,6 +219,7 @@ export function NavControls({ globe, home, pose, hardware }: NavigationProps) {
           <RotateCcw />
         </HoldButton>
         <HoldButton
+          rig={globe?.rig}
           className="turn-right"
           label="Girar a la derecha"
           hint="Dos dedos en horizontal"
@@ -218,6 +228,7 @@ export function NavControls({ globe, home, pose, hardware }: NavigationProps) {
           <RotateCw />
         </HoldButton>
         <HoldButton
+          rig={globe?.rig}
           className="tilt-up"
           label="Aumentar inclinación"
           hint="Mayús + deslizar en vertical"
@@ -227,6 +238,7 @@ export function NavControls({ globe, home, pose, hardware }: NavigationProps) {
           <ChevronUp />
         </HoldButton>
         <HoldButton
+          rig={globe?.rig}
           className="tilt-down"
           label="Reducir inclinación"
           hint="Mayús + deslizar en vertical"
@@ -239,6 +251,7 @@ export function NavControls({ globe, home, pose, hardware }: NavigationProps) {
       </div>
       <div className="zoom-tools glass">
         <HoldButton
+          rig={globe?.rig}
           label="Acercar"
           hint="Pellizca o desliza en vertical"
           action={zoom(-1)}
@@ -248,6 +261,7 @@ export function NavControls({ globe, home, pose, hardware }: NavigationProps) {
         </HoldButton>
         <div className="divider" />
         <HoldButton
+          rig={globe?.rig}
           label="Alejar"
           hint="Pellizca o desliza en vertical"
           action={zoom(1)}

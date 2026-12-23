@@ -1,14 +1,11 @@
 uniform sampler2D colorMap;
 uniform sampler2D altitude;
-uniform sampler2D mapAltitude;
 uniform sampler2D landCover;
 uniform vec3 coverCrop;
 uniform sampler2D weather;
 uniform float cloudOpacity;
-uniform bool terrarium;
 uniform bool contours;
-uniform float heightScale;
-uniform float distanceToTarget;
+uniform float lens;
 uniform sampler2D opticalMap;
 uniform sampler2D summitMap;
 uniform vec3 summitCrop;
@@ -19,7 +16,6 @@ uniform vec3 shadowCrop;
 uniform float demWidth;
 uniform float shadowWidth;
 
-varying vec2 vEarth;
 varying vec2 vAlbedo;
 varying vec2 vHeight;
 varying vec2 vGrid;
@@ -27,10 +23,6 @@ varying vec2 vDetail;
 varying vec3 vNormal;
 varying vec3 vWorld;
 
-float elevation(vec2 uv) {
-  float z=texture2D(mapAltitude,uv).r;
-  return z*z*9.;
-}
 float meters(vec2 rg) {
   return dot(rg,vec2(65280.,255.))-32768.;
 }
@@ -164,10 +156,16 @@ void main() {
   vec3 ray=cameraPosition-vWorld;
   float dist=length(ray);
   vec3 eye=ray/dist;
+  dist/=lens;
   float facing=clamp(dot(normal,eye),0.,1.);
   vec3 base=texture2D(colorMap,vAlbedo).rgb;
+  if(crop.z>=0. && overview>0.)base=mix(base,texture2D(worldColor,vEarth).rgb,overview);
   vec3 terrain=terrarium ? heightAndSlope(altitude,vHeight) : vec3(0.);
   float depth=terrarium ? terrain.x*.001 : elevation(vAlbedo);
+  if(crop.z>=0. && overview>0.){
+    float low=textureLod(worldHeight,vEarth,0.).r;
+    depth=mix(depth,low*low*9.,overview);
+  }
   float sea=smoothstep(.04,.17,base.b-base.r)*smoothstep(.0,.13,base.b-base.g+.065);
   float sunlit=dot(normal,sun);
   float dawn=twilight(sunlit);
@@ -178,6 +176,13 @@ void main() {
     vec2 uv=vEarth*vec2(1024.,512.);
     noise=texture2D(grain,uv*.243).rgb*.4+texture2D(grain,uv).rgb*.52-.46;
     if(!interactive)noise+=texture2D(grain,uv*5.).rgb*.57+texture2D(grain,uv*24.).rgb*.56-.565;
+  }
+  // Continental-scale texture stays anchored to the ground as the user
+  // pans. At this scale the fine grain above averages to a uniform grey.
+  if(regional>0. && !interactive){
+    vec3 canopy=texture2D(grain,vEarth*vec2(55.,31.)).rgb-.5;
+    vec3 scrub=texture2D(grain,vEarth*vec2(16.,12.)).rgb-.5;
+    noise+=regional*(.73*canopy+.32*scrub);
   }
   vec3 local=base;
   if(vDetail.x<1. && distanceToTarget<1800.){
@@ -244,10 +249,22 @@ void main() {
     if(peak>.755)color*=(.755+.245*(1.-exp((.755-peak)/.277)))/peak;
     color=mix(local,color,vDetail.x);
   }
-  if(localView>.01 && waterMask>.004){
+  if(regional<1. && localView>.01 && waterMask>.004){
     vec3 water=mix(vec3(.039,.327,.439),local,sea);
     water=seaSurface(water,normal,eye,sunlit,facing);
     color=mix(color,water,waterMask*localView);
+  }
+  if(regional>0.){
+    // The darkest submarine trenches have almost no blue chroma. In
+    // this palette they are uniquely dark at mean sea level.
+    float dark=(1.-smoothstep(.085,.18,max(base.r,base.g)))*(1.-smoothstep(.006,.045,depth));
+    float salt=max(smoothstep(.045,.65,sea)*(1.-smoothstep(.17,.39,base.r)),dark);
+    vec3 surface=regionalSea(base);
+    if(salt<1.){
+      vec3 land=regionalLand(color,normal,vAlbedo,noise,sunlit);
+      surface=mix(land,surface,salt);
+    }
+    color=mix(color,surface,regional);
   }
   if(contours){
     float stepSize=distanceToTarget<55.?0.1:distanceToTarget<180.?0.25:0.5;
@@ -262,12 +279,13 @@ void main() {
   }
   float illumination=.21+.9*smoothstep(-.34,.83,sunlit);
   illumination=mix(illumination,.29+.73*day,localView*.93);
+  illumination=mix(illumination,.25+.75*smoothstep(-.24,.39,sunlit),regional*.76);
   vec3 temperature=mix(vec3(.54,.747,1.09),vec3(1.),smoothstep(-.45,.29,sunlit));
   temperature=mix(temperature,vec3(1.08,.913,.844),dawn*.63);
   color*=temperature*illumination;
   color+=vec3(.0,.012,.052)*(1.-illumination);
   float glint=pow(max(0.,dot(normal,normalize(eye+sun))),49.);
-  color+=vec3(.31,.43,.45)*glint*sea*(1.-localView);
+  color+=vec3(.31,.43,.45)*glint*sea*(1.-localView)*(1.-regional*.86);
 
   if(cloudOpacity>0.0){
     vec2 weatherUV = vEarth - vec2(drift,.006*sin(45.0*vEarth.x+drift*80.));
@@ -299,8 +317,8 @@ void main() {
   if(fog>.0001){
     vec3 up=normalize(cameraPosition);
     float h=dot(sun,up), mu=dot(sun,-eye);
-    vec3 horizon=clearAir(h,mu,skyElevation(-eye,up));
-    vec3 haze=mix(horizonColor(h,mu)*vec3(.53,.67,.95),horizon,smoothstep(1.48,6.35,relative));
+    vec3 haze=horizonColor(h,mu)*vec3(.53,.67,.95);
+    if(relative>1.48)haze=mix(haze,clearAir(h,mu,skyElevation(-eye,up)),smoothstep(1.48,6.35,relative));
     color=mix(color,haze,clamp(fog,0.,1.));
   }
   gl_FragColor=vec4(color,1.);

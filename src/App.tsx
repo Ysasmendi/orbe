@@ -5,7 +5,8 @@ import type { Areas, Atlas, Category, Selection } from "./atlas"
 import { byChapter, chapters, forMap, fromLink, linkOf } from "./explore"
 import type { Destination } from "./explore"
 import { HOME, clamp } from "./geo"
-import type { Pose, Viewport } from "./globe/camera"
+import { panoramas, reliefLevels } from "./globe/camera"
+import type { Pose, Viewport, Panorama } from "./globe/camera"
 import { sunBearing } from "./globe/lighting"
 import { Flight } from "./ui/Flight"
 import { Expedition } from "./globe/flight"
@@ -64,10 +65,14 @@ export default function App() {
   const [shown, setShown] = useState<Category[]>(types)
   const [enabled, setEnabled] = useState(true)
   const [byOrigin, setByOrigin] = useState(false)
-  const [layers, setLayers] = useState<Layers>(() => ({
-    ...initialLayers,
-    motion: !matchMedia("(prefers-reduced-motion: reduce)").matches,
-  }))
+  const [layers, setLayers] = useState<Layers>(() => {
+    const saved = readStored<unknown>("prominence", initialLayers.prominence)
+    return {
+      ...initialLayers,
+      prominence: reliefLevels.find(({ value }) => value === saved)?.value ?? initialLayers.prominence,
+      motion: !matchMedia("(prefers-reduced-motion: reduce)").matches,
+    }
+  })
   const cycle = layers.cycle
   const setCycle = (v: boolean) => {
     if (v && target?.kind === "chapter" && location.hash.startsWith(linkOf(target) + "/")) changeHash(target)
@@ -75,7 +80,9 @@ export default function App() {
   }
   const [spin, setSpin] = useState(false)
   const [tour, setTour] = useState(false)
-  const [hidden, setHidden] = useState(false)
+  const [display, setDisplay] = useState<"visible" | "hidden" | "panorama">("visible")
+  const hidden = display !== "visible"
+  const panoramic = display === "panorama"
   const [fullscreen, setFullscreen] = useState(false)
   const [saved, setSaved] = useState(savedList)
   const [toast, setToast] = useState("")
@@ -152,7 +159,7 @@ export default function App() {
   useEffect(() => {
     map.current?.styleMap(
       {
-        enabled,
+        enabled: enabled && !panoramic,
         shown,
         byOrigin,
         selection: epoch
@@ -160,14 +167,16 @@ export default function App() {
           : expedition
             ? { kind: "border", id: expedition.course.border.pair }
             : forMap(target),
-        relief: layers.relief,
-        overlay: expedition ? undefined : overlay,
+        relief: layers.relief || panoramic,
+        overlay: expedition || panoramic ? undefined : overlay,
       },
-      layers,
+      panoramic
+        ? { ...layers, relief: true, clouds: false, contours: false, cycle: false, hour: 15 }
+        : layers,
       (sheet || !!scene) && !hidden,
       spin,
     )
-  }, [enabled, shown, byOrigin, target, layers, spin, hidden, sheet, overlay, epoch, expedition])
+  }, [enabled, shown, byOrigin, target, layers, spin, hidden, panoramic, sheet, overlay, epoch, expedition])
 
   function notify(text: string) {
     clearTimeout(toastTimer.current)
@@ -460,8 +469,25 @@ export default function App() {
   function home() {
     interrupt()
     dismiss()
+    if (panoramic) setDisplay("visible")
     setShown(types)
     map.current?.rig.reset()
+  }
+
+  function panorama(place: Panorama) {
+    const globe = map.current
+    if (!globe) return
+    interrupt()
+    dismiss()
+    setHover(undefined)
+    if (globe.hardware) {
+      setDisplay("panorama")
+      globe.rig.panorama(place)
+    } else {
+      globe.rig.move({ ...place, tilt: 0 })
+      notify("Para ver el relieve 3D necesitas WebGL.")
+    }
+    setHash("#relieve/" + place.id)
   }
 
   function back() {
@@ -484,11 +510,14 @@ export default function App() {
   const followLink = useEffectEvent(() => {
     if (!atlas) return
     const hash = location.hash
+    const place = panoramas.find((item) => hash === "#relieve/" + item.id)
+    if (place) return panorama(place)
+    if (panoramic) setDisplay("visible")
     if (hash === "#relatos") {
       interrupt()
       stopExpedition()
       world.reset()
-      setHidden(false)
+      setDisplay("visible")
       setTarget(undefined)
       setTrail([])
       setPanel("stories")
@@ -628,11 +657,13 @@ export default function App() {
 
   function hide() {
     close()
-    setHidden((h) => !h)
+    // A panorama clears the view only on arrival. After revealing the
+    // controls, H must honour any changes to the light and visible layers.
+    setDisplay(hidden ? "visible" : "hidden")
     setHover(undefined)
   }
   useEffect(() => {
-    if (!cycle) return
+    if (!cycle || panoramic) return
     let last = performance.now()
     const lightStep = view.current?.classList.contains("software") ? 850 : 125
     const timer = setInterval(() => {
@@ -642,7 +673,7 @@ export default function App() {
       if (!document.hidden) setLayers((prev) => ({ ...prev, hour: (prev.hour + delta / 5000) % 24 }))
     }, lightStep)
     return () => clearInterval(timer)
-  }, [cycle])
+  }, [cycle, panoramic])
 
   function solarView(here: Pose, dawn: boolean, destination?: Destination) {
     const globe = map.current
@@ -671,6 +702,7 @@ export default function App() {
   }
 
   function changeLayer<K extends keyof Layers>(key: K, value: Layers[K]) {
+    if (key === "prominence") store("prominence", value)
     if (key === "hour") {
       setCycle(false)
       if (target?.kind === "chapter" && location.hash.startsWith(linkOf(target) + "/")) changeHash(target)
@@ -704,8 +736,10 @@ export default function App() {
       } else if (k === "h") hide()
       else if (k === "m") toggleMusic.current()
       else if (k === "f") void toggleFullscreen()
-      else if (k === "b") setEnabled(!enabled)
-      else if (k === "r") home()
+      else if (k === "b") {
+        if (panoramic) setDisplay("hidden")
+        setEnabled(panoramic || !enabled)
+      } else if (k === "r") home()
       else if ((k === "/" || k === "k") && !hidden) {
         e.preventDefault()
         setPanel("search")
@@ -795,6 +829,7 @@ export default function App() {
             {...{ atlas, close }}
             activate={() => setPanel("search")}
             go={visit}
+            panorama={hardware ? panorama : undefined}
             past={(item) => ("year" in item ? time(item) : read(item))}
             open={panel === "search"}
           />
@@ -838,6 +873,7 @@ export default function App() {
         {panel === "settings" && (
           <Settings
             {...{ layers, hardware, spin, enabled, setEnabled, hide, cycle, setCycle, sunset }}
+            range={pose.range}
             onClose={close}
             setLayer={changeLayer}
             setSpin={(v) => {
@@ -969,7 +1005,7 @@ export default function App() {
             />
           )
         )}
-        <NavControls {...{ globe, home, pose, hardware }} />
+        <NavControls {...{ globe, home, pose, setPose, hardware }} />
         <Footer
           {...{ pose, hide, random }}
           selected={sheet || !!epoch || !!expedition}
@@ -1020,7 +1056,12 @@ export default function App() {
           </div>
         )}
         {atlas && panel === "catalog" && (
-          <Catalog {...{ atlas, saved, random, close }} go={visit} start={catalog} />
+          <Catalog
+            {...{ atlas, saved, random, close }}
+            go={visit}
+            start={catalog}
+            panorama={hardware ? panorama : undefined}
+          />
         )}
         {(panel === "method" || panel === "help") && <Help method={panel === "method"} close={close} />}
       </div>

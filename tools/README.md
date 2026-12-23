@@ -36,6 +36,7 @@ python tools/reflectance.py tools/data
 python tools/orchestra.py
 npm run credits
 node tools/orbit.mjs
+node tools/orbit.mjs --panoramas
 node tools/record.mjs --all
 ```
 
@@ -54,7 +55,7 @@ node tools/record.mjs --all
 - **orchestra.py** prepara las muestras CC0 de VSCO 2 CE en mono a 32 kHz. Produce un banco MP3 y un índice con la nota y los tiempos de cada muestra. La música se compone por compases en `src/score.ts`. La orquestación varía según el paisaje y el movimiento de la cámara. `src/soundstage.ts` combina los instrumentos acústicos y la síntesis, `src/ambience.ts` genera el ambiente y `src/audio.ts` sincroniza cada pieza con el reloj de Web Audio.
 - **record.mjs** graba una interpretación estéreo a 44,1 kHz y 160 kbit/s con Chromium y FFmpeg. Pasa el número de la pieza o `--all` para grabar las seis. El segundo argumento puede ser una carpeta de salida. Por defecto escribe en `tools/data/recordings/`. Las tomas simulan la transición entre la órbita, el agua y las montañas. Las variaciones pequeñas de afinación y ataque son intencionadas. Después de revisar las grabaciones, copia los seis MP3 a `public/music/` conservando sus nombres. El banco de muestras `orchestra.mp3` se prepara por separado.
 - **notices.mjs** reúne las atribuciones de [credits.txt](credits.txt) y los avisos de las dependencias distribuidas en el producto. Ejecuta `npm run credits` también después de actualizar esas dependencias.
-- **orbit.mjs** arranca un servidor de desarrollo temporal y Chromium con WebGL 2 para renderizar la imagen de arranque usando el mismo motor del visor. Respeta `CHROMIUM_PATH` y la instalación de Chromium de Playwright.
+- **orbit.mjs** arranca un servidor de desarrollo temporal y Chromium con WebGL 2 para renderizar la imagen de arranque usando el mismo motor del visor. Con `--panoramas` genera las tarjetas de Europa, los Andes y el Himalaya en `public/places/relieve-*.webp` y una vista de Europa de 1969 × 1280 píxeles en `public/relieve.jpg`. Ambos formatos usan los datos locales y las cámaras de `src/globe/camera.ts`. Respeta `CHROMIUM_PATH` y la instalación de Chromium de Playwright.
 
 Los comandos de Python que leen datos permiten indicar un directorio diferente como primer argumento. Para `orchestra.py` indica el subdirectorio `vsco` de esa ruta.
 

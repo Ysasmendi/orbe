@@ -10,9 +10,40 @@ export type ScreenPoint = Pixel & { visible: boolean; facing: number }
 export const MIN_RANGE = 10
 export const MAX_TILT = 81
 export const FOV = 30
-export const defaultTilt = (range: number) => 47 * (1 - smooth(15, 1450, range))
-export const reliefScale = (range: number) =>
-  1.15 + 1.55 * smooth(50, 650, range) + 4.8 * smooth(1000, 12000, range)
+export const defaultTilt = (range: number) =>
+  18 * (1 - smooth(15, 1400, range)) + 29 * (1 - smooth(4200, 8500, range))
+
+export const reliefLevels = [
+  { name: "Real", value: 0 },
+  { name: "Atlas", value: 1 },
+  { name: "Intenso", value: 1.4 },
+] as const
+// At continental scales a 3 km peak covers less than one pixel in profile.
+// Gradually enlarge the vertical axis, then ease back towards a round globe
+// in orbit. Raw DEM samples, elevations and contour intervals stay in km.
+export function reliefScale(range: number, prominence = 1) {
+  const rise =
+    0.15 +
+    1.55 * smooth(50, 480, range) +
+    4.1 * smooth(340, 1250, range) +
+    19.2 * smooth(950, 5000, range) +
+    3 * smooth(5000, 9000, range)
+  return 1 + prominence * (rise - 21.5 * smooth(9100, 22000, range))
+}
+
+export const panoramas = [
+  { id: "europa", name: "Europa", lat: 47.15, lon: 9.42, range: 4560, tilt: 41, bearing: 3 },
+  { id: "andes", name: "Los Andes", lat: -19.3, lon: -70.75, range: 3190, tilt: 41, bearing: 40 },
+  { id: "himalaya", name: "El Himalaya", lat: 29.45, lon: 86.22, range: 2190, tilt: 42, bearing: -7 },
+] as const
+export type Panorama = (typeof panoramas)[number]
+
+export function panoramaPose(place: Panorama, aspect: number): Pose {
+  const { lat, lon, range, tilt, bearing } = place
+  // Keep the horizon out of the corners of landscape displays.
+  const wide = clamp(aspect - 1.46, 0, 1.25)
+  return { lat, lon, range: range * (1 - 0.18 * wide), tilt: tilt - 9 * wide, bearing }
+}
 
 export class Projection {
   eye: Vector = [0, 0, 0]
@@ -25,7 +56,19 @@ export class Projection {
   cx = 0
   cy = 0
   focal = 1
+  lens = 1
+  private planeScale = 1
+  get opticalFocal() {
+    return this.focal * this.lens
+  }
   range = 0
+  prominence = 1
+  get verticalScale() {
+    return reliefScale(this.range, this.prominence)
+  }
+  get overlayScale() {
+    return this.verticalScale * (1 - smooth(11200, 18500, this.range))
+  }
   targetZ = 0
   origin: Position = HOME
 
@@ -37,6 +80,14 @@ export class Projection {
     this.cx = width / 2 + dx
     this.cy = height / 2 + dy
     this.focal = height / 2 / Math.tan((FOV * RAD) / 2)
+    // A longer lens when looking obliquely across a continent preserves the
+    // silhouettes of distant ranges. Pull back by exactly the same factor
+    // to keep zoom, panning and the scale at the focal point unchanged.
+    this.lens = 1 + 1.75 * smooth(1600, 4450, range) * (1 - smooth(5500, 11000, range)) * smooth(8, 44, tilt)
+    this.planeScale = Math.hypot(
+      this.opticalFocal,
+      Math.max(this.cx, width - this.cx, this.cy, height - this.cy),
+    )
     this.targetZ = elevation
     this.range = range
     const u = (this.normal = unit(lon, lat))
@@ -49,13 +100,36 @@ export class Projection {
       this.right[i] = east[i] * Math.cos(b) - north[i] * Math.sin(b)
       this.up[i] = along * Math.cos(a) + u[i] * Math.sin(a)
       this.back[i] = u[i] * Math.cos(a) - along * Math.sin(a)
-      this.eye[i] = u[i] * (R + elevation) + this.back[i] * range
+      this.eye[i] = u[i] * (R + elevation) + this.back[i] * range * this.lens
     }
   }
 
   project(lon: number, lat: number, km = 0): ScreenPoint {
     const p = unit(lon, lat)
     return this.projectUnit(p[0], p[1], p[2], km)
+  }
+
+  // Test a bounding sphere against the offset camera's four side planes.
+  // Coordinates are kilometres from the planet's centre. Retain every
+  // sphere that intersects the view, including one straddling the eye.
+  visibleDepth(x: number, y: number, z: number, radius: number) {
+    const { eye, back, right, up, opticalFocal: f, cx, cy, width, height } = this
+    const dx = eye[0] - x,
+      dy = eye[1] - y,
+      dz = eye[2] - z
+    const depth = back[0] * dx + back[1] * dy + back[2] * dz
+    if (depth + radius < 0) return
+    const padding = this.planeScale * radius
+    const u = (right[0] * dx + right[1] * dy + right[2] * dz) * f
+    const v = (up[0] * dx + up[1] * dy + up[2] * dz) * f
+    if (
+      u > cx * depth + padding ||
+      -u > (width - cx) * depth + padding ||
+      v > (height - cy) * depth + padding ||
+      -v > cy * depth + padding
+    )
+      return
+    return depth
   }
 
   projectUnit(a: number, b: number, c: number, km = 0): ScreenPoint {
@@ -66,7 +140,7 @@ export class Projection {
       z = eye[2] - r * c
     const depth = back[0] * x + back[1] * y + back[2] * z
     const facing = (a * x + b * y + c * z) / Math.hypot(x, y, z)
-    const k = this.focal / depth
+    const k = this.opticalFocal / depth
     return {
       visible: depth > 0 && facing > 0,
       facing,
@@ -75,19 +149,66 @@ export class Projection {
     }
   }
 
-  pick({ x, y }: Pixel, km = this.targetZ): Position | null {
-    const u = (x - this.cx) / this.focal,
-      v = (this.cy - y) / this.focal
+  private ray({ x, y }: Pixel) {
+    const u = (x - this.cx) / this.opticalFocal,
+      v = (this.cy - y) / this.opticalFocal
     const { eye, right, up, back } = this
     const a = right[0] * u + up[0] * v - back[0],
       b = right[1] * u + up[1] * v - back[1],
       c = right[2] * u + up[2] * v - back[2]
     const len = a * a + b * b + c * c
     const dot = -(a * eye[0] + b * eye[1] + c * eye[2])
-    const det = dot * dot - len * (eye[0] ** 2 + eye[1] ** 2 + eye[2] ** 2 - (R + km) ** 2)
-    if (det < 0 || dot <= 0) return null
-    const k = (dot - Math.sqrt(det)) / len
-    return geographic(eye[0] + k * a, eye[1] + k * b, eye[2] + k * c)
+    const r2 = eye[0] ** 2 + eye[1] ** 2 + eye[2] ** 2
+    const hit = (km: number) => dot * dot - len * (r2 - (R + km) ** 2)
+    const at = (k: number) => geographic(eye[0] + k * a, eye[1] + k * b, eye[2] + k * c)
+    return { dot, len, r2, hit, at }
+  }
+
+  pick(pixel: Pixel, km = this.targetZ): Position | null {
+    const { dot, len, hit, at } = this.ray(pixel)
+    const det = hit(km)
+    return det < 0 || dot <= 0 ? null : at((dot - Math.sqrt(det)) / len)
+  }
+
+  // The planet projects to a convex disc. If all corners hit an inner
+  // sphere (allowing for mesh chords), no atmosphere can show behind it.
+  get seesSky() {
+    for (const x of [0, this.width]) {
+      for (const y of [0, this.height]) {
+        const { dot, hit } = this.ray({ x, y })
+        if (dot <= 0 || hit(-8) <= 0) return true
+      }
+    }
+    return false
+  }
+
+  // A vertical fixed-point search can jump from one side of an exaggerated
+  // ridge to the other. March *towards* the globe, and refine only the first
+  // visible crossing. The ray can hit a summit even when it misses sea level.
+  pickTerrain(pixel: Pixel, height: (p: Position) => number) {
+    const scale = this.overlayScale
+    if (!scale) return this.pick(pixel, 0)
+    const { dot, len, r2, hit, at } = this.ray(pixel)
+    const peak = hit(9 * scale)
+    if (peak < 0 || dot <= 0) return null
+    const start = Math.max(0, (dot - Math.sqrt(peak)) / len)
+    const end = (dot - Math.sqrt(Math.max(0, hit(0)))) / len
+    const steps = clamp(Math.ceil(((end - start) * this.focal) / this.range), 16, 192)
+    const inside = (k: number) => Math.sqrt(r2 + k * (k * len - 2 * dot)) - R <= height(at(k)) * scale + 1e-7
+    let left = start
+    for (let i = 1; i <= steps; i++) {
+      let right = mix(start, end, i / steps)
+      if (inside(right)) {
+        for (let j = 0; j < 10; j++) {
+          const middle = (left + right) / 2
+          if (inside(middle)) right = middle
+          else left = middle
+        }
+        return at(right)
+      }
+      left = right
+    }
+    return null
   }
 }
 
@@ -128,6 +249,7 @@ export class CameraRig {
   private tiltLock = false
   private turn = 0
   private pitch = 0
+  private held?: { step: (seconds: number) => void; last: number }
   private destinationHeight = 0
 
   private get bottomSheet() {
@@ -166,7 +288,7 @@ export class CameraRig {
       for (let i = 0; i < 3; i++) {
         const eye = this.projection.eye
         const ground = this.sampleGround(geographic(...eye))
-        const clearance = Math.hypot(...eye) - R - ground * reliefScale(this.pose.range)
+        const clearance = Math.hypot(...eye) - R - ground * this.projection.verticalScale
         if (clearance >= 0.35) break
         effective.tilt = Math.max(0, effective.tilt - Math.max(2, (0.48 - clearance) / this.pose.range / RAD))
         update()
@@ -176,6 +298,7 @@ export class CameraRig {
 
   cancel() {
     this.flying = undefined
+    this.held = undefined
     this.turn = this.pitch = 0
     this.velocity = { lon: 0, lat: 0 }
     this.zoomTarget = this.pose.range
@@ -229,6 +352,12 @@ export class CameraRig {
     this.move({ ...HOME, range: this.home, tilt: 0, bearing: 0 })
   }
 
+  panorama(place: Panorama) {
+    this.tiltLock = true
+    this.sheet = false
+    this.move(panoramaPose(place, this.width / this.height))
+  }
+
   orient(tilt = 0, bearing = 0) {
     if (tilt !== this.pose.tilt) this.tiltLock = true
     this.move({ ...this.pose, tilt, bearing }, 500)
@@ -265,6 +394,21 @@ export class CameraRig {
     if (this.flying || this.velocity.lon || this.velocity.lat) this.cancel()
     this.anchored = anchor
     this.zoomTarget = clamp(this.zoomTarget * factor, MIN_RANGE, this.far)
+  }
+
+  // Sample a held button in the same frame that applies the motion. A
+  // separate animation loop can queue one last increment after drawing,
+  // which then lands on screen after the user has released the button.
+  hold(step: (seconds: number) => void, now = performance.now()) {
+    const held = { step, last: now + 260 }
+    this.held = held
+    return () => {
+      if (this.held === held) this.held = undefined
+    }
+  }
+
+  get holding() {
+    return !!this.held
   }
 
   // Queue angular increments, not absolute headings. This keeps rotation
@@ -340,7 +484,7 @@ export class CameraRig {
   }
 
   setTerrainElevation(km: number) {
-    this.destinationHeight = km * reliefScale(this.pose.range) * (1 - smooth(1200, 8500, this.pose.range))
+    this.destinationHeight = km * this.projection.verticalScale * (1 - smooth(1200, 8500, this.pose.range))
   }
 
   tick(now: number, dt: number) {
@@ -380,8 +524,14 @@ export class CameraRig {
       }
       dirty = true
     } else {
+      const held = this.held
+      const repeating = held && now > held.last
+      if (repeating) {
+        held.step(Math.min(100, now - held.last) / 1000)
+        held.last = now
+      }
       if (this.turn || this.pitch) {
-        const ratio = this.reducedMotion ? 1 : 1 - Math.exp(-dt / 67)
+        const ratio = this.reducedMotion || repeating ? 1 : 1 - Math.exp(-dt / 67)
         const consume = (a: number) => (Math.abs(a) < 0.015 ? a : a * ratio)
         const turn = consume(this.turn),
           pitch = consume(this.pitch)
@@ -394,7 +544,8 @@ export class CameraRig {
       if (pose.range !== this.zoomTarget) {
         const delta = Math.log(this.zoomTarget / pose.range)
         const ratio = this.reducedMotion ? 1 : 1 - Math.exp(-dt / 105)
-        const next = Math.abs(delta) < 0.0008 ? this.zoomTarget : pose.range * Math.exp(delta * ratio)
+        const next =
+          repeating || Math.abs(delta) < 0.0008 ? this.zoomTarget : pose.range * Math.exp(delta * ratio)
         this.setRange(next, this.anchored)
         dirty = true
       }

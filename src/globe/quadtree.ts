@@ -1,10 +1,10 @@
-import { R, RAD, fromWorld, unit } from "../geo.ts"
-import { reliefScale } from "./camera.ts"
+import { R, RAD, fromWorld, smooth, unit } from "../geo.ts"
 import type { Projection } from "./camera.ts"
+import { globalRange } from "./relief.ts"
 
 // A tile references one Web Mercator cell. The two polar caps use the base
 // equirectangular textures beyond ±85.05°, where Mercator ends.
-export type Cell = { x: number; y: number; z: number; cap: number; id: string }
+export type Cell = { x: number; y: number; z: number; cap: number; id: string; depth?: number }
 export const tileId = (x: number, y: number, z: number) => z + "/" + x + "/" + y
 export const ancestor = (cell: Cell, z: number) => {
   const d = 2 ** (cell.z - z)
@@ -48,7 +48,7 @@ export function transitionEdges(cell: Cell, loaded: Set<string>): [number, numbe
 // outside the same clipping plane. Work in homogeneous coordinates to keep
 // tiles straddling the eye plane when tilting nearly parallel to a ridge.
 function intersects(x: number, y: number, n: number, view: Projection, maxHeight: number) {
-  const { eye, right, up, back, width, height, cx, cy, focal } = view
+  const { eye, right, up, back, width, height, cx, cy, opticalFocal: focal } = view
   const west = (x / n - 0.5) * Math.PI * 2
   const step = Math.PI / n
   const north = fromWorld(0, y / n).lat * RAD
@@ -87,13 +87,19 @@ function intersects(x: number, y: number, n: number, view: Projection, maxHeight
 
 export function visibleCells(view: Projection, coarse = false, ultra = false) {
   const cells: Cell[] = []
-  const { eye, back, right, up, range, focal, width, height, cx, cy } = view
+  const { eye, range, opticalFocal: focal, width, height } = view
   const eyeDistance = Math.hypot(...eye)
-  const horizon = Math.acos(Math.min(1, R / eyeDistance))
+  const maxHeight = 9 * view.verticalScale
+  // Raised peaks behind the sea-level horizon can still be visible.
+  const horizon = Math.acos(Math.min(1, R / eyeDistance)) + Math.acos(R / (R + maxHeight))
   const globe = Math.max(0.56, Math.min(1.4, Math.min(width, height) / 850))
   const threshold = range > 9500 ? 500 * globe : Math.max(325, 465 * globe) * (coarse ? 1.38 : 1)
   const density = ultra && range < 1600 && !coarse ? 0.74 : 1
-  const maxHeight = 9 * reliefScale(range)
+  const maxLevel = range >= globalRange ? 4 : ultra ? 14 : 13
+  // The regional pyramid starts at z5. Retain its much denser DEM on
+  // distant slopes and at northern latitudes where Mercator cells shrink.
+  const regional = smooth(850, 2050, range) * (1 - smooth(6400, 11000, range))
+  const regionalThreshold = threshold * (1 - regional * (coarse ? 0.39 : 0.52))
 
   function cell(x: number, y: number, z: number) {
     const n = 2 ** z
@@ -104,28 +110,15 @@ export function visibleCells(view: Projection, coarse = false, ultra = false) {
     const side = R * extent * cos
     const angle = Math.min(Math.PI, extent * cos * (0.775 + extent * 0.38))
     if (
-      horizon + angle + 0.06 < Math.PI &&
-      a * eye[0] + b * eye[1] + c * eye[2] < Math.cos(horizon + angle + 0.06) * eyeDistance
+      horizon + angle < Math.PI &&
+      a * eye[0] + b * eye[1] + c * eye[2] < Math.cos(horizon + angle) * eyeDistance
     )
       return
-    const dx = eye[0] - R * a,
-      dy = eye[1] - R * b,
-      dz = eye[2] - R * c
-    const dist = back[0] * dx + back[1] * dy + back[2] * dz
     const radius = angle * R + maxHeight
-    if (dist + radius < 0) return
-    const rx = (right[0] * dx + right[1] * dy + right[2] * dz) * focal
-    const ry = (up[0] * dx + up[1] * dy + up[2] * dz) * focal
-    const pad = (focal + Math.max(width, height) * 0.58) * radius
-    if (
-      rx > cx * dist + pad ||
-      -rx > (width - cx) * dist + pad ||
-      ry > (height - cy) * dist + pad ||
-      -ry > cy * dist + pad
-    )
-      return
+    const dist = view.visibleDepth(R * a, R * b, R * c, radius)
+    if (dist === undefined) return
     if (z > 3 && !intersects(x, y, n, view, maxHeight)) return
-    const centerDistance = Math.hypot(dx, dy, dz)
+    const centerDistance = Math.hypot(eye[0] - R * a, eye[1] - R * b, eye[2] - R * c)
     const distance = Math.max(range * 0.57, centerDistance - side * 0.34)
     // At low pitch the far side of the view disappears into the haze.
     // Spend geometry near the camera, with a coarse mesh at the horizon.
@@ -143,16 +136,20 @@ export function visibleCells(view: Projection, coarse = false, ultra = false) {
     // Using its centre here would prune every descendant in that region.
     const nearest = centerDistance - radius
     const lod = close && nearest > range * 5.7 ? 10 : close && nearest > range * 2.7 ? 2.45 : 1
-    if (z < (ultra ? 14 : 13) && (side * focal) / distance > threshold * lod * density) {
+    const limit = z < 5 ? regionalThreshold : threshold
+    if (z < maxLevel && (side * focal) / distance > limit * lod * density) {
       for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) cell(2 * x + i, 2 * y + j, z + 1)
     } else {
-      cells.push({ x, y, z, cap: 0, id: tileId(x, y, z) })
+      cells.push({ x, y, z, cap: 0, id: tileId(x, y, z), depth: dist })
     }
   }
   for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) cell(x, y, 2)
   for (const cap of [-1, 1]) {
-    if ((eye[1] * cap) / eyeDistance < Math.cos(horizon + 0.2)) continue
-    for (let i = 0; i < 8; i++) cells.push({ x: i, y: 0, z: 3, cap, id: "cap" + cap + "-" + i })
+    // Both polar discs fit in a sphere of radius 551 km before relief.
+    if ((eye[1] * cap) / eyeDistance < Math.cos(horizon + 0.09)) continue
+    const depth = view.visibleDepth(0, cap * R, 0, 551 + maxHeight)
+    if (depth === undefined) continue
+    for (let i = 0; i < 8; i++) cells.push({ x: i, y: 0, z: 3, cap, depth, id: "cap" + cap + "-" + i })
   }
   return cells
 }

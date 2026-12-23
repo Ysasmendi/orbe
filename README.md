@@ -6,6 +6,14 @@ Un globo topográfico en 3D para explorar por qué una frontera sigue un río, s
 
 ![Vista inicial de Orbe con el relieve de África y Europa y la leyenda de fronteras](public/orbe.jpg)
 
+## Panorámicas en relieve
+
+Busca **relieve** o abre **Explorar → Viajes** para volar sobre [Europa](https://orbe.jaimedelatorre.com/#relieve/europa), [los Andes](https://orbe.jaimedelatorre.com/#relieve/andes) o [el Himalaya](https://orbe.jaimedelatorre.com/#relieve/himalaya). Cada enlace coloca la cámara sobre el globo sin fronteras, nubes ni fichas. Arrastra para recorrer una cordillera. Pulsa el ojo o **H** para recuperar los controles y las capas sin perder el encuadre.
+
+[![Los Alpes, los Pirineos y las montañas de Escandinavia en la vista de Europa](public/relieve.jpg)](https://orbe.jaimedelatorre.com/#relieve/europa)
+
+En **Ajustes del mapa → Relieve 3D**, **Atlas** realza la altura al alejarte y recupera proporciones cercanas a las reales en vuelo bajo. **Intenso** aumenta ese efecto y **Real** mantiene la escala vertical en 1×. El número junto al interruptor indica el factor aplicado en ese momento. Las tres vistas usan las mismas cotas, curvas de nivel y perfiles de frontera.
+
 ## Primer vuelo
 
 1. Abre la [frontera de España y Francia](https://orbe.jaimedelatorre.com/#frontera/ESP-FRA). En **Historia de la frontera**, busca 1660 y pulsa **Enclave de Llívia**. El vuelo empieza en pausa junto a la villa que quedó rodeada por Francia.
@@ -130,13 +138,13 @@ La clasificación combina interpretación histórica con estimaciones sobre la f
 
 ![Vista de mediodía del Everest desde el visor de Orbe en Calidad Ultra](docs/himalaya.jpg)
 
-- El motor usa WebGL 2, Three.js y una malla esférica con niveles de detalle, casquetes polares y alturas exageradas para facilitar la lectura. Si WebGL 2 no está disponible, se usa una proyección interactiva sobre Canvas sin desplazamiento del terreno.
+- El motor usa WebGL 2, Three.js y una malla esférica con casquetes polares. A escala continental reserva más vértices para las zonas montañosas y simula la luz sobre las laderas según su orientación, la curvatura del terreno y las cumbres que se interponen entre cada punto y el sol. La nieve y la vegetación son interpretaciones cartográficas. Si WebGL 2 no está disponible, se usa una proyección interactiva sobre Canvas sin desplazamiento del terreno.
 - Las **curvas de nivel** marrones unen puntos de la misma altitud. En WebGL, el intervalo cambia entre 100, 250 y 500 metros con el zoom. Las teselas de detalle comparten muestras de elevación en sus bordes. El motor decodifica cada altura antes de interpolarla para que el redondeo de los canales de color no produzca curvas falsas.
 - La base local combina ETOPO 2022 a 60 segundos de arco, colores de NASA Blue Marble y cartografía física de Natural Earth. **Calidad Ultra** aumenta la densidad de la malla, la resolución de imagen y el muestreo de sombras y nubes según las capacidades del dispositivo.
 - El reloj solar simula un equinoccio en el meridiano central. Puedes elegir la hora o reproducir el día completo. La luz, la bruma, las nubes volumétricas y los reflejos en el agua son simulaciones. El tiempo meteorológico y las imágenes de satélite no son en directo.
 - Al acercarte, el navegador puede solicitar elevación a Mapzen Terrain Tiles en AWS, cobertura de suelo a ESA WorldCover a través de Terrascope y textura de Sentinel-2 a EOxCloudless 2016. Una máscara limita el uso de las imágenes a superficies naturales. La cobertura, su precisión y la resolución varían por zona. Pueden quedar trazas de actividad humana. Puedes quitar la **Textura satelital**. Hay teselas de detalle incluidas para una selección de vuelos. Si falla la red, se conserva la mejor vista local disponible.
 - En el Everest, el Teide, el Aneto, el Aconcagua, el Mont Blanc, el Kilimanjaro y el Fuji se añade una toma local de **Sentinel-2 de 2024 o 2025**, calculada a partir de las bandas de 10 m para conservar la textura en nieve y roca. Consulta las fechas de adquisición exactas en las fuentes. Los enlaces de un viaje admiten `/amanecer` y `/atardecer` al final.
-- Desactiva **Detalle en línea** para impedir nuevas solicitudes de cartografía a terceros. Los lugares guardados y el volumen se conservan en el almacenamiento local de ese navegador. No hay cuentas, geolocalización ni analítica.
+- Desactiva **Detalle en línea** para impedir nuevas solicitudes de cartografía a terceros. Los lugares guardados, el nivel de relieve y el volumen se conservan en el almacenamiento local de ese navegador. No hay cuentas, geolocalización ni analítica.
 - La música empieza tras una acción del usuario. Web Audio interpreta seis piezas originales de unos 25 minutos y medio en conjunto, con 124 muestras y 18 voces instrumentales de *Versilian Studios Chamber Orchestra 2 Community Edition*, síntesis y reverberación estéreo. La orquestación sigue la altura del terreno, la superficie, la latitud, la distancia, la hora y el vuelo. El viento, las olas y los truenos tienen volumen independiente de la música. El reproductor solo carga las grabaciones de la tabla al pedir una descarga.
 
 ## Escuchar fuera del mapa

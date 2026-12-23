@@ -32,6 +32,7 @@ import { categories, types, originTypes } from "../atlas"
 import type { BorderFilter, Origin } from "../explore"
 import { matchesTrace } from "../explore"
 import { coordinate } from "../geo"
+import { reliefLevels, reliefScale } from "../globe/camera"
 import type { Pose } from "../globe/camera"
 import type { Layers as LayerState } from "../globe/renderer"
 import { Close, Coloring, IconButton, Stroke, Toggle } from "./common"
@@ -261,6 +262,7 @@ const hours = [
 
 export function Settings({
   layers,
+  range,
   setLayer,
   cycle,
   setCycle,
@@ -274,6 +276,7 @@ export function Settings({
   onClose,
 }: {
   layers: LayerState
+  range: number
   setLayer: <K extends keyof LayerState>(key: K, value: LayerState[K]) => void
   cycle: boolean
   setCycle: (v: boolean) => void
@@ -287,7 +290,6 @@ export function Settings({
   onClose: () => void
 }) {
   const controls = [
-    { key: "relief", name: "Relieve 3D", icon: Mountain, disabled: !hardware },
     { key: "natural", name: "Textura satelital", icon: Trees, disabled: !hardware || !layers.relief },
     { key: "ultra", name: "Calidad Ultra", icon: Scan, disabled: !hardware },
     { key: "contours", name: "Curvas de nivel", icon: Layers, disabled: !hardware },
@@ -296,6 +298,7 @@ export function Settings({
     { key: "detail", name: "Detalle en línea", icon: Crosshair, disabled: !hardware || !layers.relief },
   ] as const
   const minutes = Math.floor(layers.hour * 60)
+  const scale = reliefScale(range, layers.prominence).toLocaleString("es-ES", { maximumFractionDigits: 1 })
   const clock = [Math.floor(minutes / 60), minutes % 60].map((n) => String(n).padStart(2, "0")).join(":")
   return (
     <section className="popover settings glass" data-window aria-label="Ajustes del mapa">
@@ -351,6 +354,34 @@ export function Settings({
           <span>Fronteras</span>
           <Toggle label="Fronteras" enabled={enabled} onChange={setEnabled} />
         </div>
+        <div className={"option" + (hardware ? "" : " disabled")}>
+          <Mountain size={16} />
+          <span>Relieve 3D</span>
+          {hardware && layers.relief && (
+            <span className="height-factor" title="Factor de escala vertical">
+              ×{scale}
+            </span>
+          )}
+          <Toggle
+            label="Relieve 3D"
+            enabled={hardware && layers.relief}
+            onChange={(v) => setLayer("relief", v)}
+            disabled={!hardware}
+          />
+        </div>
+        {hardware && layers.relief && (
+          <div className="relief-levels" role="group" aria-label="Escala vertical del relieve">
+            {reliefLevels.map(({ name, value }) => (
+              <button
+                key={name}
+                aria-pressed={layers.prominence === value}
+                onClick={() => setLayer("prominence", value)}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
         {controls.map(({ key, name, disabled, icon: Icon }) => (
           <div key={key} className={"option" + (disabled ? " disabled" : "")}>
             <Icon size={16} />
@@ -371,7 +402,7 @@ export function Settings({
       </div>
       <p>
         {hardware
-          ? "El detalle en línea añade relieve, vegetación e imágenes de satélite. Ultra requiere más memoria gráfica."
+          ? "Atlas e Intenso amplían la escala vertical. Ultra necesita más memoria gráfica."
           : "Este navegador está usando la vista sin WebGL. El relieve 3D requiere aceleración gráfica."}
       </p>
       <button className="settings-hide" aria-label="Ocultar controles" aria-keyshortcuts="H" onClick={hide}>

@@ -2,7 +2,6 @@ import { categories, hasCountry, types } from "../atlas.ts"
 import type { Areas, Atlas, Category, Segment, Selection } from "../atlas.ts"
 import { angular, clamp, geographic, R, RAD, smooth, unit, wrap } from "../geo.ts"
 import type { Point, Position } from "../geo.ts"
-import { reliefScale } from "./camera.ts"
 import type { Pixel, Projection } from "./camera.ts"
 import type { TileCache } from "./tiles.ts"
 
@@ -26,7 +25,22 @@ export type BorderStyle = {
 
 function prepare(points: Point[], tolerance: number) {
   const knots: Knot[] = []
-  const add = (lon: number, lat: number) => knots.push([lon, lat, ...unit(lon, lat)])
+  let x0 = 1,
+    y0 = 1,
+    z0 = 1,
+    x1 = -1,
+    y1 = -1,
+    z1 = -1
+  const add = (lon: number, lat: number) => {
+    const [x, y, z] = unit(lon, lat)
+    knots.push([lon, lat, x, y, z])
+    x0 = Math.min(x0, x)
+    y0 = Math.min(y0, y)
+    z0 = Math.min(z0, z)
+    x1 = Math.max(x1, x)
+    y1 = Math.max(y1, y)
+    z1 = Math.max(z1, z)
+  }
   for (let i = 0; i < points.length; i++) {
     const [lon, lat] = points[i]
     if (knots.length) {
@@ -39,7 +53,15 @@ function prepare(points: Point[], tolerance: number) {
     }
     add(lon, lat)
   }
-  return knots
+  // Caching a three-dimensional bound avoids sampling the DEM for
+  // thousands of off-screen vertices, even across the antimeridian.
+  return {
+    knots,
+    x: (R * (x0 + x1)) / 2,
+    y: (R * (y0 + y1)) / 2,
+    z: (R * (z0 + z1)) / 2,
+    radius: (R * Math.hypot(x1 - x0, y1 - y0, z1 - z0)) / 2,
+  }
 }
 
 function drawPath(
@@ -67,9 +89,9 @@ export class Boundaries {
   readonly overlays = new OverlayPainter()
   private visible: Projected<Segment>[] = []
   private skyline = -Infinity
-  private geometry = new WeakMap<Point[], Knot[]>()
-  private regional = new WeakMap<Point[], Knot[]>()
-  private full = new WeakMap<Point[], Knot[]>()
+  private geometry = new WeakMap<Point[], ReturnType<typeof prepare>>()
+  private regional = new WeakMap<Point[], ReturnType<typeof prepare>>()
+  private full = new WeakMap<Point[], ReturnType<typeof prepare>>()
 
   constructor(canvas: HTMLCanvasElement, software = false) {
     // Software WebGL drivers are very slow at tessellating thousands of
@@ -89,23 +111,25 @@ export class Boundaries {
     const overview = v.range > 8500
     const regional = v.range > 1200
     const map = overview ? this.geometry : regional ? this.regional : this.full
-    let knots = map.get(points)
-    if (!knots) {
-      knots = prepare(points, overview ? 0.107 : regional ? 0.014 : 0)
-      map.set(points, knots)
+    let prepared = map.get(points)
+    if (!prepared) {
+      prepared = prepare(points, overview ? 0.107 : regional ? 0.014 : 0)
+      map.set(points, prepared)
     }
     const path = new Path2D()
-    const scale = relief ? reliefScale(v.range) : 0
+    const scale = relief ? v.overlayScale : 0
+    const { knots, x, y, z, radius } = prepared
+    const margin = 9 * scale + (28 * v.range) / v.focal
+    if (v.visibleDepth(x, y, z, radius + margin) === undefined) return { path, complete: false }
     let active = false,
       complete = true,
       px = 0,
       py = 0
-    const sampling = smooth(3900, 9500, v.range)
     const visibility = v.range < 1600 ? (v.range / R) * 2.7 + 0.018 : Math.PI
     const minimum = Math.cos(visibility)
     const [nx, ny, nz] = v.normal
     const vertex = (lon: number, lat: number, x: number, y: number, z: number) => {
-      const km = scale && sampling < 1 ? tiles.elevation({ lon, lat }) * scale * (1 - sampling) : 0
+      const km = scale ? tiles.displayedElevation({ lon, lat }) * scale : 0
       const projected = v.projectUnit(x, y, z, km)
       if (!projected.visible || projected.facing < 0.026 || (tiles.sight && !tiles.sight(lon, lat, km))) {
         active = false
@@ -139,7 +163,7 @@ export class Boundaries {
     }
     // At low altitude a single source edge may span the whole screen. Trace
     // the surface every few pixels to follow the valleys between vertices.
-    const step = scale && v.range < 1200 ? Math.max(0.00038, (v.range * 5) / (v.focal * R * RAD)) : Infinity
+    const step = scale && v.range < 5200 ? Math.max(0.00038, (v.range * 5) / (v.focal * R * RAD)) : Infinity
     const nearby = Math.cos((v.range / R) * 2.8 + 0.002)
     for (let i = 0; i < knots.length; i++) {
       const [lon, lat, x, y, z] = knots[i]
@@ -290,7 +314,7 @@ export class Boundaries {
       const { x, y, visible } = view.project(
         p.lon,
         p.lat,
-        relief ? tiles.elevation(p) * reliefScale(view.range) : 0,
+        relief ? tiles.displayedElevation(p) * view.overlayScale : 0,
       )
       if (visible) {
         ctx.save()

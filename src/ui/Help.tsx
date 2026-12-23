@@ -67,6 +67,11 @@ const gestures = [
   },
   {
     icon: Mountain,
+    title: "Mirar las cordilleras de perfil",
+    body: "En Explorar, abre Europa, los Andes o el Himalaya en relieve. Pulsa el ojo o H para recuperar los controles y las capas. En Ajustes del mapa, Atlas e Intenso amplían la altura al alejarte. El número junto a Relieve 3D indica cuánto. Real conserva las proporciones. Las cotas y las curvas de nivel siempre usan la altitud original.",
+  },
+  {
+    icon: Layers,
     title: "Distinguir las líneas",
     body: "Las líneas marrones unen lugares con la misma altitud. Puedes ocultarlas en «Ajustes del mapa» con «Curvas de nivel». En los relatos, el dorado destaca territorios y las líneas blancas discontinuas señalan recorridos aproximados. La ficha fecha el episodio y la barra inferior fecha el mapa que lo acompaña.",
   },

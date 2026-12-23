@@ -2,7 +2,7 @@ import { countryAt, types } from "../atlas.ts"
 import type { Areas, Atlas, Segment, Selection } from "../atlas.ts"
 import { clamp, wrap } from "../geo.ts"
 import type { Place, Position } from "../geo.ts"
-import { CameraRig, reliefScale } from "./camera.ts"
+import { CameraRig } from "./camera.ts"
 import type { Pixel, Pose } from "./camera.ts"
 import { TouchPair, Trackpad } from "./navigation.ts"
 import { CanvasRenderer } from "./fallback.ts"
@@ -463,12 +463,10 @@ export class Globe {
         return
       }
       const view = this.rig.projection
-      let place = view.pick(point)
-      if (this.hardware && this.layers.relief && view.range < 3000) {
-        for (let i = 0; i < 3 && place; i++) {
-          place = view.pick(point, this.painter.tiles.elevation(place) * reliefScale(view.range))
-        }
-      }
+      const place =
+        this.hardware && this.layers.relief
+          ? view.pickTerrain(point, (p) => this.painter.tiles.displayedElevation(p))
+          : view.pick(point)
       const extra = this.style.overlay
       if (extra?.epoch?.year) {
         this.events.territory(place ?? undefined)
@@ -571,6 +569,7 @@ export class Globe {
     const resize = layers.ultra !== this.layers.ultra
     if (this.layers !== layers || this.rig.sheet !== sheet) this.dirty = true
     this.layers = layers
+    this.rig.projection.prominence = layers.prominence
     if (resize) this.resize()
     this.rig.autoSpin = spin
     this.rig.sheet = sheet
