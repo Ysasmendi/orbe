@@ -543,6 +543,8 @@ test("narrow sheets leave room for every camera control at desktop and phone siz
     expect(box.width).toBeLessThanOrEqual(width < 730 && height > width ? 312 : 284)
     const covered = await page.evaluate(() => {
       const wrong: string[] = []
+      const frame = document.querySelector("main")!.getBoundingClientRect()
+      if (frame.width !== innerWidth || frame.height !== innerHeight) wrong.push("atlas viewport")
       for (const selector of [".nav-tools button", ".sheet-actions button"]) {
         for (const item of document.querySelectorAll<HTMLButtonElement>(selector)) {
           const rect = item.getBoundingClientRect()

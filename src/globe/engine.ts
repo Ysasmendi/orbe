@@ -61,6 +61,7 @@ export class Globe {
   private lastPan = 0
   private clock = 0
   private dirty = true
+  private resizePending = false
   private tilesChanged = false
   private linesDirty = true
   private ready = false
@@ -163,15 +164,21 @@ export class Globe {
     const w = this.node.clientWidth,
       h = this.node.clientHeight
     if (!w || !h) return
-    const ratio = pixelDensity(w, h, window.devicePixelRatio, this.layers.ultra)
     this.rig.resize(w, h)
+    this.resizePending = true
+    this.redraw()
+  }
+
+  private resizeBuffers() {
+    const { width: w, height: h } = this.rig
+    const ratio = pixelDensity(w, h, window.devicePixelRatio, this.layers.ultra)
     this.borders.resize(
       w,
       h,
       Math.min(Math.max(1.5, ratio), Math.sqrt((this.layers.ultra ? 10000000 : 6400000) / (w * h))),
     )
     this.painter.resize(w, h, ratio)
-    this.redraw()
+    this.resizePending = false
   }
 
   private tick = (now: number) => {
@@ -235,6 +242,8 @@ export class Globe {
     const updated = this.dirty
     if (this.dirty || moved || drawWeather) {
       this.lastDraw = now
+      // Resizing clears both canvases. Keep the previous frame until we can replace it.
+      if (this.resizePending) this.resizeBuffers()
       painter.draw({
         view,
         layers: this.layers,
