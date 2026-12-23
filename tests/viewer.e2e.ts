@@ -463,6 +463,7 @@ test("camera dial, trackpad and keys work at orbital distance and interrupt a to
 test("holding a camera button keeps moving until release and the north reset preserves tilt", async ({
   page,
 }) => {
+  await page.clock.install()
   await start(page)
   const readings = page.locator(".angle-readout b")
   await button(page, "Girar a la derecha").hover()
@@ -483,11 +484,24 @@ test("holding a camera button keeps moving until release and the north reset pre
   await button(page, "Reducir inclinación").click()
   await expect(readings.last()).toHaveText("71°")
   await button(page, "Volver al globo").click()
+  await expect(readings).toHaveText(["0°", "0°"])
   await button(page, "Acercar").hover()
+  // Step the held zoom into the local view. Polling on a slow GPU can
+  // otherwise leave it pressed until the automatic continental tilt starts.
+  await page.clock.pauseAt(new Date(Date.now() + 10000))
   await page.mouse.down()
+  await page.clock.fastForward(260)
+  await expect(page.locator("main")).not.toHaveClass(/local/)
+  for (let frame = 0; frame < 3; frame++) await page.clock.fastForward(100)
   await expect(page.locator("main")).toHaveClass(/local/)
   await page.mouse.up()
+  await page.clock.fastForward(500)
   await expect(readings).toHaveText(["0°", "0°"])
+  await page.mouse.down()
+  await page.mouse.up()
+  await page.clock.fastForward(100)
+  await expect.poll(async () => parseInt(await readings.last().innerText())).toBeGreaterThan(0)
+  await expect(readings.first()).toHaveText("0°")
 })
 
 test("narrow sheets leave room for every camera control at desktop and phone sizes", async ({

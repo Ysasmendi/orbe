@@ -397,12 +397,17 @@ test("history books on small screens keep a readable sheet and working timeline"
     [1024, 768],
   ]) {
     await page.setViewportSize({ width, height })
-    const body = await sheet.locator(".reader-body").boundingBox()
-    expect(body!.height, width + "x" + height).toBeGreaterThan(110)
+    // On rotation Chromium can return the portrait text box for a frame
+    // even after the viewport and orientation media query have changed.
+    const body = sheet.locator(".reader-body")
+    await expect
+      .poll(async () => (await body.boundingBox())!.height, { message: width + "x" + height })
+      .toBeGreaterThan(110)
     await expect(button(page, "Volver a la primera parada")).toBeInViewport({ ratio: 1 })
     await expect(page.getByLabel("Explorar los trece estados")).toBeInViewport({ ratio: 1 })
     const bar = await page.locator(".time-machine").boundingBox()
     const reader = await sheet.boundingBox()
+    expect(reader!.width).toBeLessThanOrEqual(285)
     expect(reader!.x + reader!.width < bar!.x || reader!.y + reader!.height < bar!.y).toBe(true)
   }
   await page.setViewportSize({ width: 320, height: 568 })
