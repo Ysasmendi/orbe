@@ -251,8 +251,8 @@ export default function QuestMode(props: QuestProps) {
     if (section === "atlas") setView({ kind: "atlas" })
     else if (section === "hoy" && !Object.hasOwn(current.current.daily, String(today())))
       setView(run?.mode.kind === "daily" ? launch(run) : start({ kind: "daily", day: today() }))
-    else if (section === "reto") {
-      if (readChallenge(code ?? "", atlas)) setView({ kind: "duel", code })
+    else if (section === "reto" && code) {
+      if (readChallenge(code, atlas)) setView({ kind: "duel", code })
       else notify(t("El enlace del reto está incompleto", "The challenge link is incomplete"))
     }
   }, [link, atlas, launch, start, notify])

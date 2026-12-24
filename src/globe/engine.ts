@@ -18,6 +18,7 @@ import type { Lab } from "../worlds/lab.ts"
 import type { Sketch } from "../quest/sketch.ts"
 import type { Pixels } from "./tiles.ts"
 import type { Discovery } from "../layers.ts"
+import { sense } from "../places.ts"
 
 type Hover =
   | { point: Pixel; section: Segment; item?: never; stop?: never }
@@ -160,10 +161,13 @@ export class Globe {
   }
 
   soundscape() {
-    const { range, lat } = this.rig.pose
+    const { range, lat, lon, bearing } = this.rig.pose
     return {
+      ...sense(this.rig.pose, this.ground),
       range,
       lat,
+      lon,
+      bearing,
       hour: this.layers.hour,
       surface: this.painter.tiles.material(this.rig.pose),
       height: this.painter.tiles.elevation(this.rig.pose),
