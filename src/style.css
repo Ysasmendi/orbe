@@ -153,6 +153,11 @@ kbd {
   pointer-events: none;
   background: #050914 url("/earth/sky.webp") center/cover;
 }
+@media (max-width: 729px) and (orientation: portrait) {
+  .sky {
+    background-image: url("/earth/sky-phone.webp");
+  }
+}
 .moving .sky {
   animation: sky 145s ease-in-out infinite alternate;
 }

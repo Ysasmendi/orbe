@@ -1,6 +1,7 @@
 import { angular, fromWorld, R, RAD, toWorld } from "../geo.ts"
 import type { Position } from "../geo.ts"
 import type { Projection } from "./camera.ts"
+import { download, planet } from "../device.ts"
 import { ancestor, tileId } from "./quadtree.ts"
 import { RegionalMesh, heightSample } from "./relief.ts"
 import { terrainElevation } from "./terrain.ts"
@@ -125,10 +126,17 @@ export async function raster(
   url: string,
   signal: AbortSignal,
   read: boolean | HeightReader = false,
+  priority: RequestPriority = "auto",
 ): Promise<Raster> {
-  const res = await fetch(url, { signal, credentials: "same-origin", referrerPolicy: "no-referrer" })
-  if (!res.ok) throw new Error("No se pudo leer el mosaico")
-  const bitmap = await createImageBitmap(await res.blob(), { colorSpaceConversion: "none" })
+  const init: RequestInit = { signal, priority, credentials: "same-origin", referrerPolicy: "no-referrer" }
+  let blob: Blob
+  if (url.startsWith("./earth/") && !url.includes("/guides/")) blob = await download(url, init)
+  else {
+    const res = await fetch(url, init)
+    if (!res.ok) throw new Error("No se pudo leer el mosaico")
+    blob = await res.blob()
+  }
+  const bitmap = await createImageBitmap(blob, { colorSpaceConversion: "none" })
   if (signal.aborted) {
     bitmap.close()
     throw new DOMException("Cancelado", "AbortError")
@@ -247,14 +255,14 @@ export class TileCache {
   async load() {
     const signal = this.life.signal
     const [color, height] = await Promise.all([
-      raster("./earth/preview.webp", signal),
+      raster(planet("preview"), signal),
       raster("./earth/height.webp", signal, this.readHeight),
     ])
     if (signal.aborted) return
     this.base = { id: "base", color, height, remote: false }
     this.invalidate()
     if (this.supportsLargeTexture()) {
-      raster("./earth/globe.webp", signal)
+      raster(planet("globe"), signal, false, "low")
         .then((fine) => {
           if (!this.base || signal.aborted) return
           this.release(color)
@@ -263,7 +271,7 @@ export class TileCache {
         })
         .catch(() => {})
     }
-    raster("./earth/clouds.webp", signal)
+    raster(planet("clouds"), signal, false, "low")
       .then((c) => {
         this.clouds = c
         this.invalidate()
