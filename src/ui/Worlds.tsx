@@ -23,7 +23,8 @@ import type { Viewport } from "../globe/camera"
 import type { Lab, Nation } from "../worlds/lab"
 import { firstPlan, LONGEST_NAME } from "../worlds/plan"
 import type { Plan } from "../worlds/plan"
-import { MARGIN, natural, palette } from "../worlds/rules"
+import { territories } from "../palette"
+import { MARGIN, natural } from "../worlds/rules"
 import type { Choice, Verdict } from "../worlds/rules"
 import { Close, IconButton, Toggle } from "./common"
 
@@ -276,7 +277,7 @@ function Selected({ lab, nation, look }: { lab: Lab; nation: Nation; look: (plac
   return (
     <section className="realm-nation" aria-label={nation.name}>
       <header>
-        <i style={{ background: palette[nation.colour] }} />
+        <i style={{ background: territories[nation.colour] }} />
         <h3>{nation.name}</h3>
         <Close label={t("Cerrar país", "Close country")} onClick={() => lab.select()} />
       </header>
@@ -481,13 +482,14 @@ export function useCentre(panel: { current: HTMLElement | null }, layout: (area?
     const measure = () => {
       const whole = root.getBoundingClientRect(),
         box = sheet.getBoundingClientRect(),
-        bar = root.querySelector(".realm-bar, .realm-form")?.getBoundingClientRect(),
+        bar = root.querySelector(".realm-bar, .realm-form, .age-mode .time-machine")?.getBoundingClientRect(),
         tools = root.querySelector(".nav-tools")!.getBoundingClientRect()
       const stacked = box.width > whole.width * 0.6
-      const top = stacked && bar ? bar.bottom + 8 : 8,
+      const top = stacked && bar && bar.top < box.top ? bar.bottom + 8 : 8,
         bottom = (stacked ? box.top : (bar?.top ?? whole.height)) - 8,
         left = stacked ? 8 : box.right + 8,
-        right = tools.width ? tools.left - 8 : whole.width - 8
+        right =
+          tools.width && !(stacked && tools.width > whole.width * 0.6) ? tools.left - 8 : whole.width - 8
       const width = Math.max(120, right - left),
         height = Math.max(120, bottom - top)
       report.current({ x: left + width / 2, y: top + height / 2, width, height })

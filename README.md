@@ -40,6 +40,14 @@ Pulsa el sol de la esquina o abre [**Cielo**](https://orbe.jaimedelatorre.com/#c
 
 El Sol, la Luna y 13.910 estrellas están en su sitio, con la Vía Láctea detrás. Las nubes son un mapa fijo en movimiento, no el tiempo de hoy. Las auroras siguen la zona habitual en torno a los polos magnéticos y no son un pronóstico. El aire se dibuja unas seis veces más grueso para que se vea.
 
+## Pilota tú
+
+En **Explorar → [Pilota tú](https://orbe.jaimedelatorre.com/#volar)** hay nueve vuelos a ras de suelo: el Cervino, la Brecha de Roldán, los Arribes del Duero, el cañón de Santa Elena, Iguazú, Wadi Rum, el Fitz Roy, las cataratas Victoria y el Everest. Un planeador sigue la ruta por su cuenta. Arrastra el paisaje o usa las flechas y tomas los mandos. Si te acercas demasiado al suelo, el avión sube solo. Al pasar por cada lugar aparece una nota con su fecha y su fuente, y al final un resumen con el perfil recorrido y las fronteras cruzadas.
+
+También puedes pilotar sobre cualquier frontera: abre su vuelo y pulsa **Pilotar**, o escribe el par de países en la dirección, por ejemplo [`#volar/ESP-FRA`](https://orbe.jaimedelatorre.com/#volar/ESP-FRA). El botón de enlace copia el lugar, la altura y el rumbo exactos.
+
+De cerca, el terreno se dibuja con roca, nieve, hierba, arena y agua según la cobertura del suelo de ESA WorldCover. Los árboles aparecen donde esa cobertura indica bosque, pero su forma y su posición exacta son inventadas. Las grietas y salientes pequeños de la roca también son un adorno: el modelo de alturas no llega a ese detalle. Los muros de luz marcan el trazado del atlas, que está simplificado.
+
 ## Traza tu frontera
 
 Pulsa [**Trazar**](https://orbe.jaimedelatorre.com/#traza) y Orbe borra la línea entre dos países. Quedan el relieve y dos puntos dorados. Arrastra de uno a otro, o toca el mapa para avanzar en tramos rectos, y pulsa **Comparar con la real**.
@@ -53,6 +61,22 @@ Pulsa [**Trazar**](https://orbe.jaimedelatorre.com/#traza) y Orbe borra la líne
 - **Retar a alguien** copia un enlace con tu dibujo. Quien lo abre traza primero la suya y después ve las dos. **Guardar imagen** crea una postal con el resultado.
 
 Hay doce retos con su propio encargo y uno distinto cada día. El botón **Trázala tú** aparece en las fichas de 319 fronteras. Faltan las que rodean un país entero, como la de Lesoto, y las de pocos kilómetros. En los Pirineos, la comparación salta Andorra y deja fuera el enclave de Llívia.
+
+## Expediciones
+
+Pulsa [**Explorar → Expediciones**](https://orbe.jaimedelatorre.com/#expedicion) y el atlas pierde sus fronteras. Cada una que resuelves vuelve a encenderse en tu globo.
+
+[![Tres trazados posibles entre España y Francia sobre los Pirineos. Solo uno es la frontera real](public/expedicion.jpg)](https://orbe.jaimedelatorre.com/#expedicion)
+
+- **Frontera sin nombre.** Apareces junto a una línea sin rótulos. Puedes moverte, pero no alejarte demasiado. Gasta víveres en pistas, como la altitud, la latitud, la hora del mediodía o una página de la cronología con los nombres tachados. Después clava la bandera en el globo y elige, entre tres historias, por qué la línea va por ahí.
+- **Tres líneas.** Tres trazados separan dos países y dos son inventados. Los falsos comparten los extremos con el real y pasan lejos de él.
+- **Mapa sin fecha.** Mira cómo se repartía el mundo y mueve el reloj hasta su año.
+
+Hay doce rutas que se abren con estrellas, una [expedición del día](https://orbe.jaimedelatorre.com/#expedicion/hoy) con las mismas cinco etapas para todo el mundo, expediciones libres por continente y dificultad, y **Sin retorno**, que termina cuando pierdes tres tiendas. Las fronteras que fallas vuelven al día siguiente en **Cuentas pendientes**, y cada vez más tarde si las reconoces. Las que dibujas en **Traza tu frontera** con un 30 % de parecido cuentan en la misma colección.
+
+**Retar a alguien** copia un enlace con tus etapas y tus resultados. Quien lo abre juega lo mismo y ve tu bandera después de clavar la suya. No hay cuentas ni servidor, así que tampoco hay clasificación mundial, y un enlace se puede falsificar. El progreso se guarda solo en el navegador. En [**Tu atlas**](https://orbe.jaimedelatorre.com/#expedicion/atlas) puedes descargar una copia y recuperarla en otro aparato.
+
+Cada etapa termina con la nota de la frontera, un episodio y un enlace para comprobarlo. Entran 315 de las 341 parejas. Faltan las muy cortas y las bases o zonas especiales. La dificultad depende de lo conocidos que son los países para el público de Orbe y es una estimación editorial. Los mapas anteriores a 1886 son reconstrucciones aproximadas.
 
 ## Mundos posibles
 
@@ -113,6 +137,25 @@ Abre **Explorar → [Fronteras invisibles](https://orbe.jaimedelatorre.com/#invi
 
 «Al azar» es la parte de la tierra firme que queda igual de cerca de esas líneas, sin contar la Antártida. Que dos líneas coincidan no demuestra que una cause la otra. En las familias de lenguas, América y Australia aparecen como estaban al llegar los europeos. Las zonas de mar en disputa se dibujan a trazos y no implican reconocimiento.
 
+## Documentales
+
+Abre [**Documentales**](https://orbe.jaimedelatorre.com/#documentales) y elige una película de unos cinco minutos. Se rueda en directo sobre el globo, con cámara dirigida, seis capítulos, datos en pantalla, subtítulos y la voz de tu dispositivo.
+
+[![El Everest y la línea entre China y Nepal en un documental de Orbe](public/discover/documentales.webp)](https://orbe.jaimedelatorre.com/#documental/el-techo-partido/34)
+
+| Documental | Qué cuenta |
+| --- | --- |
+| [La frontera que se mueve](https://orbe.jaimedelatorre.com/#documental/la-frontera-que-se-mueve) | Ríos y glaciares que cambian los países de sitio |
+| [La línea de las cumbres](https://orbe.jaimedelatorre.com/#documental/la-linea-de-las-cumbres) | Chile y Argentina, una frase de 1881 y un siglo de discusiones |
+| [El techo partido](https://orbe.jaimedelatorre.com/#documental/el-techo-partido) | Del Everest al Wakhan por las fronteras más altas |
+| [Un país dentro de otro](https://orbe.jaimedelatorre.com/#documental/un-pais-dentro-de-otro) | Llívia, Baarle, los enclaves de Bengala, Märket, Hans y las Diómedes |
+
+Mueve el mapa y la película se detiene. Puedes explorar, abrir la ficha de una frontera y volver con **Seguir el documental**. La barra espaciadora también pausa. El enlace guarda el segundo exacto. **Guion y fuentes** reúne todas las frases, cada una con la página en la que se apoya. Las que describen el mapa o son un comentario no llevan enlace.
+
+La voz es la que tenga instalada el dispositivo. Si no hay ninguna, los subtítulos cuentan toda la historia. Las fichas de las fronteras que aparecen en una película la ofrecen con **Ver el documental**.
+
+Cada película es un archivo de `src/films/` con frases, fuentes y encuadres. La duración y los movimientos de cámara se calculan a partir del texto en cada idioma. `tests/films.test.ts` comprueba que ninguna frase se quede sin fuente y que la cámara no dé saltos.
+
 ## Crea tu historia
 
 En **Explorar**, abre [**Crea tu historia**](https://orbe.jaimedelatorre.com/#crear) para contar un viaje, preparar una clase o recordar una vida sobre el globo.
@@ -166,9 +209,27 @@ Al final del texto hay fuentes y enlaces entre relatos. Desde [el té de Boston]
 
 [![El Camino Español entre Milán y Bruselas en el mapa de 1600](docs/camino.jpg)](https://orbe.jaimedelatorre.com/#relato/espana-imperial/milan)
 
+## Llévate Orbe
+
+Abre [**Llévate Orbe**](https://orbe.jaimedelatorre.com/#sin-conexion) en **Explorar** o en **Ajustes del mapa** para añadirlo a la pantalla de inicio y usarlo sin conexión.
+
+- Lo que has visitado se guarda por sí solo y vuelve a abrirse sin red.
+- **El atlas entero** descarga todas las fronteras, los mapas históricos, los relatos y el relieve de los continentes. **Paisajes de cerca** añade el detalle de los viajes y los vuelos. **Música y voces** añade los instrumentos.
+- **Guardar una zona** conserva el relieve, el suelo y las imágenes de satélite alrededor del lugar que estás mirando. Requiere **Detalle en línea** y admite hasta doce zonas.
+- Al publicar una versión nueva, quien vuelve con conexión la recibe en esa misma visita. Si la red tarda más de un segundo y medio, se abre la copia guardada y Orbe avisa cuando la nueva está lista. Las descargas se ponen al día solas y solo traen los archivos que han cambiado.
+
 ## El tiempo y las capas
 
 En **Historia**, toca el mapa en Viena y cambia de 1914 a 1919 sin mover la cámara. **Comparar con hoy** añade las fronteras actuales en azul discontinuo sobre las antiguas en dorado. El enlace conserva la fecha, la cámara, la comparación y el punto elegido.
+
+Los territorios se tiñen sobre el relieve y cada estado lleva su nombre. Bajo la línea del tiempo hay cuatro herramientas.
+
+- [**Película**](https://orbe.jaimedelatorre.com/#pelicula) recorre 2500 años con 45 mapas y 151 guerras, tratados, uniones y derrumbes, cada uno con su fuente. El reloj corre entre dos mapas, pero las fronteras solo cambian cuando llega el siguiente. Orbe no dibuja formas intermedias.
+- [**Este lugar**](https://orbe.jaimedelatorre.com/#lugar/49.8400,24.0300) enumera todos los nombres que ha tenido un punto de la Tierra y los sucesos que hubo entre un mapa y otro.
+- [**Vidas**](https://orbe.jaimedelatorre.com/#vida/polonia/1650) sigue a un estado desde su primer mapa hasta el último, con la tierra que tuvo, la que ganó y la que perdió. Hay 31 vidas escritas y un buscador con todos los nombres.
+- [**Dos fechas**](https://orbe.jaimedelatorre.com/#fechas/1914/1919) pone dos mapas en el mismo globo, separados por una línea que se arrastra.
+
+Cada herramienta dice cuánto se puede confiar en el mapa que muestra. Las superficies son medidas aproximadas sobre una cuadrícula de un cuarto de grado y nunca comparan los mapas de 1871 y 1900, que vienen de fuentes distintas.
 
 Pulsa el año para elegir una fecha. La línea del tiempo incluye el atlas actual y dos series independientes. Las marcas indican mapas disponibles, con intervalos de tiempo desiguales.
 
@@ -208,7 +269,7 @@ npm run build
 npm run preview
 ```
 
-Sirve el contenido de `dist/` por HTTP o HTTPS. Los recursos usan rutas relativas y los destinos viven en el fragmento de la URL. La compilación añade en `traza/` una página pequeña por frontera para que los retos compartidos tengan título e imagen propios. `mundo.html` hace lo mismo con los mundos simulados. Funciona también en un subdirectorio, sin reescrituras de rutas. Ejemplos de entrada son `/#viaje/everest`, `/#frontera/ESP-FRA`, `/#pais/CHL` y `/#paisaje/q208081`.
+Sirve el contenido de `dist/` por HTTP o HTTPS. Los recursos usan rutas relativas y los destinos viven en el fragmento de la URL. La compilación añade en `traza/` una página pequeña por frontera para que los retos compartidos tengan título e imagen propios. `mundo.html` hace lo mismo con los mundos simulados, y `expedicion.html` y `expedition.html` con los retos de las expediciones. La compilación genera además `sw.js` y `offline.json`, que permiten usar Orbe sin conexión. El servidor debe entregar `sw.js` y las páginas sin guardarlos en caché durante mucho tiempo. Funciona también en un subdirectorio, sin reescrituras de rutas. Ejemplos de entrada son `/#viaje/everest`, `/#frontera/ESP-FRA`, `/#pais/CHL` y `/#paisaje/q208081`.
 
 ### Dos idiomas
 
@@ -224,6 +285,9 @@ Los cuatro botones que rodean la brújula permiten hacer ajustes precisos. Una p
 | --- | --- |
 | Mover el globo | Arrastrar con un dedo o el ratón, o usar las flechas |
 | Acercarse a un lugar | Rueda, pellizco, doble clic o doble toque, botones + y − |
+| Acercarse o alejarse con un dedo | Dos toques, dejar el dedo puesto y deslizarlo. Un toque con dos dedos aleja |
+| Agrandar, plegar o cerrar una ficha en el móvil | Tirar de su parte superior, o tocarla |
+| Pasar de parada en un relato en el móvil | Deslizar el texto hacia los lados |
 | Girar la cámara | Botones laterales de la brújula, Mayús y flechas izquierda o derecha, Alt y rueda, o girar dos dedos en pantalla táctil |
 | Inclinar la cámara | Botones superior e inferior de la brújula, Mayús y flechas arriba o abajo, Mayús y rueda, o deslizar dos dedos juntos en vertical sobre la pantalla táctil |
 | Girar e inclinar a la vez | Arrastrar la brújula o arrastrar el mapa con Mayús, el botón central o el botón derecho |
@@ -231,7 +295,10 @@ Los cuatro botones que rodean la brújula permiten hacer ajustes precisos. Una p
 | Ver las montañas de perfil | Al acercarse, pulsar la montaña o el sol |
 | Leer una frontera o país | Pulsar una línea o el interior del territorio con Fronteras activo |
 | Buscar | `/` |
+| Pilotar | Arrastrar el paisaje, `W` `A` `S` `D` o las flechas |
+| Velocidad, piloto automático, vista y luz al pilotar | `Q` y `E` o la rueda, `P`, `C`, `L` |
 | Trazar una frontera | Arrastrar, tocar o llevar el centro del mapa con las flechas y pulsar `Intro`. `Ctrl` o `Cmd` y `Z` deshace |
+| Clavar la bandera en una expedición | Tocar el globo, o llevar el centro del mapa con las flechas y pulsar `Intro` |
 | Reproducir o detener un mundo simulado | Barra espaciadora |
 | Elegir un país o fundarlo en un mundo simulado | Tocar el globo, o llevar el centro del mapa con las flechas y pulsar `Intro` |
 | Alternar fronteras, controles, música o pantalla completa | `B`, `H`, `M`, `F` |
@@ -266,8 +333,10 @@ La clasificación combina interpretación histórica con estimaciones sobre la f
 - Las luces nocturnas son la mediana de cinco composiciones mensuales del satélite VIIRS, de septiembre de 2024 a marzo de 2025. Muestran luz, no población.
 - Fuera de **Cielo**, el reloj solar simula un equinoccio en el meridiano central. Puedes elegir la hora o reproducir el día completo. La luz, la bruma, las nubes volumétricas y los reflejos en el agua son simulaciones. El tiempo meteorológico y las imágenes de satélite no son en directo.
 - Al acercarte, el navegador puede solicitar elevación a Mapzen Terrain Tiles en AWS, cobertura de suelo a ESA WorldCover a través de Terrascope y textura de Sentinel-2 a EOxCloudless 2016. Una máscara limita el uso de las imágenes a superficies naturales. La cobertura, su precisión y la resolución varían por zona. Pueden quedar trazas de actividad humana. Puedes quitar la **Textura satelital**. Hay teselas de detalle incluidas para una selección de vuelos. Si falla la red, se conserva la mejor vista local disponible.
-- En el Everest, el Teide, el Aneto, el Aconcagua, el Mont Blanc, el Kilimanjaro y el Fuji se añade una toma local de **Sentinel-2 de 2024 o 2025**, calculada a partir de las bandas de 10 m para conservar la textura en nieve y roca. Consulta las fechas de adquisición exactas en las fuentes. Los enlaces de un viaje admiten `/amanecer` y `/atardecer` al final.
-- Desactiva **Detalle en línea** para impedir nuevas solicitudes de cartografía a terceros. Los lugares guardados, tus historias, tus trazados, el nivel de relieve y el volumen se conservan en el almacenamiento local de ese navegador. No hay cuentas, geolocalización ni analítica.
+- En el Everest, el Teide, el Aneto, el Aconcagua, el Mont Blanc, el Kilimanjaro, el Fuji y los paisajes de los vuelos pilotados se añade una toma local de **Sentinel-2 de 2023, 2024 o 2025**, calculada a partir de las bandas de 10 m para conservar la textura en nieve y roca. Consulta las fechas de adquisición exactas en las fuentes. Los enlaces de un viaje admiten `/amanecer` y `/atardecer` al final.
+- Desactiva **Detalle en línea** para impedir nuevas solicitudes de cartografía a terceros. El navegador conserva en el dispositivo hasta unas 700 teselas ya vistas de esos servicios y las zonas que guardes. Los lugares guardados, tus historias, tus trazados, el nivel de relieve y el volumen se conservan en el almacenamiento local de ese navegador. No hay cuentas, geolocalización ni analítica.
+- Mientras el mapa se mueve, `src/globe/pace.ts` mide lo que tarda cada imagen y baja la resolución y la malla si el dispositivo no llega. Al parar se dibuja de nuevo completa. El nivel aprendido se guarda en el navegador.
+- `src/touch.ts` mueve con el dedo cualquier panel con las clases `.details`, `.dialog` o `.story-reader`. Las partes que se abren de vez en cuando se cargan aparte con `later()`, de `src/ui/later.tsx`.
 - La música empieza tras una acción del usuario. La **Partitura viva** (`src/journey.ts`) lee 48 alturas de izquierda a derecha de la vista y las convierte en una melodía de cuatro compases: el llano da notas largas y la montaña, muchas y muy separadas. Cada 30° de longitud cambia el tono por el círculo de quintas, así que una vuelta al mundo recorre los doce. La luz, la altura y el hielo eligen el modo. Después se busca la armonía que mejor encaja con esa melodía. Los años quitan instrumentos posteriores y notas de los acordes, con fechas aproximadas y siguiendo de forma muy simplificada la historia de la música europea. No pretende reproducir la música de cada pueblo o época.
 - El ambiente se sintetiza en el dispositivo con el terreno, una cuadrícula de vegetación, suelo árido y volcanes activos, y los ríos principales. Es una ambientación, no una grabación del lugar. Las olas suenan del lado en que está el mar. `softenMusic()` y el evento `orbe:voz` bajan el conjunto mientras habla una voz.
 - Web Audio interpreta también seis piezas originales de unos 25 minutos y medio en conjunto, con 124 muestras y 18 voces instrumentales de *Versilian Studios Chamber Orchestra 2 Community Edition*, síntesis y reverberación estéreo. La orquestación sigue la altura del terreno, la superficie, la latitud, la distancia, la hora y el vuelo. El reproductor solo carga las grabaciones de la tabla al pedir una descarga.

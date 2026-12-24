@@ -122,12 +122,14 @@ export function Flight({
   read,
   close,
   copy,
+  pilot,
 }: {
   atlas: Atlas
   flight: Expedition
   read: (year: number) => void
   close: () => void
   copy: () => void
+  pilot?: () => void
 }) {
   const { distance, playing, rate, direction, height, transit } = useSyncExternalStore(
     flight.subscribe,
@@ -288,6 +290,11 @@ export function Flight({
         <div className="flight-title">
           <Plane size={18} />
           <h2>{border.title}</h2>
+          {pilot && (
+            <button className="take-over" onClick={pilot}>
+              {t("Pilotar", "Take the controls")}
+            </button>
+          )}
           <IconButton
             label={t("Historias del vuelo", "Stories along the way")}
             tip="top"

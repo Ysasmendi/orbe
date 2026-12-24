@@ -9,6 +9,7 @@ import {
   DoubleSide,
   LinearFilter,
   LinearMipmapLinearFilter,
+  Matrix3,
   Mesh,
   PerspectiveCamera,
   RepeatWrapping,
@@ -16,13 +17,15 @@ import {
   ShaderMaterial,
   SphereGeometry,
   Texture,
+  Vector2,
   Vector3,
   Vector4,
   WebGLRenderer,
 } from "three"
 import { terrainPixels } from "./terrain.ts"
 import elevationShader from "./elevation.glsl?raw"
-import { R, smooth } from "../geo.ts"
+import { R, RAD, fromWorld, smooth, unit } from "../geo.ts"
+import type { Vector } from "../geo.ts"
 import { FOV } from "./camera.ts"
 import type { Projection } from "./camera.ts"
 import { TileCache, sourceCrop, summitCrop } from "./tiles.ts"
@@ -40,9 +43,15 @@ import skyShader from "./sky.glsl?raw"
 import airShader from "./air.glsl?raw"
 import orbitShader from "./orbit.glsl?raw"
 import regionalShader from "./regional.glsl?raw"
+import centuriesShader from "./centuries.glsl?raw"
+import closeShader from "./closeup.glsl?raw"
+import { canopySurface, rockSurface } from "./ground.ts"
 import fragmentShader from "./terrain.frag.glsl?raw"
 import atmosphereShader from "./atmosphere.frag.glsl?raw"
+import type { Sheet, Veil } from "../time/sheet.ts"
 import type { Painted } from "./painted.ts"
+import { Scenery } from "./scenery.ts"
+import type { Cast } from "./scenery.ts"
 
 const sky = skyShader + airShader
 
@@ -83,8 +92,13 @@ export type RenderState = {
   time: number
   moving: boolean
   allowDownload: boolean
+  /** Share of the full resolution, below 1 while a modest device moves. */
+  detail?: number
   refresh: boolean
   world?: Painted
+  /** Territories of the past, one flat texture for each date. */
+  past?: Veil
+  cast?: Cast
   heavens: Heavens
   /** Even light over the whole disc, for maps read on the night side too. */
   studio?: boolean
@@ -138,6 +152,7 @@ export class GlobeRenderer implements Painter {
   readonly lowPower: boolean
   private ratio = 1
   private coarse = false
+  private density = 0
   private sharpness = 1
   private pool: Mesh<BufferGeometry, ShaderMaterial>[] = []
   private textures = new Map<Raster, Texture>()
@@ -150,6 +165,10 @@ export class GlobeRenderer implements Painter {
   private firmament: Firmament
   private visible: Cell[] = []
   private worldPixels?: Uint8Array
+  private canopy = this.empty
+  private worldPlates: [Texture, Texture] = [this.empty, this.empty]
+  private pastSheets = new Map<Sheet, Texture>()
+  private scenery?: Scenery
   private shared = {
     overview: { value: 0 },
     worldColor: { value: this.empty },
@@ -172,11 +191,16 @@ export class GlobeRenderer implements Painter {
     drift: { value: 0 },
     contours: { value: false },
     grain: { value: this.grain },
+    rockMap: { value: this.empty },
+    crags: { value: 0 },
     showClouds: { value: true },
     worldMap: { value: this.empty },
     worldPalette: { value: this.empty },
     worldFront: { value: -1 },
     worldChosen: { value: -1 },
+    pastSoft: { value: new Vector2() },
+    pastMix: { value: -1 },
+    pastSplit: { value: -1 },
     worldGround: { value: 0 },
     fine: { value: 1 },
     moon: { value: new Vector4() },
@@ -263,6 +287,7 @@ export class GlobeRenderer implements Painter {
     // At fractional densities Three floors the canvas but rounds the
     // viewport. Size both in whole device pixels so the last row/column
     // of terrain is never cropped against the border canvas.
+    this.density = density
     const pixels = (length: number) => Math.max(1, Math.floor(length * density))
     this.renderer.setSize(pixels(w), pixels(h), false)
     // Stars keep their size on the screen at any density.
@@ -321,6 +346,10 @@ export class GlobeRenderer implements Painter {
           colorMap: { value: this.empty },
           altitude: { value: this.empty },
           skirtDepth: { value: new Vector4() },
+          anchor: { value: new Vector3() },
+          frame: { value: new Matrix3() },
+          anchorLat: { value: new Vector3() },
+          plot: { value: new Vector3() },
           landCover: { value: this.empty },
           shadowCrop: { value: new Vector3() },
           demWidth: { value: 0 },
@@ -337,7 +366,12 @@ export class GlobeRenderer implements Painter {
         side: DoubleSide,
         vertexShader: elevationShader + vertexShader,
         fragmentShader:
-          elevationShader + sky + regionalShader + fragmentShader.replace("//#orbit", orbitShader),
+          elevationShader +
+          sky +
+          regionalShader +
+          centuriesShader +
+          closeShader +
+          fragmentShader.replace("//#orbit", orbitShader),
       })
       const mesh = new Mesh(this.geometry(0), material)
       mesh.frustumCulled = false
@@ -350,6 +384,42 @@ export class GlobeRenderer implements Painter {
       mesh.material.needsUpdate = true
     }
     return mesh
+  }
+
+  /** Everything the vertex shader needs to place a tile without rounding. */
+  private anchor(p: ShaderMaterial["uniforms"], { x, y, z, cap }: Cell, eye: Vector) {
+    const n = 2 ** z
+    if (cap || z < 8) {
+      p.anchorLat.value.set(0, 0, 0)
+      return
+    }
+    const { lon, lat } = fromWorld((x + 0.5) / n, (y + 0.5) / n)
+    const up = unit(lon, lat),
+      east = unit(lon + 90, 0),
+      north = unit(lon, lat + 90)
+    p.anchor.value.set(R * up[0] - eye[0], R * up[1] - eye[1], R * up[2] - eye[2])
+    p.frame.value.fromArray([...east, ...north, ...up])
+    p.anchorLat.value.set(Math.sin(lat * RAD), Math.cos(lat * RAD), (2 * Math.PI) / n)
+    const step = 2 ** (18 - z)
+    p.plot.value.set((x * step) % 64, (y * step) % 64, step)
+  }
+
+  // Half a megabyte of texture that only a close view needs.
+  private groundTextures() {
+    if (this.shared.rockMap.value !== this.empty) return
+    const size = this.lowPower ? 128 : 512
+    const [rock, canopy] = [rockSurface(size), canopySurface(size)].map((pixels) => {
+      const t = new DataTexture(pixels, size, size)
+      t.wrapS = t.wrapT = RepeatWrapping
+      t.magFilter = LinearFilter
+      t.minFilter = LinearMipmapLinearFilter
+      t.generateMipmaps = true
+      t.anisotropy = this.lowPower ? 1 : Math.min(8, this.renderer.capabilities.getMaxAnisotropy())
+      t.needsUpdate = true
+      return t
+    })
+    this.shared.rockMap.value = rock
+    this.canopy = canopy
   }
 
   private coverTexture(r: Raster) {
@@ -384,16 +454,17 @@ export class GlobeRenderer implements Painter {
     const u = this.shared
     const pixels = world?.pixels
     if (pixels !== this.worldPixels) {
-      u.worldMap.value.dispose()
-      u.worldPalette.value.dispose()
-      u.worldMap.value = u.worldPalette.value = this.empty
+      for (const plate of this.worldPlates) plate.dispose()
+      this.worldPlates = [this.empty, this.empty]
       this.worldPixels = pixels
       if (world && pixels) {
         const colours = new Uint8Array(256 * 4)
         world.tints().forEach((tint, i) => colours.set(tint, (i + 1) * 4))
-        u.worldMap.value = new DataTexture(pixels, world.width, world.height)
-        u.worldPalette.value = new DataTexture(colours, 256, 1)
-        u.worldMap.value.needsUpdate = u.worldPalette.value.needsUpdate = true
+        this.worldPlates = [
+          new DataTexture(pixels, world.width, world.height),
+          new DataTexture(colours, 256, 1),
+        ]
+        for (const plate of this.worldPlates) plate.needsUpdate = true
       }
     }
     u.worldFront.value = pixels ? world!.progress() : -1
@@ -401,17 +472,62 @@ export class GlobeRenderer implements Painter {
     u.worldGround.value = world ? ["land", "all", "sea"].indexOf(world.covers) : 0
   }
 
-  draw({ view, layers, time, moving, allowDownload, refresh, world, heavens, studio }: RenderState) {
+  /** Each date is uploaded once and leaves when it is no longer worn. The
+   * simulated world and the past take turns in the same two pictures. */
+  private wear(veil?: Veil) {
+    const u = this.shared
+    if (u.worldFront.value >= 0) veil = undefined
+    for (const [sheet, texture] of this.pastSheets)
+      if (sheet !== veil?.a && sheet !== veil?.b) {
+        texture.dispose()
+        this.pastSheets.delete(sheet)
+      }
+    const texture = (sheet?: Sheet) => {
+      if (!sheet) return this.empty
+      let t = this.pastSheets.get(sheet)
+      if (!t) {
+        t = new Texture(sheet.canvas)
+        t.flipY = false
+        t.premultiplyAlpha = true
+        t.wrapS = RepeatWrapping
+        t.anisotropy = this.lowPower ? 1 : 4
+        t.needsUpdate = true
+        this.pastSheets.set(sheet, t)
+      }
+      return t
+    }
+    u.worldMap.value = veil ? texture(veil.a) : this.worldPlates[0]
+    u.worldPalette.value = veil ? texture(veil.b) : this.worldPlates[1]
+    u.pastSoft.value.set(veil?.a?.soft ?? 0, veil?.b?.soft ?? 0)
+    u.pastMix.value = veil?.mix ?? -1
+  }
+
+  draw({
+    view,
+    layers,
+    time,
+    moving,
+    detail = 1,
+    allowDownload,
+    refresh,
+    world,
+    past,
+    cast,
+    heavens,
+    studio,
+  }: RenderState) {
     if (!this.tiles.base) return
     this.settle(world)
+    this.wear(past)
     const { width: w, height: h, cx, cy, range, eye, up, back } = view
     const camera = this.camera
     const active = this.lowPower && (moving || layers.cycle)
     camera.position.fromArray(eye)
     camera.zoom = view.lens
+    camera.fov = view.fov
     camera.up.fromArray(up)
     camera.lookAt(eye[0] - back[0], eye[1] - back[1], eye[2] - back[2])
-    camera.near = Math.max(0.08, range * 0.008)
+    camera.near = view.seated ? 0.012 : Math.max(0.08, range * 0.008)
     camera.far = Math.hypot(...eye) + R * 2
     camera.setViewOffset(w, h, w / 2 - cx, h / 2 - cy, w, h)
     camera.updateProjectionMatrix()
@@ -425,13 +541,15 @@ export class GlobeRenderer implements Painter {
     // Keep the full set of requested tiles even when we temporarily reduce
     // the render buffer. Otherwise changing resolution restarts the queue.
     const coarse = active || (this.lowPower && this.tiles.previewing)
-    if (coarse !== this.coarse) {
+    const liveDensity = Math.min(this.ratio, Math.max(0.36, Math.min(0.72, Math.sqrt(201000 / (w * h)))))
+    const density = coarse ? liveDensity : Math.max(Math.min(this.ratio, 0.6), this.ratio * detail)
+    if (coarse !== this.coarse || density !== this.density) {
       this.coarse = coarse
-      const liveDensity = Math.min(this.ratio, Math.max(0.36, Math.min(0.72, Math.sqrt(201000 / (w * h)))))
-      this.sizeBuffer(w, h, coarse ? liveDensity : this.ratio)
+      this.sizeBuffer(w, h, density)
       refresh = true
     }
     const u = this.shared
+    u.pastSplit.value = past?.split === undefined ? -1 : past.split * this.renderer.domElement.width
     u.localView.value = 1 - smooth(500, 6600, range)
     u.regional.value = smooth(240, 1100, range) * (1 - smooth(9800, 20700, range))
     u.sun.value.fromArray(heavens.sun)
@@ -442,12 +560,12 @@ export class GlobeRenderer implements Painter {
     u.nightMap.value = night ? this.texture(night, false, true) : this.empty
     u.lamps.value = night && layers.lamps ? 1 : 0
     u.highQuality.value = layers.ultra && !coarse && !this.lowPower
-    u.fine.value = this.lowPower || layers.lite || coarse ? 0 : u.highQuality.value ? 2 : 1
+    u.fine.value = this.lowPower || layers.lite || coarse || detail < 0.5 ? 0 : u.highQuality.value ? 2 : 1
     this.firmament.update(view, heavens, {
       pixel: this.sharpness,
       aurora: layers.aurora && u.fine.value > 0 && u.orbital.value > 0 && !studio,
     })
-    u.interactive.value = coarse || (moving && range > 1600 && !u.highQuality.value)
+    u.interactive.value = coarse || detail < 0.7 || (moving && range > 1600 && !u.highQuality.value)
     u.weather.value = this.tiles.clouds ? this.texture(this.tiles.clouds, false, true) : this.empty
     u.cloudOpacity.value = this.tiles.clouds && layers.clouds ? smooth(1300, 10700, range) : 0
     u.showClouds.value = layers.clouds
@@ -462,6 +580,11 @@ export class GlobeRenderer implements Painter {
     u.lens.value = view.lens
     u.distanceToTarget.value = range
     u.contours.value = layers.contours
+    if (range < 60) {
+      this.groundTextures()
+      u.nightMap.value = this.canopy
+    }
+    u.crags.value = layers.relief ? 1 - smooth(24, 60, range) : 0
     const terrain = new Set<string>(),
       vegetation = new Set<string>(),
       satellite = new Set<string>()
@@ -483,6 +606,8 @@ export class GlobeRenderer implements Painter {
     const summit = this.tiles.summit
     u.summitMap.value = summit ? this.texture(summit.raster) : this.empty
     this.tiles.showingOptical = satellite.size > 0 || !!(summit && vegetation.size)
+    // A device that struggles also moves a lighter mesh.
+    const lean = detail < 0.7
     const shadows = !coarse && terrain.size > 0 && range < 1300
     if (
       shadows &&
@@ -512,9 +637,10 @@ export class GlobeRenderer implements Painter {
       patch.renderOrder = cell.depth ?? 0
       const regional = !fine && !isBase && layers.relief && range >= 550
       let index: number
-      if (regional) index = regionalGrid(surface.height.data!, z, layers.ultra, this.lowPower, coarse)
+      if (regional) index = regionalGrid(surface.height.data!, z, layers.ultra, this.lowPower, coarse || lean)
       else if (cap) index = this.lowPower && range > 2200 ? 1 : 2
       else if (coarse) index = fine ? 1 : 0
+      else if (lean) index = fine ? (detail < 0.5 ? 1 : 2) : 1
       else if (!fine) index = this.lowPower || z < 4 ? 1 : 2
       else if (this.lowPower) index = 2
       else index = layers.ultra && z >= 8 ? 4 : 3
@@ -523,6 +649,7 @@ export class GlobeRenderer implements Painter {
       patch.visible = true
       const p = patch.material.uniforms
       p.cell.value.set(x, y, 2 ** z, cap)
+      this.anchor(p, cell, eye)
       p.crop.value.set(0, 0, -1)
       p.gutter.value = 0
       if (!isBase) {
@@ -556,7 +683,12 @@ export class GlobeRenderer implements Painter {
         p.opticalEdges.value.fromArray(transitionEdges(cell, satellite))
       } else p.opticalCrop.value.set(0, 0, 0)
       const skirt = layers.relief ? Math.min(68, Math.max(3, range * 0.018)) : Math.max(0.05, range * 0.0005)
-      if (fine) p.skirtDepth.value.fromArray(skirtEdges(cell, joined)).multiplyScalar(skirt)
+      // Near the ground each patch has its own origin, and rounding leaves
+      // pinholes along shared edges. A lip of two metres is enough there.
+      if (fine)
+        p.skirtDepth.value.fromArray(
+          skirtEdges(cell, joined).map((need) => (need ? skirt : p.anchorLat.value.z && 0.002)),
+        )
       else p.skirtDepth.value.setScalar(skirt)
     }
     for (let i = this.visible.length; i < this.pool.length; i++) {
@@ -569,6 +701,12 @@ export class GlobeRenderer implements Painter {
       p.altitude.value = p.mapAltitude.value = p.colorMap.value = this.empty
       p.landCover.value = p.opticalMap.value = this.empty
     }
+    if (cast && !this.scenery) {
+      this.scenery = new Scenery(this.shared, this.lowPower)
+      this.scene.add(this.scenery.group)
+    }
+    if (cast) this.scenery!.update(view, this.tiles, cast, time / 1000)
+    else this.scenery?.hide()
     this.renderer.render(this.scene, camera)
     this.renderer.info.reset()
   }
@@ -586,10 +724,14 @@ export class GlobeRenderer implements Painter {
 
   destroy() {
     this.settle()
+    this.wear()
+    this.scenery?.dispose()
     this.tiles.dispose()
     this.decoder.dispose()
     this.pool.forEach((m) => m.material.dispose())
     this.grids.forEach((g) => g.dispose())
+    this.shared.rockMap.value.dispose()
+    this.canopy.dispose()
     this.empty.dispose()
     this.grain.dispose()
     this.heights.dispose()

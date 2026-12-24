@@ -25,7 +25,7 @@ import type { Atlas, Border, Category } from "../atlas"
 import { angular, R } from "../geo"
 import type { Position } from "../geo"
 import type { Viewport } from "../globe/camera"
-import { gainColors, rivalColor } from "../globe/sketch"
+import { drawnLine, gainColors, rivalLine } from "../palette"
 import type { Tracer } from "../globe/tracer"
 import { challengeOf, challenges, criterion, daily, lengths, toleranceOf } from "../trace"
 import type { Comparison, Criterion, Route } from "../trace"
@@ -161,7 +161,7 @@ export function TraceLibrary({
 
 type Layout = (area?: Viewport) => void
 /** Report the part of the map that no panel covers. */
-function useFreeArea(layout: Layout, key: unknown) {
+export function useFreeArea(layout: Layout, key: unknown) {
   const panel = useRef<HTMLElement>(null)
   const bar = useRef<HTMLElement>(null)
   const report = useRef(layout)
@@ -387,7 +387,7 @@ function Heights({ mine, real, color }: { mine: number[]; real: number[]; color:
             {
               name: t("Tu línea", "Your line"),
               values: mine,
-              style: { color: "#fff8e8" } as CSSProperties,
+              style: { color: drawnLine } as CSSProperties,
               mine: true,
             },
             { name: t("La real", "The real one"), values: real, style: { color }, mine: false },
@@ -503,7 +503,7 @@ export function TraceResult({
         </div>
         {state.rivalShare !== undefined && (
           <p className="trace-versus">
-            <span className="sample short dashed" style={{ color: rivalColor }} />
+            <span className="sample short dashed" style={{ color: rivalLine }} />
             {t(
               `La línea de quien te envió el reto coincide en un ${percent(state.rivalShare)}.`,
               `The line drawn by your challenger matches ${percent(state.rivalShare)} of it.`,

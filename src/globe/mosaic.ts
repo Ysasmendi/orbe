@@ -1,5 +1,6 @@
 import type { Point, Position } from "../geo.ts"
 import { locale, number } from "../i18n.ts"
+import { casing, chosen as outline } from "../palette.ts"
 import { label } from "../themes/mosaic.ts"
 import type { Mosaic, Territory } from "../themes/mosaic.ts"
 import type { Projection } from "./camera.ts"
@@ -72,8 +73,8 @@ export function drawMosaic(
     const shape = new Path2D()
     for (const { rings } of chart.territories[selected].polygons)
       for (const ring of rings) shape.addPath(project(ring).path)
-    stroke(shape, "#0b1829", 5.4 * thin, 0.7)
-    stroke(shape, "#ffe2a3", 2.6 * thin, 1)
+    stroke(shape, casing, 5.4 * thin, 0.7)
+    stroke(shape, outline.line, 2.6 * thin, 1)
   }
 
   const names = chart.territories

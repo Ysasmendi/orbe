@@ -8,14 +8,23 @@ import type { TileCache } from "./tiles.ts"
 import type { Discovery, Overlay } from "../layers.ts"
 import { OverlayPainter, nearest } from "./overlays.ts"
 import type { Projected, HitArea } from "./overlays.ts"
+import { casing, chosen } from "../palette.ts"
 import { drawSketch } from "./sketch.ts"
+import type { Pilot } from "./pilot.ts"
+import type { Signs } from "./signs.ts"
 import type { Tracer } from "./tracer.ts"
 import { drawWorld } from "./worldmap.ts"
+import { drawAges, side } from "./ages.ts"
+import type { Machine } from "../time/machine.ts"
 import type { Lab } from "../worlds/lab.ts"
 import { drawVeil } from "./veil.ts"
 import { Veil } from "../invisible/veil.ts"
 import { drawMosaic } from "./mosaic.ts"
 import { Mosaic } from "../themes/mosaic.ts"
+import { drawQuest } from "./questmap.ts"
+import type { Sketch } from "../quest/sketch.ts"
+import { drawFilm } from "../films/paint.ts"
+import type { Scenery } from "../films/director.ts"
 import { drawBoard } from "./boardmap.ts"
 import type { Board } from "../studio/board.ts"
 import { drawSky } from "./skymarks.ts"
@@ -34,6 +43,9 @@ export type BorderStyle = {
   hotspot?: Discovery
   tracer?: Tracer
   world?: Lab | Veil | Mosaic
+  machine?: Machine
+  quest?: Sketch
+  film?: Scenery
   sky?: SkyClock
   relief: boolean
 }
@@ -79,24 +91,12 @@ function prepare(points: Point[], tolerance: number) {
   }
 }
 
-function drawPath(
-  ctx: CanvasRenderingContext2D,
-  path: Path2D,
-  color: string,
-  width: number,
-  alpha: number,
-  glow = false,
-) {
+function drawPath(ctx: CanvasRenderingContext2D, path: Path2D, color: string, width: number, alpha: number) {
   if (alpha <= 0) return
   ctx.globalAlpha = alpha
   ctx.strokeStyle = color
   ctx.lineWidth = width
-  if (glow) {
-    ctx.shadowColor = color
-    ctx.shadowBlur = 6
-  }
   ctx.stroke(path)
-  if (glow) ctx.shadowBlur = 0
 }
 
 export class Boundaries {
@@ -204,10 +204,17 @@ export class Boundaries {
     return { path, complete }
   }
 
+  /** From the air the lines stand on the ground and only names are drawn. */
+  sign(signs: Signs, view: Projection, pilot: Pilot, ground: (p: Position) => number) {
+    this.visible = []
+    signs.draw(this.ctx, view, pilot, ground)
+  }
+
   draw(atlas: Atlas | undefined, areas: Areas, view: Projection, tiles: TileCache, style: BorderStyle) {
     this.drawBorders(atlas, areas, view, tiles, style)
-    if (style.sky)
-      drawSky(this.ctx, view, (points) => this.path(points, view, tiles, style.relief), style.sky)
+    const project = (points: Point[]) => this.path(points, view, tiles, style.relief)
+    if (style.sky) drawSky(this.ctx, view, project, style.sky)
+    if (style.film) drawFilm(this.ctx, view, tiles, project, style.relief, style.film)
   }
 
   private drawBorders(
@@ -225,6 +232,10 @@ export class Boundaries {
       const project = (points: Point[]) => this.path(points, view, tiles, relief)
       return drawSketch(ctx, view, tiles, project, relief, style.tracer)
     }
+    if (style.quest) {
+      const project = (points: Point[]) => this.path(points, view, tiles, relief)
+      return drawQuest(ctx, view, tiles, project, relief, style.quest)
+    }
     if (style.world) {
       const project = (points: Point[]) => this.path(points, view, tiles, relief)
       const { world } = style
@@ -232,7 +243,7 @@ export class Boundaries {
       if (world instanceof Mosaic) return drawMosaic(ctx, view, tiles, project, relief, world)
       return drawWorld(ctx, view, tiles, project, relief, world)
     }
-    const extras = () =>
+    const extras = (overlay = style.overlay) =>
       this.overlays.draw(
         ctx,
         view,
@@ -240,9 +251,25 @@ export class Boundaries {
         atlas,
         (points, hit) => this.path(points, view, tiles, relief, hit),
         relief,
-        style.overlay,
+        overlay,
         style.hotspot,
       )
+    const { overlay, machine } = style
+    if (overlay?.epoch?.year && machine && !overlay.scene) {
+      const { right, split, ruler } = machine.labels() ?? {}
+      if (right && split !== undefined) {
+        const { epoch } = overlay
+        ctx.save()
+        side(ctx, view, split, false)
+        extras()
+        ctx.restore()
+        ctx.save()
+        side(ctx, view, split, true)
+        extras({ ...overlay, epoch: { ...epoch, year: right.year }, snapshot: right, territory: ruler })
+        ctx.restore()
+      } else extras()
+      return drawAges(ctx, view, tiles, relief, machine)
+    }
     if (!atlas || !enabled || style.overlay?.epoch?.year) return extras()
     const far = smooth(1300, 22000, view.range)
     const selectedCountry = selection?.kind === "country" ? selection.id : undefined
@@ -267,9 +294,11 @@ export class Boundaries {
             exterior.addPath(path)
           }
         }
-      ctx.fillStyle = "rgba(255,215,130,0.11)"
+      ctx.fillStyle = chosen.fill
       ctx.fill(fill, "evenodd")
-      drawPath(ctx, exterior, "#ffe1a0", 1.3, 0.88 * smooth(180, 1100, view.range), true)
+      const shown = smooth(180, 1100, view.range)
+      drawPath(ctx, exterior, casing, 2.9, 0.5 * shown)
+      drawPath(ctx, exterior, chosen.line, 1.3, 0.85 * shown)
     }
     const groups = new Map<string, { path: Path2D; type: Category; rank: number }>()
     let hovered: Path2D | undefined
@@ -303,27 +332,25 @@ export class Boundaries {
     for (const rank of [0, 1, 2]) {
       const group = types.map((t) => groups.get(t + rank)).filter((g) => g !== undefined)
       if (!group.length) continue
-      const width = lineWidth + (rank === 2 ? 1.15 - 0.52 * close : 0)
+      const width = lineWidth + (rank === 2 ? 1.3 + 0.35 * close : 0)
       const opacity =
         (rank === 0 ? 0.34 : rank === 1 && contrast ? 0.64 : 1) *
-        (style.overlay?.faults.length || style.overlay?.points.length ? 0.65 : 1)
+        (style.overlay?.faults.length || style.overlay?.points.length ? 0.65 : 1) *
+        (style.film ? 0.5 : 1)
       const backing = new Path2D()
       for (const g of group) backing.addPath(g.path)
-      drawPath(ctx, backing, "#071627", width + 1.6 - 0.41 * close, opacity * 0.65)
+      // The wide pass quietens bright snow and sand around the line. The
+      // narrow one gives it an edge.
+      drawPath(ctx, backing, casing, width + 5 - 1.5 * close, opacity * 0.2)
+      drawPath(ctx, backing, casing, width + 2 - 0.5 * close, opacity * (0.7 + 0.12 * close))
       for (const { path, type } of group) {
-        drawPath(
-          ctx,
-          path,
-          categories[type].color,
-          width,
-          opacity * (1 - 0.09 * close),
-          rank === 2 && (!!style.cursor || close < 0.46),
-        )
+        drawPath(ctx, path, categories[type].color, width, opacity)
       }
     }
     if (hovered && hover) {
       const type = style.byOrigin ? atlas.borders[hover.pair].origin : hover.type
-      drawPath(ctx, hovered, categories[type].color, lineWidth + 2, 1, true)
+      drawPath(ctx, hovered, casing, lineWidth + 4, 0.7)
+      drawPath(ctx, hovered, categories[type].color, lineWidth + 2, 1)
       drawPath(ctx, hovered, "#fff", 0.8, 0.85)
     }
     ctx.globalAlpha = 1

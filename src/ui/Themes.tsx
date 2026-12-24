@@ -4,6 +4,7 @@ import {
   ChevronRight,
   ExternalLink,
   Flag,
+  History,
   ImageDown,
   Link2,
   LoaderCircle,
@@ -14,7 +15,7 @@ import {
 } from "lucide-react"
 import type { Viewport } from "../globe/camera"
 import { yearLabel } from "../epochs"
-import { english, locale, number, t } from "../i18n"
+import { locale, number, t } from "../i18n"
 import { css } from "../invisible/colours"
 import { faithOf, faiths, houseOf, lands, modes, powerName, rules, steps, yearsOf } from "../themes/model"
 import type { Class, Mode, Realm } from "../themes/model"
@@ -22,22 +23,14 @@ import { moments, origins } from "../themes/moments"
 import type { Moment } from "../themes/moments"
 import type { Mosaic, Territory } from "../themes/mosaic"
 import { modeNames } from "../themes/names"
+import { lineageOf } from "../time/lineages"
+import { loadThemes, page } from "../themes/prose"
+import type { Prose } from "../themes/prose"
 import { tintOf } from "../globe/painted"
 import { Close, IconButton } from "./common"
 import { modeIcons } from "./modes"
 import { useCentre } from "./Worlds"
 
-type Prose = typeof import("../themes/prose.es")
-let words: Promise<Prose> | undefined
-/** Only the language on the screen is downloaded. */
-export function loadThemes() {
-  words ??= english ? import("../themes/prose.en") : import("../themes/prose.es")
-  words.catch(() => (words = undefined))
-  return words
-}
-
-/** Religion means one thing on the old maps and another today. */
-export const page = (mode: Mode, year: number) => (mode === "fe" && !year ? "creencias" : mode)
 const useMosaic = (mosaic: Mosaic) => useSyncExternalStore(mosaic.subscribe, mosaic.snapshot)
 const share = (value: number) =>
   new Intl.NumberFormat(locale, {
@@ -336,12 +329,13 @@ function facts(mosaic: Mosaic, { key }: Territory): [mode: Mode, title: string, 
   return rows
 }
 
-function Card({ mosaic, land }: { mosaic: Mosaic; land: Territory }) {
+function Card({ mosaic, land, launch }: { mosaic: Mosaic; land: Territory; launch: (link: string) => void }) {
   const { mode, year, index } = useMosaic(mosaic)
   const realm = mosaic.realm(land.key)
   const rows = facts(mosaic, land)
   const ground = year === 0 ? index?.terrain.countries[land.key] : undefined
   const span = index?.years[land.key]
+  const life = year ? lineageOf(land.key, year) : undefined
   return (
     <section className="realm-nation veil-address theme-card" aria-label={land.name}>
       <header>
@@ -405,6 +399,11 @@ function Card({ mosaic, land }: { mosaic: Mosaic; land: Territory }) {
           )}
         </p>
       )}
+      {life && (
+        <button className="veil-lay" onClick={() => launch(`#vida/${life.id}/${year}`)}>
+          <History size={15} /> {t("Ver cómo creció y menguó", "See how it grew and shrank")}
+        </button>
+      )}
       {/* The search opens the article itself, and still helps if it is renamed. */}
       {realm?.w && (
         <p className="veil-sources">
@@ -427,6 +426,7 @@ export function ThemePanel({
   share: copy,
   save,
   visit,
+  launch,
   layout,
 }: {
   mosaic: Mosaic
@@ -434,6 +434,8 @@ export function ThemePanel({
   share: () => void
   save: () => Promise<void>
   visit: (moment: Moment) => void
+  /** Open another part of Orbe by its address. */
+  launch: (link: string) => void
   layout: (area?: Viewport) => void
 }) {
   const { mode, year, loading, failed, shown, sheet } = useMosaic(mosaic)
@@ -502,7 +504,7 @@ export function ThemePanel({
           </button>
         )}
         {selection ? (
-          <Card mosaic={mosaic} land={selection} />
+          <Card mosaic={mosaic} land={selection} launch={launch} />
         ) : (
           text && (
             <>

@@ -1,28 +1,19 @@
 import { tintOf } from "../globe/painted.ts"
 import type { Tint } from "../globe/painted.ts"
 import { mix } from "../geo.ts"
+import { territories } from "../palette.ts"
 import type { Sheet, Zone } from "./model.ts"
 
 /** Neighbours never share a tone. See `tones` in tools/invisible.py. */
-const tones = [
-  "#e8a04c",
-  "#5aa7e0",
-  "#d9695f",
-  "#7cc07a",
-  "#b58be0",
-  "#e3cf6a",
-  "#56bfb4",
-  "#d584ad",
-  "#a9b7c9",
-]
+const tones = [...territories, "#d8a3bd", "#aeb9c9"]
 /** Close to the usual colours of climate maps. */
 const climates: Record<string, string> = {
   Af: "#1f6fd0",
   Am: "#3f9be8",
   Aw: "#7cc4f0",
-  BWh: "#e8553f",
+  BWh: "#d9796a",
   BWk: "#e99a8c",
-  BSh: "#f0a53a",
+  BSh: "#e8b26a",
   BSk: "#f0d178",
   Cs: "#f4ec3c",
   Cw: "#8fdc8a",
@@ -73,10 +64,12 @@ function colour(theme: Sheet["theme"], zone: Zone): Tint {
   return tintOf(tones[zone.tone])
 }
 
-/** A drop of milk in every colour, so that none of them shouts. */
+/** The scales above keep the hues of their usual maps, with a drop of milk
+ * so that they sit next to the pastels of the rest of Orbe. */
+const scaled = new Set<Sheet["theme"]>(["climas", "cuencas", "horas"])
 export const colours = ({ theme, zones }: Sheet) =>
   zones.map((zone) => {
     const tint = colour(theme, zone)
-    return tint[3] ? between(tint, [226, 219, 205, 255], 0.24) : tint
+    return scaled.has(theme) ? between(tint, [226, 219, 205, 255], 0.3) : tint
   })
 export const css = ([r, g, b]: Tint) => `rgb(${r},${g},${b})`

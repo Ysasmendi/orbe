@@ -6,7 +6,8 @@ import type { Place, Point, Position } from "../geo.ts"
 import type { Painted } from "../globe/painted.ts"
 import { tintOf } from "../globe/painted.ts"
 import { raster } from "../globe/tiles.ts"
-import { snapshot, territoryName } from "../layers.ts"
+import { snapshot } from "../layers.ts"
+import { nameOf } from "../time/names.ts"
 import { classify, closest, faithOf, houseOf, isMode, lands, years, yearsOf } from "./model.ts"
 import type { Index, Mode, Realm, Sheet, Table } from "./model.ts"
 import { H, W, neighbours, rasterise } from "./raster.ts"
@@ -160,7 +161,7 @@ function load(year: number, atlas: Atlas) {
         ? atlas.sections.map(({ points }) => points)
         : map.borders.map((b) => b.points)
       const territories = territoriesOf(areas, (key) =>
-        year ? territoryName(key) : (atlas.countries[key]?.name ?? key),
+        year ? nameOf(key) : (atlas.countries[key]?.name ?? key),
       )
       const position = new Map(territories.map(({ key }, i) => [key, i]))
       const grid = rasterise(areas, position)

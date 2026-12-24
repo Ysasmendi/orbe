@@ -1,6 +1,7 @@
 import type { Tint } from "../globe/painted.ts"
 import { tintOf } from "../globe/painted.ts"
 import { english, t } from "../i18n.ts"
+import { centuries } from "../palette.ts"
 
 export const modes = [
   "reinos",
@@ -140,25 +141,8 @@ const ramps = {
 export const stepOf = (mode: keyof typeof steps, value: number) =>
   steps[mode].filter((limit) => value >= limit).length - 1
 
-/** Pastel, and told apart by lightness as well as by hue. */
-const tones = [
-  "#e6b48a",
-  "#8fb6dc",
-  "#a9cf9a",
-  "#d79aa0",
-  "#b7a4d8",
-  "#ecd896",
-  "#86c3bb",
-  "#c9a07c",
-  "#dcb6d3",
-  "#d3bdf0",
-  "#9aa9cf",
-  "#c6d98c",
-  "#e9a9b8",
-  "#8fd0d8",
-  "#efc7a4",
-  "#cf9f8e",
-]
+/** The hues of the time machine, plus two for crowded maps. */
+const tones = [...centuries, "#b3dba0", "#c4a48e"]
 const unknown = "#8b8f98"
 /** Places that rule themselves, beside the empires. */
 const free = "#ddd6c4"
@@ -181,23 +165,18 @@ const hash = (text: string) => {
   for (const char of text) h = Math.imul(h ^ char.codePointAt(0)!, 16777619)
   return h >>> 0
 }
-const apart = (a: number, b: number) => {
-  const [one, two] = [tintOf(tones[a]), tintOf(tones[b])]
-  return Math.hypot(one[0] - two[0], one[1] - two[1], one[2] - two[2])
-}
 /** Tones that neighbours do not share. A name keeps its own whenever it can,
  * so that a kingdom looks the same from one date to the next. */
 function share(groups: string[], near: Map<string, Set<string>>) {
   const given = new Map<string, number>()
   for (const group of groups) {
-    const taken = [...(near.get(group) ?? [])].flatMap((other) => given.get(other) ?? [])
+    const taken = new Set([...(near.get(group) ?? [])].map((other) => given.get(other)))
     const first = hash(group) % tones.length
-    // Prefer a hue that nobody around could mistake for theirs.
-    const order = tones.map((_, i) => (first + i * 5) % tones.length)
-    const tone =
-      order.find((i) => taken.every((other) => apart(i, other) > 62)) ??
-      order.find((i) => !taken.includes(i)) ??
-      first
+    let tone = first
+    for (let i = 0; i < tones.length; i++) {
+      tone = (first + i * 5) % tones.length
+      if (!taken.has(tone)) break
+    }
     given.set(group, tone)
   }
   return given

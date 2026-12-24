@@ -1,12 +1,9 @@
 import { smooth } from "../geo.ts"
 import type { Point, Position } from "../geo.ts"
 import type { Lab } from "../worlds/lab.ts"
+import { missed, repeated } from "../palette.ts"
 import type { Projection } from "./camera.ts"
 import type { TileCache } from "./tiles.ts"
-
-/** Real borders that the simulated world repeats, and those it does not. */
-export const repeatedColor = "#fff3c4"
-export const missedColor = "#0c1424"
 
 type Project = (points: Point[]) => { path: Path2D }
 type Box = [number, number, number, number]
@@ -55,10 +52,10 @@ export function drawWorld(
     ctx.stroke(miss)
     ctx.setLineDash([])
     ctx.globalAlpha = 1
-    ctx.strokeStyle = missedColor
+    ctx.strokeStyle = missed
     ctx.lineWidth = 6.4 * width
     ctx.stroke(hit)
-    ctx.strokeStyle = repeatedColor
+    ctx.strokeStyle = repeated
     ctx.lineWidth = 3.6 * width
     ctx.stroke(hit)
   }

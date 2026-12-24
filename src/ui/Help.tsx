@@ -54,8 +54,8 @@ const gestures = [
     icon: Hand,
     title: t("Pantalla táctil", "Touchscreen"),
     body: t(
-      "Separa o junta dos dedos para cambiar el zoom. Gíralos para cambiar de rumbo o deslízalos juntos hacia arriba o hacia abajo para inclinar la vista.",
-      "Spread or pinch two fingers to zoom. Twist them to change heading, or slide them up or down together to tilt the view.",
+      "Separa o junta dos dedos para cambiar el zoom. Gíralos para cambiar de rumbo o deslízalos juntos hacia arriba o hacia abajo para inclinar la vista. Con un solo dedo, toca dos veces, deja el dedo puesto y deslízalo para acercarte o alejarte. Un toque con dos dedos aleja. Tira de la parte de arriba de una ficha para agrandarla, plegarla o cerrarla.",
+      "Spread or pinch two fingers to zoom. Twist them to change heading, or slide them up or down together to tilt the view. With one finger, tap twice, keep it down and slide to zoom in or out. A tap with two fingers zooms out. Pull the top of a panel to enlarge it, fold it or close it.",
     ),
   },
   {
@@ -80,6 +80,14 @@ const gestures = [
     body: t(
       "Pulsa «Recorrer frontera». Arrastra el perfil para cambiar de posición o pulsa un punto azul para visitar un lugar histórico. Pulsa la fecha para leer la cronología. Con «Volver» retomas ese punto del vuelo en pausa. Ajusta la altura, la velocidad y el sentido. Al mover la cámara se pausa el vuelo. Reanúdalo con el botón de reproducción o con la barra espaciadora.",
       "Select “Fly the border”. Drag along the profile to change position, or select a blue dot to visit a historic place. Select the date to read the timeline. “Back” returns you to the same point, with the flight paused. You can set the height, speed and direction. Moving the camera pauses the flight. Resume it with the play button or the space bar.",
+    ),
+  },
+  {
+    icon: Plane,
+    title: t("Pilotar a ras de suelo", "Flying close to the ground"),
+    body: t(
+      "Abre «Pilota tú» en Explorar y elige uno de los nueve vuelos. El avión sabe el camino: arrastra el paisaje o usa las flechas para tomar los mandos, y pulsa «Piloto automático» para devolverlos. Con C cambias de vista, con L la luz y con Esc sales.",
+      "Open “Take the controls” in Explore and choose one of the nine flights. The aircraft knows the way: drag the landscape or use the arrow keys to take the controls, and select “Autopilot” to hand them back. C changes the view, L changes the light and Esc leaves.",
     ),
   },
   {
@@ -118,8 +126,8 @@ const gestures = [
     icon: Clock3,
     title: t("Comparar épocas", "Compare eras"),
     body: t(
-      "Abre «Historia» y pulsa el año para elegir entre 45 mapas mundiales desde 500 a. C., 15 de Estados Unidos y el atlas de hoy. Toca un territorio para leer su nombre. «Comparar» superpone las fronteras actuales en azul discontinuo. El enlace conserva la fecha, el encuadre, la comparación y el punto elegido.",
-      "Open “History” and select the year to choose from 45 world maps going back to 500 BC, 15 maps of the United States and today’s atlas. Select a territory to read its name. “Compare” overlays today’s borders as a dashed blue line. The link keeps the date, the view, the comparison and the point you chose.",
+      "Abre «Historia» y pulsa el año para elegir entre 45 mapas mundiales desde 500 a. C., 15 de Estados Unidos y el atlas de hoy. Toca un territorio para leer su nombre. «Comparar» superpone las fronteras actuales en azul discontinuo. El enlace conserva la fecha, el encuadre, la comparación y el punto elegido. «Película» recorre los siglos, «Este lugar» dice qué estados tuvo un punto, «Vidas» sigue a un país y «Dos fechas» compara dos mapas con una línea que se arrastra.",
+      "Open “History” and select the year to choose from 45 world maps going back to 500 BC, 15 maps of the United States and today’s atlas. Select a territory to read its name. “Compare” overlays today’s borders as a dashed blue line. The link keeps the date, the view, the comparison and the point you chose. “Film” travels through the centuries, “This place” tells you which states held a point, “Lives” follows one country and “Two dates” compares two maps with a line you can drag.",
     ),
   },
   {
@@ -285,8 +293,8 @@ const sources = [
     t("Copernicus Sentinel-2 · Detalle de cumbres", "Copernicus Sentinel-2 · Summit detail"),
     "./layers/sources/sources.txt",
     t(
-      "Contains modified Copernicus Sentinel data (2024, 2025). Recortes de siete cumbres a partir de las bandas de 10 m, ajustados para conservar el detalle en la nieve. Consulta las fechas en el enlace.",
-      "Contains modified Copernicus Sentinel data (2024, 2025). Crops of seven summits from the 10 m bands, adjusted to keep detail in the snow. See the link for dates.",
+      "Contains modified Copernicus Sentinel data (2023, 2024, 2025). Recortes de quince paisajes a partir de las bandas de 10 m, ajustados para conservar el detalle en la nieve. Consulta las fechas en el enlace.",
+      "Contains modified Copernicus Sentinel data (2023, 2024, 2025). Crops of fifteen landscapes from the 10 m bands, adjusted to keep detail in the snow. See the link for dates.",
     ),
   ],
   [

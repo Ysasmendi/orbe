@@ -5,7 +5,8 @@ import { Solver } from "./engine.ts"
 import type { Materials } from "./solve.ts"
 import { cellOf } from "./simulate.ts"
 import type { Ground } from "./simulate.ts"
-import { judge, palette, rulesOf, seedsOf } from "./rules.ts"
+import { judge, rulesOf, seedsOf } from "./rules.ts"
+import { territories } from "../palette.ts"
 import type { Origins, Verdict } from "./rules.ts"
 import { MOST_FOUNDED, writePlan } from "./plan.ts"
 import type { Plan } from "./plan.ts"
@@ -97,7 +98,7 @@ export class Lab implements Painted {
     }
   }
   tints() {
-    return this.state.nations.map(({ colour }) => tintOf(palette[colour]))
+    return this.state.nations.map(({ colour }) => tintOf(territories[colour]))
   }
   get chosen() {
     const { selected } = this.state
@@ -173,7 +174,7 @@ export class Lab implements Painted {
       for (const nation of nations) {
         if (nation.colour >= 0) continue
         // Any colour that no neighbour has, or the one of the smallest.
-        const taken = palette.map((_, c) =>
+        const taken = territories.map((_, c) =>
           nation.neighbours.reduce((sum, k) => sum + (nations[k].colour === c ? nations[k].km2 : 0), 0),
         )
         nation.colour = taken.indexOf(Math.min(...taken))
