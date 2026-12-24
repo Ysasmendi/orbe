@@ -4,6 +4,7 @@ import {
   BookOpen,
   Clock3,
   Music,
+  PencilLine,
   Plane,
   Sunrise,
   Mountain,
@@ -54,6 +55,11 @@ const gestures = [
     icon: Plane,
     title: "Volar sobre la línea",
     body: "Pulsa «Recorrer frontera». Arrastra el perfil para cambiar de posición o pulsa un punto azul para visitar un lugar histórico. Pulsa la fecha para leer la cronología. Con «Volver» retomas ese punto del vuelo en pausa. Ajusta la altura, la velocidad y el sentido. Al mover la cámara se pausa el vuelo. Reanúdalo con el botón de reproducción o con la barra espaciadora.",
+  },
+  {
+    icon: PencilLine,
+    title: "Trazar tu propia frontera",
+    body: "Abre «Trazar» o pulsa «Trázala tú» en una ficha. Arrastra desde un punto dorado hasta el otro, o toca el mapa para avanzar en línea recta. Con «Mover» el arrastre desplaza el mapa. Dos dedos lo mueven siempre. Con el teclado, lleva el centro del mapa con las flechas y pulsa Intro para añadir un punto. Al comparar verás la línea real, la tierra que cambiaría de país y el motivo del trazado.",
   },
   {
     icon: Clock3,

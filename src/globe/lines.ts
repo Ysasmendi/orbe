@@ -8,6 +8,8 @@ import type { TileCache } from "./tiles.ts"
 import type { Discovery, Overlay } from "../layers.ts"
 import { OverlayPainter, nearest } from "./overlays.ts"
 import type { Projected, HitArea } from "./overlays.ts"
+import { drawSketch } from "./sketch.ts"
+import type { Tracer } from "./tracer.ts"
 
 type Knot = [number, number, number, number, number]
 
@@ -20,6 +22,7 @@ export type BorderStyle = {
   overlay?: Overlay
   cursor?: Position
   hotspot?: Discovery
+  tracer?: Tracer
   relief: boolean
 }
 
@@ -194,6 +197,10 @@ export class Boundaries {
     const { enabled, shown, selection, hover, relief } = style
     ctx.clearRect(0, 0, view.width, view.height)
     this.visible = []
+    if (style.tracer) {
+      const project = (points: Point[]) => this.path(points, view, tiles, relief)
+      return drawSketch(ctx, view, tiles, project, relief, style.tracer)
+    }
     const extras = () =>
       this.overlays.draw(
         ctx,

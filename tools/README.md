@@ -69,6 +69,10 @@ Cada parada en [stories](../src/stories/) identifica el episodio, su fecha y lug
 
 Las pruebas de [historia](../tests/history.test.ts) verifican identificadores, enlaces, áreas, ilustraciones y el encuadre de los recorridos. Tras cambiar las fechas o los relatos, ejecuta también las pruebas de navegación con `npm run build` y `npm run test:e2e -- atlas-layers`.
 
+## Retos de «Traza tu frontera»
+
+Los encargos están en `challenges`, dentro de [trace.ts](../src/trace.ts). El texto plantea la situación sin revelar en qué se apoya la línea. La explicación final sale de `borders.psv` y `chronicles.psv`. Tras añadir un reto, ejecuta `npm run build`, deja abierta la vista previa en el puerto 4173 y crea su imagen con `node tools/challenges.mjs`. La compilación genera las páginas para compartir con [previews.ts](previews.ts).
+
 ## Revisar una frontera
 
 Cada fila de [borders.psv](borders.psv) contiene cuatro campos separados por `|`. La pareja utiliza los identificadores de Natural Earth en orden alfabético. Después vienen el código de clasificación, el número opcional del estudio histórico y la nota en español.

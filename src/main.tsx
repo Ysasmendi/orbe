@@ -3,6 +3,7 @@ import App from "./App"
 import "./style.css"
 import "./ui/layers.css"
 import "./ui/flight.css"
+import "./ui/trace.css"
 import "./ui/stories.css"
 
 createRoot(document.getElementById("root")!).render(<App />)

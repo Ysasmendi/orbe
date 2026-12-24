@@ -1,16 +1,30 @@
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import { Bookmark, Check, CircleHelp, Eye, Maximize, Minimize, SlidersHorizontal } from "lucide-react"
 import { categories, fetchAreas, fetchAtlas, types } from "./atlas"
 import type { Areas, Atlas, Category, Selection } from "./atlas"
 import { byChapter, chapters, forMap, fromLink, linkOf } from "./explore"
 import type { Destination } from "./explore"
-import { HOME, clamp } from "./geo"
+import { HOME, clamp, wrap } from "./geo"
 import { panoramas, reliefLevels } from "./globe/camera"
 import type { Pose, Viewport, Panorama } from "./globe/camera"
 import { sunBearing } from "./globe/lighting"
 import { Flight } from "./ui/Flight"
 import { Expedition } from "./globe/flight"
 import type { Stop } from "./records"
+import { Tracer } from "./globe/tracer"
+import { nameSpots, readTrace, routeOf, writeTrace } from "./trace"
+import { postcard } from "./postcard"
+import { TraceBoard, TraceLibrary, TraceResult } from "./ui/Trace"
+import type { Attempts } from "./ui/Trace"
 import { Globe } from "./globe/engine"
 import { initialLayers } from "./globe/renderer"
 import type { Layers } from "./globe/renderer"
@@ -35,15 +49,25 @@ import { collection, groups, groupKeys, planetLink } from "./layers"
 import { epochByYear, epochById, mapId } from "./epochs"
 import type { Epoch } from "./epochs"
 import type { Discovery, Group } from "./layers"
+import type { Point, Position } from "./geo"
 
 type WindowName =
-  "layers" | "settings" | "search" | "music" | "legend" | "catalog" | "help" | "method" | "stories"
+  "layers" | "settings" | "search" | "music" | "legend" | "catalog" | "help" | "method" | "stories" | "trace"
 type Hover = Parameters<ConstructorParameters<typeof Globe>[3]["hover"]>[0]
 const startPose = { ...HOME, bearing: 0, tilt: 0, range: 23500 }
 const savedList = () => {
   const values = readStored<unknown>("saved", [])
   return Array.isArray(values) ? values.filter((value): value is string => typeof value === "string") : []
 }
+const savedAttempts = () => {
+  const values = readStored<Attempts>("traces", {})
+  const valid = Object.entries(Object(values) as Attempts).filter(
+    ([, v]) => Number.isFinite(v?.best) && typeof v.line === "string",
+  )
+  return Object.fromEntries(valid)
+}
+const quiet = () => () => {}
+const nothing = () => false
 
 export default function App() {
   const view = useRef<HTMLDivElement>(null)
@@ -98,6 +122,13 @@ export default function App() {
   }, [])
   const [reading, play] = useState(false)
   const [expedition, setExpedition] = useState<Expedition>()
+  const [tracer, setTracer] = useState<Tracer>()
+  const traced = useSyncExternalStore(
+    tracer?.subscribe ?? quiet,
+    tracer ? () => !!tracer.snapshot().result : nothing,
+  )
+  const [attempts, setAttempts] = useState(savedAttempts)
+  const ownLine = useRef<Point[] | undefined>(undefined)
   const sheet = (!!target || !!discovery) && !epoch && !expedition
   const onDiscover = useRef<(item: Discovery) => void>(() => {})
   const close = () => setPanel(undefined)
@@ -168,15 +199,31 @@ export default function App() {
             ? { kind: "border", id: expedition.course.border.pair }
             : forMap(target),
         relief: layers.relief || panoramic,
-        overlay: expedition || panoramic ? undefined : overlay,
+        overlay: tracer || expedition || panoramic ? undefined : overlay,
       },
       panoramic
         ? { ...layers, relief: true, clouds: false, contours: false, cycle: false, hour: 15 }
-        : layers,
-      (sheet || !!scene) && !hidden,
+        : tracer
+          ? { ...layers, clouds: false }
+          : layers,
+      (sheet || !!scene || !!tracer) && !hidden,
       spin,
     )
-  }, [enabled, shown, byOrigin, target, layers, spin, hidden, panoramic, sheet, overlay, epoch, expedition])
+  }, [
+    enabled,
+    shown,
+    byOrigin,
+    target,
+    layers,
+    spin,
+    hidden,
+    panoramic,
+    sheet,
+    overlay,
+    epoch,
+    expedition,
+    tracer,
+  ])
 
   function notify(text: string) {
     clearTimeout(toastTimer.current)
@@ -214,7 +261,111 @@ export default function App() {
     } else globe.fly(atlas.countries[destination.id], globe.hardware ? undefined : 0)
   }
 
+  // Fit the whole border in the map that the panels leave free. Panels
+  // change size when the text or the window does.
+  const traceArea = useCallback(
+    (area?: Viewport) => {
+      const globe = map.current
+      if (!globe) return
+      const before = globe.rig.readingArea
+      globe.rig.readingArea = area
+      if (!area || !tracer) return
+      if (before && Math.abs(before.width - area.width) + Math.abs(before.height - area.height) < 90) return
+      const { points, frame } = tracer.route
+      const line = tracer.snapshot().result?.line ?? []
+      const wide = [...points, ...line].map(([lon, lat]) => ({
+        lon: frame.lon + wrap(lon - frame.lon) * 1.16,
+        lat: clamp(frame.lat + (lat - frame.lat) * 1.16, -88, 88),
+      }))
+      globe.rig.frame(frame, wide)
+    },
+    [tracer],
+  )
+  function stopTrace() {
+    if (!tracer) return
+    ownLine.current = undefined
+    map.current?.trace()
+    setTracer(undefined)
+  }
+  function startTrace(pair: string, text?: string) {
+    const globe = map.current
+    const route = atlas && Object.hasOwn(atlas.borders, pair) ? routeOf(atlas.borders[pair]) : undefined
+    if (!globe || !route) return false
+    interrupt()
+    stopExpedition()
+    close()
+    world.reset()
+    setHover(undefined)
+    setDisplay("visible")
+    setTarget(undefined)
+    setTrail([])
+    const line = text ? readTrace(route, text) : undefined
+    if (text && !line) notify("El dibujo del enlace no se puede leer")
+    // Opening your own link again shows the result, not a challenge.
+    const own = line && Object.hasOwn(attempts, pair) && attempts[pair].line === text
+    ownLine.current = own ? line : undefined
+    const next = new Tracer(route, own ? undefined : line)
+    globe.trace(next)
+    setTracer(next)
+    setHash("#traza/" + pair + (line ? "/" + text : ""))
+    return true
+  }
+  // Country outlines arrive after the borders themselves.
+  useEffect(() => {
+    const globe = map.current
+    if (!tracer || !loaded || !globe || !atlas) return
+    tracer.spots = nameSpots(tracer.route, globe.reach)
+    if (ownLine.current) tracer.restore(ownLine.current, atlas, globe.reach, globe.ground)
+    globe.trace(tracer)
+  }, [tracer, loaded, atlas])
+  function compareTrace() {
+    const globe = map.current
+    if (!globe || !atlas || !tracer) return
+    tracer.compare(atlas, globe.reach, globe.ground, !globe.rig.reducedMotion)
+    const { result } = tracer.snapshot()
+    if (!result) return
+    const { pair } = tracer.route.border
+    const best = Math.max(result.share, Object.hasOwn(attempts, pair) ? attempts[pair].best : 0)
+    const list = { ...attempts, [pair]: { best, line: writeTrace(tracer.route, result.line) } }
+    setAttempts(list)
+    store("traces", list)
+    setHash(tracer.link())
+  }
+  function leaveTrace() {
+    stopTrace()
+    changeHash()
+  }
+  function shareTrace() {
+    if (!tracer) return
+    const [, pair, line] = tracer.link().split("/")
+    // The page in /traza/ only exists in a build. It adds a preview.
+    const page = import.meta.env.DEV ? tracer.link() : "./traza/" + pair + ".html#" + line
+    void writeClipboard(new URL(page, location.href).href, "Enlace del reto copiado")
+  }
+  async function savePicture() {
+    const globe = map.current
+    if (!globe || !tracer) return
+    try {
+      const credit =
+        "Relieve NOAA ETOPO · NASA Blue Marble · Natural Earth" +
+        (showingPhoto ? " · EOxCloudless, Copernicus Sentinel 2016" + (edition ? " y " + edition : "") : "")
+      const picture = await postcard(globe, tracer, credit)
+      const link = document.createElement("a")
+      link.href = URL.createObjectURL(picture)
+      link.download = "orbe-" + tracer.route.border.pair.toLowerCase() + ".jpg"
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
+      notify("Imagen guardada")
+    } catch {
+      notify("No se pudo crear la imagen")
+    }
+  }
+  const lookAt = (place: Position, km: number) => {
+    map.current?.rig.fly({ ...place, span: clamp(km * 3.2, 40, 1500) }, 0)
+  }
+
   function stopExpedition() {
+    stopTrace()
     const globe = map.current
     if (globe?.expedition) {
       globe.expedition = undefined
@@ -228,6 +379,7 @@ export default function App() {
       border = atlas?.borders[pair]
     if (!globe || !border) return
     interrupt()
+    stopTrace()
     close()
     world.reset()
     setShown(types)
@@ -502,7 +654,7 @@ export default function App() {
     if (!hidden && !panel) find(item)
   }
   onPick.current = (s) => {
-    if (hidden || panel || !atlas) return
+    if (hidden || panel || tracer || !atlas) return
     if (s) visit(s)
     else if (!epoch) dismiss()
   }
@@ -525,6 +677,13 @@ export default function App() {
     }
     const [, key, values] = hash.split("/")
     if (hash.startsWith("#vuelo/") && reopenFlight(hash)) return
+    if (hash === "#traza") {
+      dismiss()
+      setHash(hash)
+      setPanel("trace")
+      return
+    }
+    if (hash.startsWith("#traza/") && startTrace(key, values)) return
     if (hash.startsWith("#capa/") && groupKeys.includes(key as Group) && values) {
       collection(key as Group)
         .then((items) => {
@@ -584,7 +743,15 @@ export default function App() {
   }, [atlas])
 
   useEffect(() => {
-    if (!panel || panel === "catalog" || panel === "help" || panel === "method" || panel === "stories") return
+    if (
+      !panel ||
+      panel === "catalog" ||
+      panel === "help" ||
+      panel === "method" ||
+      panel === "stories" ||
+      panel === "trace"
+    )
+      return
     const outside = (e: PointerEvent) => {
       if (!(e.target as Element).closest("[data-window]")) {
         if (view.current?.contains(e.target as Node)) e.stopPropagation()
@@ -629,19 +796,23 @@ export default function App() {
   async function copy() {
     if (epoch) setHash(timeHash(epoch))
     if (expedition) setHash(expedition.link())
+    await writeClipboard(location.href, "Enlace copiado")
+  }
+
+  async function writeClipboard(text: string, message: string) {
     try {
-      await navigator.clipboard.writeText(location.href)
-      notify("Enlace copiado")
+      await navigator.clipboard.writeText(text)
+      notify(message)
     } catch {
       const input = document.createElement("textarea")
-      input.value = location.href
+      input.value = text
       input.style.position = "fixed"
       input.style.left = "-200vw"
       document.body.append(input)
       input.select()
       const success = document.execCommand("copy")
       input.remove()
-      notify(success ? "Enlace copiado" : "Copia la dirección de esta página")
+      notify(success ? message : "Copia la dirección de esta página")
     }
   }
 
@@ -712,12 +883,23 @@ export default function App() {
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      const isDialog = panel === "catalog" || panel === "method" || panel === "help" || panel === "stories"
+      const isDialog =
+        panel === "catalog" ||
+        panel === "method" ||
+        panel === "help" ||
+        panel === "stories" ||
+        panel === "trace"
+      if (tracer && !isDialog && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault()
+        tracer.undo()
+        return
+      }
       if (e.metaKey || e.ctrlKey || e.altKey || isDialog) return
       const k = e.key.toLowerCase()
       if (k === "escape") {
         if (hidden) hide()
         else if (panel) close()
+        else if (tracer) leaveTrace()
         else if (expedition) finishFlight()
         else if (scene && epoch) time(epoch)
         else if (epoch) leaveTime()
@@ -754,6 +936,10 @@ export default function App() {
     return () => window.removeEventListener("keydown", down)
   })
 
+  const traceable = useMemo(
+    () => atlas && target?.kind === "border" && !!routeOf(atlas.borders[target.id]),
+    [atlas, target],
+  )
   const globe = map.current
   const windows = panel !== undefined
   const status = ready ? (hardware ? "3d" : "2d") : undefined
@@ -769,7 +955,8 @@ export default function App() {
     <main
       className={
         "app" +
-        (sheet ? " has-detail" : "") +
+        (sheet || traced ? " has-detail" : "") +
+        (tracer ? " trace-mode" : "") +
         (epoch ? " history-mode" : "") +
         (scene ? " story-mode" : "") +
         (expedition ? " on-flight" : "") +
@@ -883,8 +1070,13 @@ export default function App() {
             }}
           />
         )}
-        {!sheet && !expedition && (
+        {!sheet && !expedition && !tracer && (
           <LayerDock
+            trace={() => {
+              if (!atlas) return notify("Cargando el atlas…")
+              open("trace")
+            }}
+            tracing={panel === "trace"}
             state={world}
             open={panel === "layers"}
             layers={() => (panel === "layers" ? close() : showLayers())}
@@ -909,7 +1101,42 @@ export default function App() {
             go={read}
           />
         )}
-        {expedition && atlas ? (
+        {atlas && panel === "trace" && (
+          <TraceLibrary
+            atlas={atlas}
+            attempts={attempts}
+            close={() => {
+              if (location.hash === "#traza") changeHash()
+              close()
+            }}
+            go={startTrace}
+          />
+        )}
+        {tracer && traced ? (
+          <TraceResult
+            key={tracer.route.border.pair}
+            tracer={tracer}
+            layout={traceArea}
+            close={leaveTrace}
+            again={() => {
+              tracer.clear()
+              setHash("#traza/" + tracer.route.border.pair)
+            }}
+            library={() => setPanel("trace")}
+            locate={lookAt}
+            border={() => visit({ kind: "border", id: tracer.route.border.pair })}
+            share={shareTrace}
+            save={savePicture}
+          />
+        ) : tracer ? (
+          <TraceBoard
+            tracer={tracer}
+            ready={loaded}
+            compare={compareTrace}
+            close={leaveTrace}
+            layout={traceArea}
+          />
+        ) : expedition && atlas ? (
           <Flight
             key={expedition.course.border.pair}
             atlas={atlas}
@@ -973,6 +1200,7 @@ export default function App() {
                 if (target.kind === "border") flyBorder(target.id, target.section, undefined, undefined, stop)
               },
               time,
+              trace: traceable ? () => void startTrace(target.id) : undefined,
             }}
             {...{ target, atlas, bookmark, copy, tour, setTour }}
             colors={{
@@ -1008,7 +1236,7 @@ export default function App() {
         <NavControls {...{ globe, home, pose, setPose, hardware }} />
         <Footer
           {...{ pose, hide, random }}
-          selected={sheet || !!epoch || !!expedition}
+          selected={sheet || !!epoch || !!expedition || !!tracer}
           onlineIssue={localOnly}
           explore={() => openCatalog()}
           help={() => open("help")}

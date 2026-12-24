@@ -26,6 +26,20 @@ El buscador reconoce países, códigos, parejas de vecinos, accidentes geográfi
 
 [![El Everest al amanecer con la frontera entre China y Nepal](docs/amanecer.jpg)](https://orbe.jaimedelatorre.com/#viaje/everest/amanecer)
 
+## Traza tu frontera
+
+Pulsa [**Trazar**](https://orbe.jaimedelatorre.com/#traza) y Orbe borra la línea entre dos países. Quedan el relieve y dos puntos dorados. Arrastra de uno a otro, o toca el mapa para avanzar en tramos rectos, y pulsa **Comparar con la real**.
+
+[![Línea dibujada a mano entre España y Francia, comparada con la frontera real sobre los Pirineos](docs/trazar.jpg)](https://orbe.jaimedelatorre.com/#traza/ESP-FRA)
+
+- La ficha del resultado dice qué parte de la frontera real queda cerca de tu línea. El margen es el 2,5 % de la distancia entre los extremos, con un mínimo de 2 km.
+- La tierra coloreada cambiaría de país con tu trazado. El cálculo recorta el espacio entre las dos líneas con los contornos actuales, por lo que el mar y los terceros países no cuentan.
+- **Por qué va por ahí** explica el origen de la línea y se detiene en el lugar donde más os separáis. Si hay un episodio de la cronología cerca, lo muestra.
+- **Tu criterio** se deduce de la altura del suelo a ambos lados del dibujo. Distingue si buscas las alturas, sigues los valles o tiras una recta. Es una estimación.
+- **Retar a alguien** copia un enlace con tu dibujo. Quien lo abre traza primero la suya y después ve las dos. **Guardar imagen** crea una postal con el resultado.
+
+Hay doce retos con su propio encargo y uno distinto cada día. El botón **Trázala tú** aparece en las fichas de 319 fronteras. Faltan las que rodean un país entero, como la de Lesoto, y las de pocos kilómetros. En los Pirineos, la comparación salta Andorra y deja fuera el enclave de Llívia.
+
 ## Diez relatos, cien paradas
 
 Abre [**Relatos**](https://orbe.jaimedelatorre.com/#relatos) para seguir una historia sobre el globo. Elige un número, pulsa el nombre del lugar o avanza con las flechas de la ficha. **Ruta** aleja la cámara para situar las paradas. En el recorrido de la plata muestra la travesía de Cebú a Acapulco. La mira devuelve la cámara al lugar elegido. **Reproducir** avanza cada 30 segundos, se detiene cuando mueves el mapa y espera si cambias de pestaña.
@@ -93,7 +107,7 @@ npm run build
 npm run preview
 ```
 
-Sirve el contenido de `dist/` por HTTP o HTTPS. Los recursos usan rutas relativas y los destinos viven en el fragmento de la URL. Funciona también en un subdirectorio, sin reescrituras de rutas. Ejemplos de entrada son `/#viaje/everest`, `/#frontera/ESP-FRA`, `/#pais/CHL` y `/#paisaje/q208081`.
+Sirve el contenido de `dist/` por HTTP o HTTPS. Los recursos usan rutas relativas y los destinos viven en el fragmento de la URL. La compilación añade en `traza/` una página pequeña por frontera para que los retos compartidos tengan título e imagen propios. Funciona también en un subdirectorio, sin reescrituras de rutas. Ejemplos de entrada son `/#viaje/everest`, `/#frontera/ESP-FRA`, `/#pais/CHL` y `/#paisaje/q208081`.
 
 ### Controles
 
@@ -112,6 +126,7 @@ Los cuatro botones que rodean la brújula permiten hacer ajustes precisos. Una p
 | Ver las montañas de perfil | Al acercarse, pulsar la montaña o el sol |
 | Leer una frontera o país | Pulsar una línea o el interior del territorio con Fronteras activo |
 | Buscar | `/` |
+| Trazar una frontera | Arrastrar, tocar o llevar el centro del mapa con las flechas y pulsar `Intro`. `Ctrl` o `Cmd` y `Z` deshace |
 | Alternar fronteras, controles, música o pantalla completa | `B`, `H`, `M`, `F` |
 | Volver a la vista inicial | `R` o el botón del globo |
 | Cerrar o salir del modo inmersivo | `Esc` |
@@ -144,7 +159,7 @@ La clasificación combina interpretación histórica con estimaciones sobre la f
 - El reloj solar simula un equinoccio en el meridiano central. Puedes elegir la hora o reproducir el día completo. La luz, la bruma, las nubes volumétricas y los reflejos en el agua son simulaciones. El tiempo meteorológico y las imágenes de satélite no son en directo.
 - Al acercarte, el navegador puede solicitar elevación a Mapzen Terrain Tiles en AWS, cobertura de suelo a ESA WorldCover a través de Terrascope y textura de Sentinel-2 a EOxCloudless 2016. Una máscara limita el uso de las imágenes a superficies naturales. La cobertura, su precisión y la resolución varían por zona. Pueden quedar trazas de actividad humana. Puedes quitar la **Textura satelital**. Hay teselas de detalle incluidas para una selección de vuelos. Si falla la red, se conserva la mejor vista local disponible.
 - En el Everest, el Teide, el Aneto, el Aconcagua, el Mont Blanc, el Kilimanjaro y el Fuji se añade una toma local de **Sentinel-2 de 2024 o 2025**, calculada a partir de las bandas de 10 m para conservar la textura en nieve y roca. Consulta las fechas de adquisición exactas en las fuentes. Los enlaces de un viaje admiten `/amanecer` y `/atardecer` al final.
-- Desactiva **Detalle en línea** para impedir nuevas solicitudes de cartografía a terceros. Los lugares guardados, el nivel de relieve y el volumen se conservan en el almacenamiento local de ese navegador. No hay cuentas, geolocalización ni analítica.
+- Desactiva **Detalle en línea** para impedir nuevas solicitudes de cartografía a terceros. Los lugares guardados, tus trazados, el nivel de relieve y el volumen se conservan en el almacenamiento local de ese navegador. No hay cuentas, geolocalización ni analítica.
 - La música empieza tras una acción del usuario. Web Audio interpreta seis piezas originales de unos 25 minutos y medio en conjunto, con 124 muestras y 18 voces instrumentales de *Versilian Studios Chamber Orchestra 2 Community Edition*, síntesis y reverberación estéreo. La orquestación sigue la altura del terreno, la superficie, la latitud, la distancia, la hora y el vuelo. El viento, las olas y los truenos tienen volumen independiente de la música. El reproductor solo carga las grabaciones de la tabla al pedir una descarga.
 
 ## Escuchar fuera del mapa
