@@ -33,6 +33,32 @@ const worldPage = `<!doctype html>
 </html>
 `
 
+// The story itself is in the link, where no server can read it. The preview
+// can only say what kind of page it is, and that Orbe did not write it.
+const talePage = `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>La historia de un visitante · Orbe</title>
+<meta name="description" content="Una historia sobre el globo, hecha por un visitante con Orbe. Orbe no ha comprobado su contenido.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="Orbe">
+<meta property="og:title" content="Alguien te cuenta una historia sobre el globo">
+<meta property="og:description" content="La ha hecho un visitante con Orbe. Orbe no ha comprobado su contenido.">
+<meta property="og:url" content="${site}historia.html">
+<meta property="og:image" content="${site}studio/historia.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script>location.replace("./" + (/^#[\\w-]+$/.test(location.hash) ? "#historia/" + location.hash.slice(1) : "#crear"))</script>
+</head>
+<body style="background:#050914;color:#fcf4e2;font-family:sans-serif">
+<p><a style="color:#efca91" href="./#crear">Abrir Orbe</a></p>
+</body>
+</html>
+`
+
 /** Whatever follows # never reaches a server, so every shared address had
  * the same preview. Write one small page per border that names it and then
  * sends the visitor on to the globe, keeping the drawing in the link. */
@@ -42,6 +68,7 @@ export function previewPages(): Plugin {
     apply: "build",
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "mundo.html", source: worldPage })
+      this.emitFile({ type: "asset", fileName: "historia.html", source: talePage })
       const atlas = unpack(read("countries"), read("borders"))
       for (const border of Object.values(atlas.borders)) {
         if (!routeOf(border)) continue

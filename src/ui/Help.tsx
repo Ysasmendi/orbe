@@ -6,6 +6,7 @@ import {
   Earth,
   Music,
   PencilLine,
+  PenTool,
   Plane,
   Sunrise,
   Mountain,
@@ -66,6 +67,11 @@ const gestures = [
     icon: Earth,
     title: "Crear mundos posibles",
     body: "Abre «Mundos» y los países crecerán desde sus capitales sobre el relieve real. Cambia lo que cuesta cruzar montañas, ríos y mares. Toca un país para ver sus vecinos o quitarlo. Con «Fundar», toca tierra firme para poner una capital nueva. «Comparar» dibuja las fronteras de hoy, con trazo grueso donde reaparecen y con puntos donde no. La barra espaciadora reproduce y detiene el avance.",
+  },
+  {
+    icon: PenTool,
+    title: "Crear tu propia historia",
+    body: "Abre «Crear» y escribe una lista de lugares, copia un ejemplo o empieza de cero. En cada escena pones paradas, rutas, dibujos y textos, y eliges la época y la luz. La vista se guarda al mover el mapa. «Presentar» la muestra a pantalla completa y se maneja con las flechas. «Compartir» la mete entera en un enlace o en un archivo. Se guarda solo en este navegador.",
   },
   {
     icon: Clock3,

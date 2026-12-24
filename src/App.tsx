@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -55,9 +57,13 @@ import { useLayers } from "./ui/useLayers"
 import { collection, groups, groupKeys, planetLink } from "./layers"
 import { epochByYear, epochById, mapId } from "./epochs"
 import type { Epoch } from "./epochs"
+import type { Start as StudioStart } from "./studio/Studio"
+import { readLink } from "./studio/format"
+import type { Stage } from "./studio/stage"
 import type { Discovery, Group } from "./layers"
 import type { Point, Position } from "./geo"
 
+const Studio = lazy(() => import("./studio/Studio"))
 type WindowName =
   "layers" | "settings" | "search" | "music" | "legend" | "catalog" | "help" | "method" | "stories" | "trace"
 type Hover = Parameters<ConstructorParameters<typeof Globe>[3]["hover"]>[0]
@@ -149,6 +155,9 @@ export default function App() {
   const [attempts, setAttempts] = useState(savedAttempts)
   const [lab, setLab] = useState<Lab>()
   const [site, setSite] = useState<Position>()
+  const [studio, setStudio] = useState<StudioStart>()
+  const [stage, setStage] = useState<Stage>()
+  const [handled, setHandled] = useState(0)
   const onSettle = useRef<(place?: Position) => void>(() => {})
   const ownLine = useRef<Point[] | undefined>(undefined)
   const sheet = (!!target || !!discovery) && !epoch && !expedition
@@ -158,6 +167,7 @@ export default function App() {
     setSpin(false)
     setTour(false)
     play(false)
+    setHandled((n) => n + 1)
   }
 
   useEffect(() => {
@@ -213,8 +223,8 @@ export default function App() {
   useEffect(() => {
     map.current?.styleMap(
       {
-        enabled: enabled && !panoramic,
-        shown,
+        enabled: stage ? stage.borders : enabled && !panoramic,
+        shown: stage ? types : shown,
         byOrigin,
         selection: epoch
           ? undefined
@@ -222,14 +232,16 @@ export default function App() {
             ? { kind: "border", id: expedition.course.border.pair }
             : forMap(target),
         relief: layers.relief || panoramic,
-        overlay: tracer || lab || expedition || panoramic ? undefined : overlay,
+        overlay: stage ? stage.overlay : tracer || lab || expedition || panoramic ? undefined : overlay,
       },
       panoramic
         ? { ...layers, relief: true, clouds: false, contours: false, cycle: false, hour: 15 }
-        : tracer || lab
-          ? { ...layers, clouds: false }
-          : layers,
-      (sheet || !!scene || !!tracer || !!lab) && !hidden,
+        : stage
+          ? { ...layers, clouds: false, hour: stage.hour }
+          : tracer || lab
+            ? { ...layers, clouds: false }
+            : layers,
+      (sheet || !!scene || !!tracer || !!lab || !!stage) && !hidden,
       spin,
     )
   }, [
@@ -247,6 +259,7 @@ export default function App() {
     expedition,
     tracer,
     lab,
+    stage,
   ])
 
   function notify(text: string) {
@@ -468,7 +481,22 @@ export default function App() {
     globe.fly({ ...place, span: Math.max(900, (place.span ?? 1200) * 1.25) }, 0)
   }
 
+  /** Open the studio on top of a clean globe. */
+  function openStudio(start: StudioStart) {
+    if (!map.current || !atlas) return notify("Cargando el atlas…")
+    interrupt()
+    stopExpedition()
+    close()
+    world.reset()
+    setHover(undefined)
+    setDisplay("visible")
+    setTarget(undefined)
+    setTrail([])
+    setByOrigin(false)
+    setStudio(start)
+  }
   function stopExpedition() {
+    setStudio(undefined)
     stopTrace()
     stopWorld()
     const globe = map.current
@@ -763,7 +791,7 @@ export default function App() {
     if (!hidden && !panel) find(item)
   }
   onPick.current = (s) => {
-    if (hidden || panel || tracer || !atlas) return
+    if (hidden || panel || tracer || studio || !atlas) return
     if (s) visit(s)
     else if (!epoch) dismiss()
   }
@@ -785,6 +813,16 @@ export default function App() {
       return
     }
     const [, key, values] = hash.split("/")
+    if (hash === "#crear" || hash.startsWith("#crear/")) return openStudio({ id: key })
+    if (hash.startsWith("#historia/")) {
+      void readLink(hash).then((tale) => {
+        if (location.hash !== hash) return
+        if (tale) return openStudio({ tale, link: hash })
+        changeHash()
+        notify("El enlace de la historia está incompleto o dañado")
+      })
+      return
+    }
     if (hash.startsWith("#vuelo/") && reopenFlight(hash)) return
     if (hash === "#traza") {
       dismiss()
@@ -993,6 +1031,8 @@ export default function App() {
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      // The studio has its own keys.
+      if (studio) return
       const isDialog =
         panel === "catalog" ||
         panel === "method" ||
@@ -1076,6 +1116,8 @@ export default function App() {
         (sheet || traced ? " has-detail" : "") +
         (tracer ? " trace-mode" : "") +
         (lab ? " realm-mode" : "") +
+        (studio ? " studio-mode" : "") +
+        (stage ? " studio-open" : "") +
         (epoch ? " history-mode" : "") +
         (scene ? " story-mode" : "") +
         (expedition ? " on-flight" : "") +
@@ -1189,8 +1231,28 @@ export default function App() {
             }}
           />
         )}
+        {studio && atlas && globe && (
+          <Suspense fallback={null}>
+            <Studio
+              start={studio}
+              globe={globe}
+              atlas={atlas}
+              pose={pose}
+              setStage={setStage}
+              setHash={setHash}
+              stopped={handled}
+              notify={notify}
+              copyText={writeClipboard}
+              close={() => {
+                setStudio(undefined)
+                changeHash()
+              }}
+            />
+          </Suspense>
+        )}
         {!sheet && !expedition && !tracer && !lab && (
           <LayerDock
+            create={() => openStudio({})}
             trace={() => {
               if (!atlas) return notify("Cargando el atlas…")
               open("trace")

@@ -17,6 +17,7 @@ import {
   Mountain,
   MountainSnow,
   PencilLine,
+  PenTool,
   Search,
   Swords,
   Waypoints,
@@ -54,6 +55,7 @@ export function LayerDock({
   trace,
   tracing,
   worlds,
+  create,
   open,
 }: {
   state: LayerState
@@ -64,6 +66,7 @@ export function LayerDock({
   trace: () => void
   tracing: boolean
   worlds: () => void
+  create: () => void
   open: boolean
 }) {
   return (
@@ -88,6 +91,10 @@ export function LayerDock({
       <i />
       <button aria-label="Mundos posibles" onClick={worlds}>
         <Earth size={17} /> Mundos
+      </button>
+      <i />
+      <button aria-label="Crea tu historia" onClick={create}>
+        <PenTool size={17} /> Crear
       </button>
     </div>
   )
