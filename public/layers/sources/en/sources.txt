@@ -26,6 +26,20 @@ history.py, together with the table of names early-names.psv. The program also
 reads atlas/countries.json. It requires Python 3, Shapely and pyshp.
 https://www.gnu.org/licenses/gpl-3.0.html
 
+Time machine measurements
+The program lives.ts, under GPL 3.0, measures the world maps on a grid of a
+quarter of a degree. It works out the area of each name, the position of its
+label and the land that changes name between two consecutive maps.
+lives-1871.json derives only from the maps up to 1871 and is distributed under
+GPL 3.0. lives-2019.json derives only from the maps from 1900 onwards and is
+distributed under CC BY-NC-SA 4.0, for non-commercial use. No change is measured
+between 1871 and 1900. The figures are approximate and small territories may be
+missing.
+en/territories.json gives the English names of both collections.
+The grouping of names into a single life and the scale of certainty are Orbe’s
+own readings, not data from the sources. The 151 events link to articles on the
+English Wikipedia.
+
 United States from 1783 to 1869 · Regional series of 15 maps
 Peter Siczewicz. U.S. Historical States and Territories (Generalized .001 deg).
 Emily Kelley, digital compiler. Atlas of Historical County Boundaries,
