@@ -15,6 +15,7 @@ import {
   SunMoon,
   Bookmark,
   Check,
+  Compass,
   CircleHelp,
   Eye,
   Maximize,
@@ -22,10 +23,10 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react"
-import { localized, same, t } from "./i18n"
+import { addressIn, lang, localized, same, t } from "./i18n"
 import { categories, fetchAreas, fetchAtlas, types } from "./atlas"
 import type { Areas, Atlas, Category, Selection } from "./atlas"
-import { byChapter, chapters, forMap, fromLink, linkOf } from "./explore"
+import { byChapter, chapters, describe, forMap, fromLink, linkOf } from "./explore"
 import type { Destination } from "./explore"
 import { linesArrived, planetArrived } from "./device"
 import { HOME, R, angular, clamp, coordinate, wrap } from "./geo"
@@ -66,12 +67,15 @@ import type { Pixels } from "./globe/tiles"
 import type { Origins } from "./worlds/rules"
 import { initialLayers } from "./globe/renderer"
 import type { Layers } from "./globe/renderer"
-import { IconButton, readStored, store, Stroke } from "./ui/common"
+import { IconButton, nextRegion, readStored, store, Stroke } from "./ui/common"
 import { Footer, Legend, Settings } from "./ui/MapControls"
 import { NavControls } from "./ui/CameraControls"
-import { SearchBox, Catalog, tabs } from "./ui/Explore"
+import { SearchBox } from "./ui/Search"
+import { Catalog, tabs } from "./ui/Explore"
 import type { CatalogStart, Tab } from "./ui/Explore"
 import { Details } from "./ui/Details"
+import { Announcer } from "./ui/Announcer"
+import { Steps } from "./steps"
 import { later } from "./ui/later"
 import { useOffline } from "./offline/store"
 import { keepAwake, moveWithThumb } from "./touch"
@@ -95,6 +99,7 @@ import type { PlateSpot } from "./ui/Plates"
 import { plateLink } from "./plates/model"
 import type { Mark, Plate } from "./plates/model"
 import { LayerDock, LayerPanel, Finding, SymbolFor } from "./ui/Layers"
+import { Language } from "./ui/Language"
 import { useLayers } from "./ui/useLayers"
 import { collection, groups, groupKeys, planetLink } from "./layers"
 import { epochByYear, epochById, mapId, yearLabel } from "./epochs"
@@ -223,6 +228,14 @@ export default function App() {
   const [toast, setToast] = useState("")
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const recent = useRef<string[]>([])
+  const steps = useRef<Steps | undefined>(undefined)
+  useEffect(() => {
+    const own = (steps.current = new Steps())
+    return () => own.destroy()
+  }, [])
+  useEffect(() => {
+    if (steps.current) steps.current.quiet = tour
+  }, [tour])
   const onPick = useRef<(s?: Selection) => void>(() => {})
   const toggleMusic = useRef<() => void>(() => {})
   const world = useLayers(notify)
@@ -418,15 +431,11 @@ export default function App() {
   }
 
   function setHash(hash: string) {
-    history.replaceState(null, "", location.pathname + location.search + hash)
+    steps.current?.replace(location.pathname + location.search + hash)
   }
 
   function changeHash(destination?: Destination) {
-    history.replaceState(
-      null,
-      "",
-      location.pathname + location.search + (destination ? linkOf(destination) : ""),
-    )
+    setHash(destination ? linkOf(destination) : "")
   }
 
   function focus(destination: Destination, automatic = false) {
@@ -526,7 +535,7 @@ export default function App() {
     if (!tracer) return
     const [, pair, line] = tracer.link().split("/")
     // The page in /traza/ only exists in a build. It adds a preview.
-    const page = import.meta.env.DEV ? tracer.link() : "./traza/" + pair + ".html#" + line
+    const page = import.meta.env.DEV ? tracer.link() : localized("./traza/" + pair + ".html") + "#" + line
     void writeClipboard(
       new URL(page, location.href).href,
       t("Enlace del reto copiado", "Challenge link copied"),
@@ -630,7 +639,9 @@ export default function App() {
   function shareWorld() {
     if (!lab) return
     // The page only exists in a build. It adds a preview to the link.
-    const page = import.meta.env.DEV ? lab.link() : lab.link().replace("#mundo/", "./mundo.html#")
+    const page = import.meta.env.DEV
+      ? lab.link()
+      : lab.link().replace("#mundo/", localized("./mundo.html") + "#")
     void writeClipboard(
       new URL(page, location.href).href,
       t("Enlace a este mundo copiado", "Link to this world copied"),
@@ -913,7 +924,7 @@ export default function App() {
     if (!sky || !map.current) return
     const link = sky.link(map.current.rig.pose)
     setHash(link)
-    void writeClipboard(new URL(link, location.href).href, skyText.copied)
+    void writeClipboard(addressIn(lang, link), skyText.copied)
   }
   /** Open the studio on top of a clean globe. */
   function openStudio(start: StudioStart) {
@@ -1719,7 +1730,7 @@ export default function App() {
     if (expedition) setHash(expedition.link())
     if (film) setHash(film.link())
     if (air) setHash("#volar/" + air.id + "/" + air.pilot.spot())
-    await writeClipboard(location.href, t("Enlace copiado", "Link copied"))
+    await writeClipboard(addressIn(lang), t("Enlace copiado", "Link copied"))
   }
 
   async function writeClipboard(text: string, message: string) {
@@ -1826,6 +1837,24 @@ export default function App() {
         tracer.undo()
         return
       }
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        e.key.toLowerCase() === "k" &&
+        !isDialog &&
+        !welcome &&
+        !quest &&
+        !air
+      ) {
+        e.preventDefault()
+        if (hidden) hide()
+        setPanel("search")
+        return
+      }
+      if (e.key === "F6" && !isDialog && !hidden && !welcome) {
+        e.preventDefault()
+        nextRegion(e.shiftKey)
+        return
+      }
       if (e.metaKey || e.ctrlKey || e.altKey || isDialog) return
       const k = e.key.toLowerCase()
       if (quest && ["b", "r", "/", "k"].includes(k)) return
@@ -1900,7 +1929,9 @@ export default function App() {
         if (panoramic) setDisplay("hidden")
         setEnabled(panoramic || !enabled)
       } else if (k === "r") home()
-      else if ((k === "/" || k === "k") && !hidden) {
+      else if (k === "e" && !hidden && !quest) openCatalog()
+      else if (e.key === "?" && !hidden) setPanel("help")
+      else if ((k === "/" || k === "k") && !hidden && !quest) {
         e.preventDefault()
         setPanel("search")
       } else if (k === "+" || k === "=") map.current?.zoom(1 / 1.5)
@@ -1928,6 +1959,10 @@ export default function App() {
         ? atlas.borders[hover.section.pair].origin
         : hover.section.type
       : undefined
+
+  // Something is open on the map, so the header offers the way back to the index.
+  const elsewhere =
+    sheet || !!(epoch || expedition || tracer || lab || quest || film || air || veil || mosaic || openAge)
 
   return (
     <main
@@ -2014,12 +2049,9 @@ export default function App() {
             </span>
           </button>
           <SearchBox
-            {...{ atlas, close }}
+            {...{ atlas, close, launch }}
             activate={() => setPanel("search")}
-            go={visit}
-            panorama={hardware ? panorama : undefined}
-            past={(item) => ("year" in item ? time(item) : read(item))}
-            launch={launch}
+            relief={hardware}
             open={panel === "search"}
           />
           <div className="top-controls" data-window>
@@ -2031,14 +2063,26 @@ export default function App() {
               where={() => ({ ...(map.current?.soundscape() ?? atRest), year: epoch?.year })}
               notify={notify}
             />
-            <IconButton
-              label={skyText.title}
-              className="round glass sky-btn"
-              aria-pressed={!!sky}
-              onClick={() => (sky ? dismiss() : void startSky())}
-            >
-              <SunMoon size={19} />
-            </IconButton>
+            {(elsewhere || sky) && (
+              <IconButton
+                label={t("Volver al índice", "Back to the index")}
+                className="round glass index-btn"
+                onClick={() => openCatalog()}
+              >
+                <Compass size={19} />
+              </IconButton>
+            )}
+            {!elsewhere && !sky && (
+              <IconButton
+                label={skyText.title}
+                className="round glass sky-btn"
+                aria-pressed={!!sky}
+                onClick={() => (sky ? dismiss() : void startSky())}
+              >
+                <SunMoon size={19} />
+              </IconButton>
+            )}
+            <Language />
             <IconButton
               label={t("Guardados", "Saved")}
               className="round glass saved-btn"
@@ -2527,7 +2571,9 @@ export default function App() {
             }}
           />
         )}
-        {(panel === "method" || panel === "help") && <Help method={panel === "method"} close={close} />}
+        {(panel === "method" || panel === "help") && (
+          <Help method={panel === "method"} close={close} learn={() => launch("#bienvenida")} />
+        )}
       </div>
       {welcome && (
         <FirstVisit
@@ -2554,6 +2600,30 @@ export default function App() {
           <Eye />
         </IconButton>
       )}
+      <Announcer
+        {...{ atlas, globe, pose }}
+        view={view}
+        quiet={!!quest || !!film || !!air}
+        text={
+          welcome
+            ? ""
+            : lab
+              ? t("Mundos posibles", "Possible worlds")
+              : tracer
+                ? t("Traza la frontera: ", "Draw the border: ") + tracer.route.border.title
+                : expedition
+                  ? t("Vuelo por la frontera: ", "Flight along the border: ") + expedition.course.border.title
+                  : scene
+                    ? scene.book.stops[scene.index].place + ", " + scene.book.title
+                    : epoch
+                      ? t("Mapa: ", "Map: ") + (epoch.year ? yearLabel(epoch.year) : t("hoy", "today"))
+                      : discovery
+                        ? discovery.title
+                        : target && atlas
+                          ? describe(atlas, target).title
+                          : ""
+        }
+      />
       {toast && (
         <div className="toast glass" role="status">
           <Check size={16} />

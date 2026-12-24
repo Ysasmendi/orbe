@@ -29,7 +29,7 @@
   align-items: center;
   gap: 12px;
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--text-small);
   font-weight: 720;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -40,8 +40,8 @@
   padding: 6px 12px;
   margin: -6px 0;
   border: 1px solid var(--edge);
-  border-radius: 20px;
-  font-size: 11.5px;
+  border-radius: var(--corner-l);
+  font-size: var(--text-small);
   font-weight: 680;
   letter-spacing: 0.02em;
   text-transform: none;
@@ -105,7 +105,7 @@
 }
 .plate-head dt {
   margin-top: 5px;
-  font-size: 12px;
+  font-size: var(--text-small);
   line-height: 1.4;
   color: var(--secondary);
 }
@@ -159,16 +159,16 @@
   bottom: 22px;
   padding: 13px 17px;
   border: 1px solid #8fb4dc33;
-  border-radius: 12px;
+  border-radius: var(--corner-m);
   background: #0a121deb;
-  font-size: 12.5px;
+  font-size: var(--text-ui);
   font-weight: 590;
   color: #dfe6ef;
   pointer-events: none;
 }
 .plate-legend h3 {
   margin: 0 0 10px;
-  font-size: 10.5px;
+  font-size: var(--text-label);
   font-weight: 720;
   letter-spacing: 0.13em;
   text-transform: uppercase;
@@ -181,7 +181,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 11.5px;
+  font-size: var(--text-small);
   color: #c4d0de;
 }
 .plate-circles li {
@@ -235,7 +235,7 @@
   display: flex;
   flex-direction: column;
   border: 1px solid #8fb4dc33;
-  border-radius: 22px;
+  border-radius: var(--corner-pill);
   background: #0a121deb;
 }
 .plate-zoom button {
@@ -254,7 +254,7 @@
   padding: 17px 20px 12px;
   overflow: auto;
   border: 1px solid var(--edge);
-  border-radius: 18px;
+  border-radius: var(--corner-l);
   background: #0d1725f5;
   box-shadow: 0 18px 50px #03070ea8;
 }
@@ -274,14 +274,14 @@
 }
 .plate-card p {
   margin: 11px 0;
-  font-size: 14px;
+  font-size: var(--text-body);
   line-height: 1.6;
   color: #d3dce7;
 }
 .plate-card .plate-figure {
   padding: 11px 0;
   border-block: 1px solid var(--line);
-  font-size: 12.5px;
+  font-size: var(--text-ui);
   line-height: 1.45;
   color: var(--secondary);
 }
@@ -294,7 +294,7 @@
   display: inline-flex;
   flex-wrap: wrap;
   gap: 3px 13px;
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 .plate-sources a {
   white-space: nowrap;
@@ -308,7 +308,7 @@
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  font-size: 12.5px;
+  font-size: var(--text-ui);
   color: var(--cream);
 }
 .plate-fly {
@@ -316,7 +316,7 @@
   gap: 9px;
   height: 42px;
   margin: 14px 0 8px;
-  border-radius: 22px;
+  border-radius: var(--corner-pill);
   font-weight: 680;
   color: #18222c;
   background: var(--gold);
@@ -325,7 +325,7 @@
   background: #ffdfab;
 }
 .plate-card footer {
-  font-size: 12.5px;
+  font-size: var(--text-ui);
   color: var(--secondary);
 }
 .plate-card footer button {
@@ -343,7 +343,7 @@
   justify-content: space-between;
   gap: 40px;
   padding: 13px 34px 15px;
-  font-size: 11.5px;
+  font-size: var(--text-small);
   line-height: 1.55;
   color: #93a2b6;
 }
@@ -367,7 +367,7 @@
 }
 .plate-foot > button .plate-topic {
   justify-content: flex-end;
-  font-size: 10px;
+  font-size: var(--text-label);
 }
 .plate-foot > button strong {
   font: 480 15px/1.25 var(--serif);
@@ -413,9 +413,9 @@
   height: auto;
   margin-bottom: 14px;
   border: 1px solid var(--edge);
-  border-radius: 12px;
+  border-radius: var(--corner-m);
   background: #0d1826;
-  transition: border-color 0.2s;
+  transition: border-color var(--quick);
 }
 .plate-gallery li button:hover img {
   border-color: var(--gold);
@@ -468,7 +468,7 @@
   }
   .plate-head h2 {
     margin-top: 6px;
-    font-size: 33px;
+    font-size: var(--text-display);
   }
   .plate-head dl {
     gap: 16px;
@@ -481,7 +481,7 @@
     font-size: clamp(17px, 5.2vw, 24px);
   }
   .plate-head dt {
-    font-size: 11px;
+    font-size: var(--text-label);
   }
   .plate-map {
     height: min(108vw, 62dvh);
@@ -492,14 +492,14 @@
     padding: 9px 13px;
     border-width: 1px 1px 0 0;
     border-radius: 0 10px 0 0;
-    font-size: 11px;
+    font-size: var(--text-label);
   }
   .plate-circles h3 {
     margin-bottom: 6px;
   }
   .plate-circles ul {
     gap: 9px;
-    font-size: 10px;
+    font-size: var(--text-label);
   }
   .plate-zoom {
     right: 12px;

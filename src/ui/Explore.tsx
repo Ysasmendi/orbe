@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import {
   BookOpen,
-  ArrowDownLeft,
   ArrowRight,
   ArrowUpRight,
   Bookmark,
@@ -14,31 +13,16 @@ import {
   Search,
   Shuffle,
   Waypoints,
-  X,
 } from "lucide-react"
 import { locale, t } from "../i18n"
 import { landformName } from "../names"
 import { categories, types, originTypes, origins } from "../atlas"
 import type { Atlas, Category } from "../atlas"
-import {
-  normalize,
-  buildIndex,
-  chapters,
-  describe,
-  filterBorders,
-  fromLink,
-  linkOf,
-  matchesTrace,
-} from "../explore"
+import { buildIndex, chapters, describe, filterBorders, fromLink, linkOf, matchesTrace } from "../explore"
 import type { Destination, Result, BorderFilter } from "../explore"
 import { Close, Dialog, Stroke } from "./common"
 import { DiscoverIndex } from "./Discover"
-import { findFeatures } from "../discover"
-import type { Feature, FeatureHit } from "../discover/model"
-import { fetchBook } from "../records"
-import { chronicleSearch } from "../chronicleSearch"
-import { searchHistory } from "../stories"
-import type { HistoricalResult } from "../stories"
+import type { Feature } from "../discover/model"
 import { panoramas } from "../globe/camera"
 import type { Panorama } from "../globe/camera"
 
@@ -54,19 +38,7 @@ export const tabs: Record<Tab, string> = {
   guardados: t("Guardados", "Saved"),
 }
 
-function ResultRow({
-  result,
-  active = false,
-  go,
-  index,
-  listbox = false,
-}: {
-  result: Result
-  active?: boolean
-  go: Travel["go"]
-  index: number
-  listbox?: boolean
-}) {
+function ResultRow({ result, go }: { result: Result; go: Travel["go"] }) {
   const { title, subtitle, type, target } = result
   const Icon =
     target.kind === "country"
@@ -79,14 +51,7 @@ function ResultRow({
           ? Mountain
           : MapPin
   return (
-    <button
-      id={listbox ? "result-" + index : undefined}
-      className={"result-row" + (active ? " active" : "")}
-      role={listbox ? "option" : undefined}
-      aria-selected={listbox ? active : undefined}
-      onClick={() => go(target)}
-      tabIndex={listbox ? -1 : 0}
-    >
+    <button className="result-row" onClick={() => go(target)}>
       <span className="result-symbol" style={{ color: type ? categories[type].color : undefined }}>
         <Icon size={18} />
       </span>
@@ -94,230 +59,8 @@ function ResultRow({
         <strong>{title}</strong>
         <small>{subtitle}</small>
       </div>
-      {active ? <ArrowDownLeft size={17} /> : <ChevronRight size={16} />}
+      <ChevronRight size={16} />
     </button>
-  )
-}
-
-type PanoramaOption = { id: string; title: string; subtitle: string; panorama: Panorama }
-
-function findPanoramas(query: string): PanoramaOption[] {
-  const key = normalize(query)
-  if (key.length < 3 && key !== "3d") return []
-  return panoramas
-    .filter(({ name }) => {
-      const tags = normalize(
-        name + t(" en relieve 3D panoramas panorámicas", " in 3D relief panoramas panoramic views"),
-      ).split(" ")
-      return key.split(" ").every((word) => tags.some((tag) => tag.startsWith(word)))
-    })
-    .map((panorama) => ({
-      id: "relieve-" + panorama.id,
-      panorama,
-      title: panorama.name,
-      subtitle: t("Panorámica · Relieve 3D", "Panorama · 3D relief"),
-    }))
-}
-
-export function SearchBox({
-  atlas,
-  go,
-  close,
-  open,
-  activate,
-  past,
-  panorama,
-  launch,
-}: {
-  atlas?: Atlas
-  go: Travel["go"]
-  close: () => void
-  open: boolean
-  activate: () => void
-  past: (value: HistoricalResult["history"]) => void
-  launch: (link: Feature["link"]) => void
-  panorama?: (place: Panorama) => void
-}) {
-  const ref = useRef<HTMLInputElement>(null)
-  const [query, setQuery] = useState("")
-  const [active, setActive] = useState(0)
-  const search = useMemo(() => (atlas ? buildIndex(atlas) : undefined), [atlas])
-  const [historyIndex, indexHistory] = useState<ReturnType<typeof chronicleSearch>>()
-  const [historyBusy, setHistoryBusy] = useState(false)
-  useEffect(() => {
-    if (!atlas || !open || historyIndex) return
-    let disposed = false
-    setHistoryBusy(true)
-    fetchBook("chronicles")
-      .then((book) => {
-        if (!disposed) indexHistory(() => chronicleSearch(atlas, book))
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!disposed) setHistoryBusy(false)
-      })
-    return () => {
-      disposed = true
-    }
-  }, [atlas, open, historyIndex])
-  const canShowRelief = !!panorama
-  const suggestions = useMemo<(Result | HistoricalResult | PanoramaOption | FeatureHit)[]>(() => {
-    if (!atlas || !search) return []
-    if (!query.trim())
-      return ["pirineos", "everest", "paralelo-49", "rio-bravo", "coreas"].map((id) =>
-        describe(atlas, { kind: "chapter", id }),
-      )
-    const atlasRows = search(query, 32)
-    if (
-      atlasRows.length === 1 &&
-      atlasRows[0].target.kind === "border" &&
-      normalize(atlasRows[0].title) === normalize(query)
-    )
-      return atlasRows
-    const history = historyIndex?.(query) ?? []
-    const times = searchHistory(query)
-    const first = atlasRows.findIndex((r) => normalize(r.title) === normalize(query))
-    const split = first === 0 ? 1 : times.length ? 0 : 5
-    return [
-      ...(canShowRelief ? findPanoramas(query) : []),
-      ...atlasRows.slice(0, split),
-      ...times,
-      ...findFeatures(query, 4).filter((hit) => canShowRelief || !hit.link.startsWith("#relieve")),
-      ...atlasRows.slice(split, 5),
-      ...history,
-      ...atlasRows.slice(5),
-    ].slice(0, 32)
-  }, [query, atlas, search, historyIndex, canShowRelief])
-  function choose(result: Result | HistoricalResult | PanoramaOption | FeatureHit) {
-    if ("feature" in result) launch(result.link)
-    else if ("panorama" in result) panorama?.(result.panorama)
-    else if ("history" in result) past(result.history)
-    else go(result.target)
-  }
-  useEffect(() => {
-    if (open) {
-      ref.current?.focus()
-    } else {
-      ref.current?.blur()
-      setQuery("")
-      setActive(0)
-    }
-  }, [open])
-  useEffect(() => {
-    if (open) document.getElementById("result-" + active)?.scrollIntoView({ block: "nearest" })
-  }, [active, open, query])
-  return (
-    <div data-window className={"search-wrapper " + (open ? "expanded" : "")} role="search">
-      <div className="search glass" onClick={activate}>
-        <Search size={19} />
-        <input
-          ref={ref}
-          aria-label={t("Buscar país o frontera", "Search for a country or border")}
-          placeholder={t("País, frontera, paisaje o fecha…", "Country, border, landscape or date…")}
-          value={query}
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="search"
-          role="combobox"
-          aria-expanded={open}
-          aria-controls="suggestions"
-          aria-autocomplete="list"
-          aria-activedescendant={open && suggestions.length ? "result-" + active : undefined}
-          onFocus={activate}
-          onChange={(e) => {
-            setQuery(e.currentTarget.value)
-            setActive(0)
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && suggestions[active]) {
-              e.preventDefault()
-              choose(suggestions[active])
-            }
-            if ((e.key === "ArrowDown" || e.key === "ArrowUp") && suggestions.length) {
-              e.preventDefault()
-              setActive(
-                (a) => (a + (e.key === "ArrowDown" ? 1 : -1) + suggestions.length) % suggestions.length,
-              )
-            }
-          }}
-        />
-        {open ? (
-          <button
-            aria-label={t("Cerrar búsqueda", "Close search")}
-            className="clear-search"
-            onClick={(e) => {
-              e.stopPropagation()
-              close()
-            }}
-          >
-            <X size={18} />
-          </button>
-        ) : (
-          <kbd>/</kbd>
-        )}
-      </div>
-      {open && (
-        <div className="suggestions glass">
-          <h3 className="eyebrow">
-            {query.trim() ? t("Resultados", "Results") : t("Viajes sugeridos", "Suggested journeys")}
-          </h3>
-          <div role="listbox" id="suggestions" className="result-list">
-            {suggestions.map((r, i) =>
-              !("target" in r) ? (
-                <button
-                  key={"feature" in r ? r.link + r.title : r.id}
-                  id={"result-" + i}
-                  role="option"
-                  aria-selected={active === i}
-                  className={"result-row" + (active === i ? " active" : "")}
-                  tabIndex={-1}
-                  onClick={() => choose(r)}
-                >
-                  <span className="result-symbol">
-                    {"feature" in r ? (
-                      <r.feature.icon size={18} />
-                    ) : "panorama" in r ? (
-                      <Mountain size={18} />
-                    ) : "year" in r.history ? (
-                      <Earth size={18} />
-                    ) : (
-                      <BookOpen size={18} />
-                    )}
-                  </span>
-                  <div>
-                    <strong>{r.title}</strong>
-                    <small>{r.subtitle}</small>
-                  </div>
-                  <ChevronRight size={16} />
-                </button>
-              ) : (
-                <ResultRow
-                  key={linkOf(r.target)}
-                  index={i}
-                  active={active === i}
-                  result={r}
-                  go={go}
-                  listbox
-                />
-              ),
-            )}
-          </div>
-          {!atlas || (historyBusy && !suggestions.length) ? (
-            <p className="empty-search">{t("Cargando el atlas…", "Loading the atlas…")}</p>
-          ) : (
-            suggestions.length === 0 && (
-              <p className="empty-search">
-                {t(
-                  "Prueba con un país, una cordillera, un tratado o una fecha.",
-                  "Try a country, a mountain range, a treaty or a date.",
-                )}
-              </p>
-            )
-          )}
-        </div>
-      )}
-    </div>
   )
 }
 
@@ -539,8 +282,8 @@ export function Catalog({
                 </div>
               ) : (
                 <div className="catalog-rows">
-                  {rows.slice(0, limit).map((r, i) => (
-                    <ResultRow key={linkOf(r.target)} result={r} index={i} go={go} />
+                  {rows.slice(0, limit).map((r) => (
+                    <ResultRow key={linkOf(r.target)} result={r} go={go} />
                   ))}
                   {!rows.length && (
                     <p className="empty-search">

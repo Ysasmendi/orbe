@@ -1,0 +1,20 @@
+/* Shared sizes. The guide is in docs/diseno.md. */
+:root {
+  --text-label: 11px;
+  --text-small: 12px;
+  --text-ui: 13px;
+  --text-body: 14px;
+  --text-read: 15px;
+  --text-lead: 17px;
+  --text-title: 21px;
+  --text-head: 26px;
+  --text-display: 36px;
+  --corner-xs: 6px;
+  --corner-s: 9px;
+  --corner-m: 12px;
+  --corner-l: 18px;
+  --corner-pill: 999px;
+  --quick: 0.18s;
+  --calm: 0.28s;
+  --slow: 0.6s;
+}

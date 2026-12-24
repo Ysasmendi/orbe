@@ -105,7 +105,7 @@ test("downloads the poster and shares a page with its own preview", async ({ pag
   const reply = await page.request.get("./lamina/telon.html")
   expect(await reply.text()).toContain('plates/telon.jpg"')
   await page.goto("./lamina/telon.html#berlin")
-  await expect(page).toHaveURL(/\/#lamina\/telon\/berlin$/)
+  await expect(page).toHaveURL(/\?lang=es#lamina\/telon\/berlin$/)
   await expect(room(page).getByRole("region", { name: "Berlín" })).toBeVisible({ timeout: 25_000 })
 })
 

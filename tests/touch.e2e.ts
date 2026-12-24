@@ -125,8 +125,9 @@ test("one finger zooms after a double tap and two quick fingers step back", asyn
   await expect(nearby(page)).toBeVisible()
   await expect(page.locator(".details")).toHaveCount(0)
   await page.waitForTimeout(700)
-  await hand.touch("touchStart", [150, 400], [240, 420])
-  await hand.touch("touchEnd")
+  // Send both halves at once. Waiting for the page in between would make a
+  // quick touch last as long as a slow machine takes to answer.
+  await Promise.all([hand.touch("touchStart", [150, 400], [240, 420]), hand.touch("touchEnd")])
   await expect(nearby(page)).toHaveCount(0)
   // Neither gesture counts as a tap on a country.
   await page.waitForTimeout(500)
