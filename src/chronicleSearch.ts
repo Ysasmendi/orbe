@@ -1,7 +1,14 @@
 import type { Atlas } from "./atlas.ts"
 import type { RecordEntry } from "./records.ts"
 import type { Result } from "./explore.ts"
-import { normalize } from "./explore.ts"
+import { borderWord, normalize } from "./explore.ts"
+import { t } from "./i18n.ts"
+
+const historyWord = t(/^historia\s+/, /^(?:history|historia)\s+(?:of\s+)?(?:the\s+)?/)
+const fillers = t(
+  ["para", "del", "por", "las", "los", "con", "entre"],
+  ["the", "and", "for", "with", "from", "between"],
+)
 
 function excerpt(text: string, match: number) {
   const at = Math.max(0, text.lastIndexOf(" ", Math.max(0, match - 10)) + 1)
@@ -39,11 +46,9 @@ export function chronicleSearch(atlas: Atlas, book: Record<string, RecordEntry>)
     })
   })
   return (input: string, limit = 8): Result[] => {
-    const term = normalize(input).replace(/^historia\s+/, "")
-    if (term.length < 3 || /^fronteras?\b/.test(term)) return []
-    const words = term
-      .split(" ")
-      .filter((w) => w.length >= 3 && !["para", "del", "por", "las", "los", "con", "entre"].includes(w))
+    const term = normalize(input).replace(historyWord, "")
+    if (term.length < 3 || borderWord.test(term)) return []
+    const words = term.split(" ").filter((w) => w.length >= 3 && !fillers.includes(w))
     if (!words.length) return []
     const matches = []
     for (const row of rows) {

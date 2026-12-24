@@ -1,6 +1,9 @@
 import type { Atlas, Border, Category, Landscape, Selection } from "./atlas.ts"
 import { categories } from "./atlas.ts"
 import type { Place } from "./geo.ts"
+import { t } from "./i18n.ts"
+import { landformName, regionName } from "./names.ts"
+import { prose } from "./prose.ts"
 import { angular, clamp, distanceToPath, R } from "./geo.ts"
 
 export type Chapter = Place & {
@@ -30,7 +33,9 @@ function stop(
   pair?: string,
   type?: Category,
 ): Chapter {
-  return { id, title, region, lon, lat, span, bearing, tilt, text, pair, type }
+  const english = prose?.chapters[id]
+  if (english) [title, text] = english
+  return { id, title, region: regionName(region), lon, lat, span, bearing, tilt, text, pair, type }
 }
 export const chapters: Chapter[] = [
   stop(
@@ -537,7 +542,8 @@ export const chapters: Chapter[] = [
   ),
 ]
 export const byChapter = new Map(chapters.map((c) => [c.id, c]))
-export const chapterName = (c: Chapter) => (c.pair ? "Frontera · " + c.region : "Paisaje · " + c.region)
+export const chapterName = (c: Chapter) =>
+  (c.pair ? t("Frontera · ", "Border · ") : t("Paisaje · ", "Landscape · ")) + c.region
 
 export function forMap(target?: Destination): Selection | undefined {
   if (target?.kind === "landscape") return undefined
@@ -572,7 +578,8 @@ export function fromLink(hash: string, atlas: Atlas): Destination | undefined {
 export function describe(atlas: Atlas, target: Destination): Result {
   switch (target.kind) {
     case "landscape": {
-      const { name, landform, region } = atlas.landscapes[target.id]
+      const { name, region, ...place } = atlas.landscapes[target.id]
+      const landform = landformName(place.landform)
       return { title: name, subtitle: region ? landform + " · " + region : landform, target }
     }
     case "chapter": {
@@ -582,9 +589,18 @@ export function describe(atlas: Atlas, target: Destination): Result {
     case "border": {
       const b = atlas.borders[target.id]
       if (target.event)
-        return { title: b.title, subtitle: "Historia de la frontera · " + target.event, target }
+        return {
+          title: b.title,
+          subtitle: t("Historia de la frontera · ", "Border history · ") + target.event,
+          target,
+        }
       const type = b.sections[target.section ?? 0].type
-      return { title: b.title, subtitle: "Frontera · " + categories[type].label, target, type }
+      return {
+        title: b.title,
+        subtitle: t("Frontera · ", "Border · ") + categories[type].label,
+        target,
+        type,
+      }
     }
     case "country": {
       const c = atlas.countries[target.id]
@@ -601,26 +617,51 @@ export const normalize = (text: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim()
 
-const aliases: Record<string, string[]> = {
-  USA: ["EEUU", "EE UU", "Estados Unidos de América"],
-  GBR: ["UK", "Inglaterra", "Gran Bretaña", "Irlanda del Norte"],
-  CHN: ["Tíbet"],
-  COD: ["República Democrática del Congo", "RDC"],
-  ARE: ["EAU"],
-  FRA: ["Guayana Francesa"],
-  GRL: ["Dinamarca Groenlandia"],
-  PSX: ["Palestina"],
-  PRK: ["Corea Norte"],
-  KOR: ["Corea Sur"],
-  RUS: ["Federación Rusa"],
-  KAZ: ["Kazajstán"],
-  TLS: ["Timor Leste"],
-  CZE: ["República Checa"],
-  NLD: ["Holanda"],
-  MMR: ["Birmania"],
-  SWZ: ["Suazilandia"],
-  SAU: ["Arabia Saudita"],
-}
+const aliases = t<Record<string, string[]>>(
+  {
+    USA: ["EEUU", "EE UU", "Estados Unidos de América"],
+    GBR: ["UK", "Inglaterra", "Gran Bretaña", "Irlanda del Norte"],
+    CHN: ["Tíbet"],
+    COD: ["República Democrática del Congo", "RDC"],
+    ARE: ["EAU"],
+    FRA: ["Guayana Francesa"],
+    GRL: ["Dinamarca Groenlandia"],
+    PSX: ["Palestina"],
+    PRK: ["Corea Norte"],
+    KOR: ["Corea Sur"],
+    RUS: ["Federación Rusa"],
+    KAZ: ["Kazajstán"],
+    TLS: ["Timor Leste"],
+    CZE: ["República Checa"],
+    NLD: ["Holanda"],
+    MMR: ["Birmania"],
+    SWZ: ["Suazilandia"],
+    SAU: ["Arabia Saudita"],
+  },
+  {
+    USA: ["US", "America", "United States of America"],
+    GBR: ["UK", "Britain", "Great Britain", "England", "Scotland", "Wales", "Northern Ireland"],
+    CHN: ["Tibet"],
+    COD: ["DRC", "Democratic Republic of the Congo", "Zaire"],
+    COG: ["Republic of the Congo"],
+    ARE: ["UAE", "Emirates"],
+    FRA: ["French Guiana"],
+    PSX: ["Palestine"],
+    PRK: ["DPRK"],
+    KOR: ["Republic of Korea"],
+    RUS: ["Russian Federation"],
+    TLS: ["Timor Leste"],
+    CZE: ["Czech Republic"],
+    NLD: ["Holland"],
+    MMR: ["Burma"],
+    SWZ: ["Swaziland"],
+    CIV: ["Côte d’Ivoire"],
+    CPV: ["Cabo Verde"],
+    TUR: ["Türkiye"],
+    MKD: ["Macedonia"],
+    VAT: ["Holy See"],
+  },
+)
 function searchBorder(border: Border) {
   return [
     border.title,
@@ -635,6 +676,11 @@ function searchBorder(border: Border) {
     ...border.types.map((k) => categories[k].label),
   ].join(" ")
 }
+
+// "Border of France and Spain" and "frontera entre Francia y España".
+export const borderWord = t(/^fronteras?\b\s*/, /^(?:borders?|boundary|boundaries|fronteras?)\b\s*/)
+const joiner = t(/^(?:de|entre)\s+/, /^(?:(?:of|between|with|de|entre)\s+)?(?:the\s+)?/)
+const and = new Set(t(["y"], ["and", "y", "the"]))
 
 export function buildIndex(atlas: Atlas) {
   const lookup = new Map<string, Set<string>>()
@@ -662,7 +708,7 @@ export function buildIndex(atlas: Atlas) {
     })),
     ...Object.values(atlas.landscapes).map((p) => ({
       result: describe(atlas, { kind: "landscape", id: p.id }),
-      aliases: [p.alias, p.landform, p.region, atlas.countries[p.centerCode]?.name].join(" "),
+      aliases: [p.alias, landformName(p.landform), p.region, atlas.countries[p.centerCode]?.name].join(" "),
       weight: 4,
     })),
   ]
@@ -672,20 +718,20 @@ export function buildIndex(atlas: Atlas) {
     all: normalize(row.result.title + " " + row.aliases),
     form:
       row.result.target.kind === "landscape"
-        ? normalize(atlas.landscapes[row.result.target.id].landform)
+        ? normalize(landformName(atlas.landscapes[row.result.target.id].landform))
         : undefined,
   }))
   return (input: string, limit = 35): Result[] => {
     const raw = normalize(input)
-    const pairOnly = /^fronteras?\b/.test(raw)
-    const term = raw.replace(/^fronteras?\b\s*(?:de\s+|entre\s+)?/, "")
+    const pairOnly = borderWord.test(raw)
+    const term = raw.replace(borderWord, "").replace(joiner, "")
     if (!term) return []
     const full = term.split(" ")
     // Match whole country pairs before place descriptions and historical
     // notes. Keep the conjunction inside country names like Trinidad y Tobago.
     for (let i = 1; i < full.length; i++) {
       const left = lookup.get(full.slice(0, i).join(" "))
-      const right = lookup.get(full.slice(full[i] === "y" ? i + 1 : i).join(" "))
+      const right = lookup.get(full.slice(and.has(full[i]) ? i + 1 : i).join(" "))
       if (!left || !right) continue
       const direct = []
       for (const a of left)
@@ -695,7 +741,7 @@ export function buildIndex(atlas: Atlas) {
         }
       if (direct.length) return direct.slice(0, limit)
     }
-    const words = full.filter((w) => w !== "y")
+    const words = full.filter((w) => !and.has(w))
     if (!words.length) return []
     const exact = lookup.get(term)
     const rows = []
@@ -706,7 +752,7 @@ export function buildIndex(atlas: Atlas) {
       const match = result.target.kind === "country" && exact?.has(result.target.id)
       const namedChapter =
         result.target.kind === "chapter" &&
-        (result.target.id === term || plain.replace(/^(el|la|las|los) /, "") === term)
+        (result.target.id === term || plain.replace(/^(?:el|la|las|los|the) /, "") === term)
       const feature = form && (form + " " + plain === term || plain + " " + form === term)
       const score =
         plain === term || namedChapter || feature
