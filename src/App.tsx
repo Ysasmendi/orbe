@@ -673,7 +673,7 @@ export default function App() {
   }
   /** Open the studio on top of a clean globe. */
   function openStudio(start: StudioStart) {
-    if (!map.current || !atlas) return notify("Cargando el atlas…")
+    if (!map.current || !atlas) return notify(t("Cargando el atlas…", "Loading the atlas…"))
     interrupt()
     stopExpedition()
     close()
