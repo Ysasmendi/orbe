@@ -9,6 +9,8 @@ import type { Discovery, Overlay } from "../layers.ts"
 import { OverlayPainter, nearest } from "./overlays.ts"
 import type { Projected, HitArea } from "./overlays.ts"
 import { drawSketch } from "./sketch.ts"
+import type { Pilot } from "./pilot.ts"
+import type { Signs } from "./signs.ts"
 import type { Tracer } from "./tracer.ts"
 import { drawWorld } from "./worldmap.ts"
 import type { Lab } from "../worlds/lab.ts"
@@ -200,6 +202,12 @@ export class Boundaries {
       vertex(lon, lat, x, y, z)
     }
     return { path, complete }
+  }
+
+  /** From the air the lines stand on the ground and only names are drawn. */
+  sign(signs: Signs, view: Projection, pilot: Pilot, ground: (p: Position) => number) {
+    this.visible = []
+    signs.draw(this.ctx, view, pilot, ground)
   }
 
   draw(atlas: Atlas | undefined, areas: Areas, view: Projection, tiles: TileCache, style: BorderStyle) {

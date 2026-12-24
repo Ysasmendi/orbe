@@ -68,9 +68,11 @@ def fetch(region, directory):
     missing = (data == 0).any(axis=2)
     if np.mean(missing) > 0.0001:
         raise ValueError(f"{np.mean(missing):.2%} of {region['id']} missing")
-    # These granules use processing baseline ≥04.00, offset -1000.
+    # The provider has already subtracted the -1000 offset of processing
+    # baseline ≥04.00 (`earthsearch:boa_offset_applied` in each STAC item).
+    # Subtracting it twice turns woodland black.
     # Compress highlights before quantisation to preserve detail on snow.
-    rgb = np.maximum(0, data.astype(np.float32)*.0001-.1)
+    rgb = data.astype(np.float32)*.0001
     y = rgb @ np.array([.243, .66, .097], np.float32)
     light = np.arcsinh(y*16.5)/np.arcsinh(18.)
     local = gaussian_filter(light, sigma=4.8)
