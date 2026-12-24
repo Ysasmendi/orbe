@@ -38,10 +38,32 @@ self.addEventListener("install", (event) => {
             throw new Error("Another version is being published")
           await cache.put(local(path), reply)
         }),
-      ),
+      ).then(carryOver),
     ),
   )
 })
+
+// Whatever the visitor already had stays available without a connection.
+// If a changed file does not arrive, the previous version keeps its place
+// and the browser tries again on another visit.
+async function carryOver() {
+  const cache = await caches.open(contentName)
+  const have = new Set((await cache.keys()).map((request) => request.url))
+  const changed = new Set()
+  for (const address of have) {
+    const path = decodeURIComponent(new URL(address).pathname.slice(scope.pathname.length))
+    if (Object.hasOwn(FILES, path) && !have.has(keyOf(path))) changed.add(path)
+  }
+  const queue = [...changed]
+  const lane = async () => {
+    for (let path = queue.shift(); path; path = queue.shift()) {
+      const reply = await fetch(local(path), { cache: "no-cache" })
+      if (reply.status !== 200) throw new Error(path)
+      await cache.put(keyOf(path), reply)
+    }
+  }
+  await Promise.all([lane(), lane(), lane(), lane()])
+}
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(

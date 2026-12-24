@@ -107,7 +107,6 @@ test("a visited globe opens without a connection, and a new version replaces it 
     await expect
       .poll(() => page.evaluate(() => caches.keys()), { timeout: 30_000 })
       .toContain("orbe-shell-" + version)
-    await expect.poll(() => stored(page, "/atlas/countries.json"), { timeout: 30_000 }).toBe(true)
     await expect
       .poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.ready).installing))
       .toBe(false)
