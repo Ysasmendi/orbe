@@ -140,7 +140,7 @@ export class Firmament {
       scene.add(mesh)
     }
     const { signal } = this.life
-    void raster("./earth/galaxy.webp", signal)
+    void raster("./earth/galaxy.webp", signal, false, "low")
       .then(({ bitmap }) => {
         this.galaxy = new Texture(bitmap)
         this.galaxy.flipY = false
@@ -150,7 +150,7 @@ export class Firmament {
         redraw()
       })
       .catch(() => {})
-    void fetch("./earth/stars.bin", { signal })
+    void fetch("./earth/stars.bin", { signal, priority: "low" })
       .then((reply) => (reply.ok ? reply.arrayBuffer() : Promise.reject(new Error("stars.bin"))))
       .then((data) => {
         const { position, look } = readStars(data)

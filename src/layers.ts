@@ -4,7 +4,7 @@ import type { Epoch } from "./epochs.ts"
 import { unpackAreas } from "./atlas.ts"
 import type { Areas } from "./atlas.ts"
 import { angular, decode, framePaths, R } from "./geo.ts"
-import type { Place, Point } from "./geo.ts"
+import type { Place, Point, Position } from "./geo.ts"
 
 export const groups = {
   battle: {
@@ -83,6 +83,8 @@ export type Overlay = {
   compare: boolean
   selected?: Discovery
   territory?: string
+  /** A place that another page of the atlas has sent the reader to. */
+  pin?: Position & { date: string; name: string }
 }
 
 function trace(encoded: string): Trace {

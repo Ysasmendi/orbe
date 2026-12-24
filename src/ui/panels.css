@@ -1208,6 +1208,74 @@
   font-size: 10px;
   margin-top: 5px;
 }
+.skyline {
+  margin: 0 0 10px;
+}
+.skyline svg {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  background: #02071159;
+}
+.skyline .land {
+  fill: #f0d9a42e;
+  stroke: var(--secondary);
+  stroke-width: 0.8;
+}
+.skyline rect {
+  fill: var(--gold);
+  opacity: 0.62;
+}
+.skyline rect.sounding {
+  fill: var(--cream);
+  opacity: 1;
+}
+.skyline .cursor {
+  stroke: var(--cream);
+  stroke-opacity: 0.45;
+}
+.skyline figcaption,
+.skyline-empty {
+  color: var(--secondary);
+  font-size: 10px;
+  line-height: 1.4;
+  margin: 5px 0 0;
+}
+.skyline-empty {
+  margin: 0 0 12px;
+  text-align: center;
+}
+.score-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 10px;
+  margin: 0 0 12px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.score-facts dt {
+  color: var(--secondary);
+}
+.score-facts dd {
+  margin: 0;
+  text-align: right;
+}
+.keep {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.keep button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.keep button svg {
+  color: #ff8261;
+}
 .settings .option {
   padding: 7px 0;
 }

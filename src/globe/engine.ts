@@ -19,6 +19,7 @@ import { atlasLight, solarHour } from "../sky/heavens.ts"
 import type { SkyClock } from "../sky/clock.ts"
 import type { Pixels } from "./tiles.ts"
 import type { Discovery } from "../layers.ts"
+import { sense } from "../places.ts"
 
 type Hover =
   | { point: Pixel; section: Segment; item?: never; stop?: never }
@@ -170,11 +171,14 @@ export class Globe {
   }
 
   soundscape() {
-    const { range, lat } = this.rig.pose
+    const { range, lat, lon, bearing } = this.rig.pose
     return {
+      ...sense(this.rig.pose, this.ground),
       range,
       lat,
-      hour: solarHour(this.light().sun, this.rig.pose.lon),
+      lon,
+      bearing,
+      hour: solarHour(this.light().sun, lon),
       surface: this.painter.tiles.material(this.rig.pose),
       height: this.painter.tiles.elevation(this.rig.pose),
       moving: !!(this.expedition?.playing || this.touring || this.rig.flying),
