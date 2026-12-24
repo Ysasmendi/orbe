@@ -170,6 +170,9 @@ export class Globe {
     node.addEventListener("pointercancel", this.cancel, { signal })
     node.addEventListener("lostpointercapture", this.cancel, { signal })
     node.addEventListener("pointerleave", this.hideHover, { signal })
+    // Browsers may take a drag for a scroll when a page is busy, and cut it
+    // short. Styles already ask them not to. This makes sure.
+    node.addEventListener("touchmove", (e) => e.cancelable && e.preventDefault(), { passive: false, signal })
     node.addEventListener("wheel", this.wheel, { passive: false, signal })
     for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
       node.addEventListener(type, this.webkitGesture, { passive: false, signal })
