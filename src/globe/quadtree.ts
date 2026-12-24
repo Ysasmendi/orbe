@@ -87,7 +87,7 @@ function intersects(x: number, y: number, n: number, view: Projection, maxHeight
 
 export function visibleCells(view: Projection, coarse = false, ultra = false) {
   const cells: Cell[] = []
-  const { eye, range, opticalFocal: focal, width, height } = view
+  const { eye, range, opticalFocal: focal, width, height, seated } = view
   const eyeDistance = Math.hypot(...eye)
   const maxHeight = 9 * view.verticalScale
   // Raised peaks behind the sea-level horizon can still be visible.
@@ -95,7 +95,7 @@ export function visibleCells(view: Projection, coarse = false, ultra = false) {
   const globe = Math.max(0.56, Math.min(1.4, Math.min(width, height) / 850))
   const threshold = range > 9500 ? 500 * globe : Math.max(325, 465 * globe) * (coarse ? 1.38 : 1)
   const density = ultra && range < 1600 && !coarse ? 0.74 : 1
-  const maxLevel = range >= globalRange ? 4 : ultra ? 14 : 13
+  const maxLevel = range >= globalRange ? 4 : ultra || (seated && !coarse) ? 14 : 13
   // The regional pyramid starts at z5. Retain its much denser DEM on
   // distant slopes and at northern latitudes where Mercator cells shrink.
   const regional = smooth(850, 2050, range) * (1 - smooth(6400, 11000, range))
@@ -119,7 +119,7 @@ export function visibleCells(view: Projection, coarse = false, ultra = false) {
     if (dist === undefined) return
     if (z > 3 && !intersects(x, y, n, view, maxHeight)) return
     const centerDistance = Math.hypot(eye[0] - R * a, eye[1] - R * b, eye[2] - R * c)
-    const distance = Math.max(range * 0.57, centerDistance - side * 0.34)
+    const distance = Math.max(seated ? 0.4 : range * 0.57, centerDistance - side * 0.34)
     // At low pitch the far side of the view disappears into the haze.
     // Spend geometry near the camera, with a coarse mesh at the horizon.
     const close = range < 1600
@@ -135,7 +135,14 @@ export function visibleCells(view: Projection, coarse = false, ultra = false) {
     // tile. A corner of a continent-sized parent can be under the camera.
     // Using its centre here would prune every descendant in that region.
     const nearest = centerDistance - radius
-    const lod = close && nearest > range * 5.7 ? 10 : close && nearest > range * 2.7 ? 2.45 : 1
+    // From a cockpit the ridges on the skyline are the view, not a backdrop.
+    const lod = seated
+      ? 1 + 1.2 * smooth(16, 60, nearest) + 5 * smooth(70, 150, nearest)
+      : close && nearest > range * 5.7
+        ? 10
+        : close && nearest > range * 2.7
+          ? 2.45
+          : 1
     const limit = z < 5 ? regionalThreshold : threshold
     if (z < maxLevel && (side * focal) / distance > limit * lod * density) {
       for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) cell(2 * x + i, 2 * y + j, z + 1)
