@@ -9,7 +9,7 @@ test("the switch keeps the place and the choice", async ({ page }) => {
   await ready(page)
   await page.getByRole("link", { name: "View Orbe in English" }).click()
   await expect(page).toHaveURL(/en\.html#frontera\/ESP-FRA$/)
-  await expect(page).toHaveTitle("Orbe — An atlas of borders")
+  await expect(page).toHaveTitle("Spain · France · Orbe")
   await expect(page.locator(".details")).toContainText("Pyrenees")
   // The browser is Spanish, but the visitor has just chosen English.
   await page.goto("./#frontera/ESP-FRA")

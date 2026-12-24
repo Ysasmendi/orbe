@@ -1,0 +1,20 @@
+{
+  "GBR": {"es": "Reino Unido", "en": "United Kingdom", "tint": "#d49a9c", "gw": 200, "names": ["Reino Unido", "Reino Unido de Gran Bretaña e Irlanda", "Gran Bretaña", "Inglaterra e Irlanda", "Irlanda del Norte"]},
+  "FRA": {"es": "Francia", "en": "France", "tint": "#8fa9d6", "gw": 220, "names": ["Francia"]},
+  "ESP": {"es": "España", "en": "Spain", "tint": "#e3c578", "gw": 230, "names": ["España"]},
+  "PRT": {"es": "Portugal", "en": "Portugal", "tint": "#8dbd9a", "gw": 235, "names": ["Portugal"]},
+  "NLD": {"es": "Países Bajos", "en": "Netherlands", "tint": "#e2a677", "gw": 210, "names": ["Países Bajos", "Provincias Unidas", "República Bátava"]},
+  "BEL": {"es": "Bélgica", "en": "Belgium", "tint": "#c9b46a", "gw": 211, "names": ["Bélgica"]},
+  "DEU": {"es": "Alemania", "en": "Germany", "tint": "#9b9fa8", "gw": 255, "names": ["Imperio alemán", "Alemania"]},
+  "ITA": {"es": "Italia", "en": "Italy", "tint": "#a9c98a", "gw": 325, "names": ["Italia"]},
+  "RUS": {"es": "Rusia", "en": "Russia", "tint": "#a3b98f", "gw": 365, "names": ["Imperio ruso", "Zarato de Moscovia", "Rusia soviética", "Unión Soviética", "Rusia"]},
+  "OTT": {"es": "Imperio otomano", "en": "Ottoman Empire", "tint": "#86bdb6", "gw": 640, "names": ["Imperio otomano"]},
+  "QIN": {"es": "China", "en": "China", "tint": "#dfb898", "gw": 710, "names": ["Imperio Qing", "China"]},
+  "JPN": {"es": "Japón", "en": "Japan", "tint": "#d3a3c3", "gw": 740, "names": ["Japón", "Imperio del Japón"]},
+  "USA": {"es": "Estados Unidos", "en": "United States", "tint": "#8fbfd8", "gw": 2, "names": ["Estados Unidos"]},
+  "HAB": {"es": "Austria", "en": "Austria", "tint": "#cfc3a4", "gw": 300, "names": ["Monarquía de los Habsburgo de Austria", "Imperio austríaco", "Austria-Hungría"]},
+  "DNK": {"es": "Dinamarca", "en": "Denmark", "tint": "#b9a2cf", "gw": 390, "names": ["Dinamarca y Noruega", "Dinamarca"]},
+  "AUS": {"es": "Australia", "en": "Australia", "tint": "#b7cf9f", "gw": 900, "names": ["Australia"]},
+  "NZL": {"es": "Nueva Zelanda", "en": "New Zealand", "tint": "#9cc7c4", "gw": 920, "names": ["Nueva Zelanda"]},
+  "ZAF": {"es": "Sudáfrica", "en": "South Africa", "tint": "#c6a98b", "gw": 560, "names": ["Sudáfrica"]}
+}

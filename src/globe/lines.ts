@@ -19,6 +19,8 @@ import type { Machine } from "../time/machine.ts"
 import type { Lab } from "../worlds/lab.ts"
 import { drawVeil } from "./veil.ts"
 import { Veil } from "../invisible/veil.ts"
+import { drawMosaic } from "./mosaic.ts"
+import { Mosaic } from "../themes/mosaic.ts"
 import { drawQuest } from "./questmap.ts"
 import type { Sketch } from "../quest/sketch.ts"
 import { drawFilm } from "../films/paint.ts"
@@ -40,7 +42,7 @@ export type BorderStyle = {
   cursor?: Position
   hotspot?: Discovery
   tracer?: Tracer
-  world?: Lab | Veil
+  world?: Lab | Veil | Mosaic
   machine?: Machine
   quest?: Sketch
   film?: Scenery
@@ -238,6 +240,7 @@ export class Boundaries {
       const project = (points: Point[]) => this.path(points, view, tiles, relief)
       const { world } = style
       if (world instanceof Veil) return drawVeil(ctx, view, tiles, project, relief, world)
+      if (world instanceof Mosaic) return drawMosaic(ctx, view, tiles, project, relief, world)
       return drawWorld(ctx, view, tiles, project, relief, world)
     }
     const extras = (overlay = style.overlay) =>

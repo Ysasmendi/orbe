@@ -101,6 +101,30 @@ Abre [**Mundos posibles**](https://orbe.jaimedelatorre.com/#mundo) y las fronter
 
 Con las reglas iniciales reaparece cerca del 20 % de la longitud de las fronteras de hoy. En una Tierra sin montañas ni ríos sería el 15 %. La diferencia es mayor en las fronteras de montaña, que pasan del 13 % al 23 %. En las fluviales apenas cambia, del 22 % al 24 %. Es un juego con datos reales, no una prueba de por qué existe cada frontera. Las casillas miden unos 20 km y los costes son una elección de Orbe, tomada tras probar unas pocas combinaciones. Participan 188 países y territorios. Quedan fuera la Antártida y los más pequeños.
 
+## Mapas temáticos
+
+Abre **Capas** o **Explorar → [Mapas temáticos](https://orbe.jaimedelatorre.com/#tema)** y un toque cambia la idea que cuenta el globo entero, como en los juegos de estrategia histórica. Los nombres cruzan cada territorio siguiendo su forma.
+
+[![Los reinos de 1530 pintados sobre el globo](public/discover/temas.webp)](https://orbe.jaimedelatorre.com/#tema/reinos/1530)
+
+| Mapa      | Qué pinta                                      | Fechas                     |
+| --------- | ---------------------------------------------- | -------------------------- |
+| Reinos    | Cada territorio con su color                   | De 500 a. C. a hoy         |
+| Imperios  | Qué potencia manda en cada lugar               | De 1530 a hoy              |
+| Gobierno  | Monarquías, repúblicas, partido único o armas  | De 1800 a hoy              |
+| Religión  | La de los gobernantes. Hoy, la de más personas | De 500 a. C. a 1815, y hoy |
+| Dinastías | La familia que reina                           | De 500 a. C. a hoy         |
+| Riqueza   | Producción por persona, en dólares de 2011     | De 1815 a hoy              |
+| Población | Personas por km²                               | De 1815 a hoy              |
+| Terreno   | Llanuras, colinas, mesetas y montañas          | Hoy                        |
+
+- **Pasar los años** recorre las fechas sin cambiar de mapa.
+- Toca un territorio para abrir su ficha. Cada dato de la ficha lleva a su mapa.
+- Toca un color de la leyenda para verlo solo.
+- El enlace guarda el mapa, la fecha y el lugar.
+
+Lo que no sabemos queda en gris. No hay mapa de religiones entre 1871 y 2019 porque no encontramos datos comparables. Las dinastías, las religiones de las cortes y las dependencias antiguas son una lista hecha a mano, con un artículo enlazado en cada ficha, y puede tener errores. Los tipos de gobierno los calcula Orbe con los índices de V-Dem, y los límites entre ellos son una elección.
+
 ## Fronteras invisibles
 
 Abre **Explorar → [Fronteras invisibles](https://orbe.jaimedelatorre.com/#invisible)** para ver siete mapas que los mapas normales no dibujan: placas tectónicas, reinos de la vida, climas, cuencas de los ríos, familias de lenguas, horas oficiales y el reparto del mar.

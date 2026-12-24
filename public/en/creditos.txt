@@ -66,6 +66,37 @@ Exclusive Economic Zones, version 4. Marine Regions.
 Not for navigation, and without legal value.
 https://doi.org/10.14284/698
 
+Map modes · public/themes/
+Orbe combines the following sources with its own list of dynasties, courts and
+dependencies, which refers to articles in the English Wikipedia. The limits are
+those of the historical maps and of today’s atlas.
+
+Government · CC BY-SA 4.0
+Coppedge et al. 2026. V-Dem Country-Year Dataset v16. Varieties of Democracy
+(V-Dem) Project. The kinds of government, the electoral democracy index and
+the names of those in power (fields g, e and r of public/themes/*.json) derive
+from these data and are offered under the same licence.
+https://doi.org/10.23696/vdemds26
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Wealth and population · CC BY 4.0
+Maddison Project Database 2023. Jutta Bolt and Jan Luiten van Zanden, 2024,
+Maddison style estimates of the evolution of the world economy.
+The density is worked out by Orbe.
+https://doi.org/10.1111/joes.12618
+
+Religion today · public domain
+The World Factbook, CIA. Converted to JSON by factbook.json (CC0).
+https://github.com/factbook/factbook.json
+
+Dependencies from 1886 to 2019 · CC BY-NC-SA 4.0
+Schvitz et al. 2022. Mapping the International System, 1886–2019: The CShapes
+2.0 Dataset. The field o of public/themes/*.json is offered under the same
+licence for those dates.
+https://icr.ethz.ch/data/cshapes/
+
+Terrain · NOAA ETOPO 2022, sorted by Orbe into six kinds.
+
 World Data Bank II · GSHHG 2.3.7 · LGPL v3 or later.
 Paul Wessel (University of Hawaii), Walter H. F. Smith (NOAA), 2017.
 Permanent rivers (levels 1 to 4) are used as a reference to estimate how close

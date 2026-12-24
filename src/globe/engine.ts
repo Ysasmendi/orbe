@@ -25,6 +25,7 @@ import type { Director } from "../films/director.ts"
 import type { Lab } from "../worlds/lab.ts"
 import type { Machine } from "../time/machine.ts"
 import { Veil } from "../invisible/veil.ts"
+import type { Mosaic } from "../themes/mosaic.ts"
 import type { Sketch } from "../quest/sketch.ts"
 import type { Board } from "../studio/board.ts"
 import { atlasLight, solarHour } from "../sky/heavens.ts"
@@ -90,7 +91,7 @@ export class Globe {
   private signs?: Signs
   private tracer?: Tracer
   private unsubscribe?: () => void
-  private lab?: Lab | Veil
+  private lab?: Lab | Veil | Mosaic
   private machine?: Machine
   private forget?: () => void
   private quest?: Sketch
@@ -263,7 +264,7 @@ export class Globe {
 
   /** Colour the globe with a simulated world, or with borders that other
    * maps leave out, instead of today's countries. */
-  simulate(lab?: Lab | Veil) {
+  simulate(lab?: Lab | Veil | Mosaic) {
     this.unsubscribe?.()
     this.sky = undefined
     this.lab = lab
