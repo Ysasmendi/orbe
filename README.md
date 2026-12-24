@@ -174,4 +174,10 @@ Las pruebas de integración usan Chromium. Si no está instalado en `/usr/bin/ch
 
 Consulta la [guía de generación](tools/README.md), los [créditos generales](public/creditos.txt) y las [fuentes y licencias de cada capa](public/layers/sources/sources.txt). Los mapas mundiales de 500 a. C. a 1871 adaptan Historical Basemaps bajo GPL 3.0. Los de 1900 a 2019 usan CShapes 2.0 bajo **CC BY-NC-SA 4.0**, que limita su uso a fines no comerciales. La serie estadounidense procede del [Atlas of Historical County Boundaries de la Newberry Library](https://digital.newberry.org/ahcb/downloads/index.html). Las adaptaciones de las fallas y los impactos se distribuyen bajo CC BY-SA 4.0.
 
+## Licencia
+
+© 2026 Ysasmendi. Todos los derechos reservados. El [aviso completo](LICENSE) cubre el código, los textos, la música y los demás materiales propios de Orbe.
+
+Los mapas, datos, imágenes, muestras de sonido, tipografías y bibliotecas de terceros conservan sus condiciones, también en las versiones adaptadas para Orbe. El programa `history.py` y los mapas mundiales de 500 a. C. a 1871 siguen bajo GPL 3.0. Los detalles están en los [créditos generales](public/creditos.txt) y en las [fuentes de cada capa](public/layers/sources/sources.txt).
+
 La idea parte del mapa «What Is the Origin of Every Border?» de Tomás Pueyo, de *Uncharted Territories*.
