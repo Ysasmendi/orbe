@@ -49,6 +49,10 @@ type Pointer = Pixel & {
   orbit: boolean
   moved: boolean
   touch: boolean
+  /** Second touch of a double tap. Sliding it up and down zooms. */
+  quick?: boolean
+  /** What is left of a pinch. It neither picks a place nor nudges the map. */
+  spent?: boolean
   /** This contact draws a line instead of moving the map. */
   pen?: boolean
   /** This contact moves a point of a visitor's story. */
@@ -62,6 +66,8 @@ export class Globe {
   /** Global heights, once they have arrived. */
   readonly relief: Promise<Pixels | undefined>
   touring = false
+  /** Something hides the map, so its clouds need not move. */
+  covered = false
   /** Remembers between visits how many pixels this device can move. */
   pacer = new Pacer()
   expedition?: Expedition
@@ -112,6 +118,8 @@ export class Globe {
   private hover?: Segment
   private hotspot?: Discovery
   private stopIndex?: number
+  private twoFingers?: { time: number; center: Pixel }
+  private pinching = { factor: 0, turn: 0, t: 0, point: { x: 0, y: 0 } }
   private lastTap?: { time: number; point: Pixel }
   private pickTimeout?: ReturnType<typeof setTimeout>
 
@@ -453,7 +461,7 @@ export class Globe {
       this.lastMove = 0
       this.redraw()
     }
-    const drifting = this.layers.motion && (this.layers.clouds || rig.pose.range < 2000)
+    const drifting = !this.covered && this.layers.motion && (this.layers.clouds || rig.pose.range < 2000)
     if (drifting) this.clock += elapsed
     const interval =
       painter.lowPower || strained ? (rig.pose.range < 2500 ? 1800 : 970) : rig.pose.range < 2500 ? 130 : 260
@@ -555,6 +563,16 @@ export class Globe {
     this.velocity = { lon: 0, lat: 0, t: performance.now() }
     const pt = this.point(e)
     const grip = !orbit && !this.pointers.size && !!this.board?.grip(pt, e.pointerType === "touch" ? 9 : 0)
+    const touch = e.pointerType === "touch"
+    const quick =
+      touch &&
+      !pen &&
+      !grip &&
+      !this.pointers.size &&
+      !!this.lastTap &&
+      performance.now() - this.lastTap.time < 300 &&
+      Math.hypot(pt.x - this.lastTap.point.x, pt.y - this.lastTap.point.y) < 40
+    if (quick) clearTimeout(this.pickTimeout)
     this.node.setPointerCapture(e.pointerId)
     this.node.classList.add("dragging")
     this.pointers.set(e.pointerId, {
@@ -565,10 +583,18 @@ export class Globe {
       orbit,
       pen,
       grip,
-      touch: e.pointerType === "touch",
+      quick,
+      touch,
       moved: false,
     })
     if (this.pointers.size > 1) {
+      const [a, b] = this.pointers.values()
+      // Two quick fingers that touch and leave step back from the map.
+      this.twoFingers =
+        this.pointers.size === 2 && a.touch && !a.moved && b.started - a.started < 200
+          ? { time: b.started, center: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }
+          : undefined
+      this.pinching.t = 0
       this.gesture = undefined
       this.stopTap()
       for (const p of this.pointers.values()) {
@@ -590,6 +616,7 @@ export class Globe {
   private clearInput = () => {
     this.stopTap()
     this.gesture = this.pair = undefined
+    this.twoFingers = undefined
     this.pointers.clear()
     this.node.classList.remove("dragging")
   }
@@ -648,7 +675,22 @@ export class Globe {
       return
     }
     if (!original.moved && Math.hypot(point.x - original.start.x, point.y - original.start.y) < 4) return
+    if (original.spent) {
+      if (Math.hypot(point.x - original.start.x, point.y - original.start.y) < 14) return
+      original.spent = false
+      original.moved = true
+      Object.assign(original, point)
+      return
+    }
     if (!original.moved) this.stopTap()
+    if (original.quick) {
+      original.moved = true
+      this.rig.pinch(Math.exp(clamp((original.y - point.y) * 0.0085, -0.5, 0.5)), original.start, 0)
+      Object.assign(original, point)
+      this.lastMove = performance.now()
+      this.redraw()
+      return
+    }
     if (original.pen) {
       if (!original.moved) this.pen(original.start, true, original.touch)
       original.moved = true
@@ -671,6 +713,8 @@ export class Globe {
       const [a, b] = this.pointers.values()
       const change = this.pair?.update(a, b)
       if (!change) return
+      this.twoFingers = undefined
+      if (change.tilt === undefined) this.trackPinch(change.factor, change.rotation, change.to)
       if (change.tilt !== undefined) rig.turnBy(0, change.tilt)
       else rig.pinch(change.factor, change.to, change.rotation, change.from)
       this.velocity = { lon: 0, lat: 0, t: 0 }
@@ -695,6 +739,15 @@ export class Globe {
     const ended = this.pointers.get(e.pointerId)
     if (!ended) return
     this.pointers.delete(e.pointerId)
+    if (this.pointers.size === 1 && this.pair) {
+      this.glidePinch()
+      // Fingers never leave at once. Ignore the last one until it moves away.
+      for (const p of this.pointers.values()) {
+        p.start = { x: p.x, y: p.y }
+        p.moved = false
+        p.spent = p.touch
+      }
+    }
     if (ended.pen) this.board?.end()
     if (ended.grip) this.board?.drop()
     this.startPair()
@@ -709,6 +762,10 @@ export class Globe {
     this.cancel(e)
     const now = performance.now()
     if (this.pointers.size || p.orbit) return
+    const two = this.twoFingers
+    this.twoFingers = undefined
+    if (two && now - two.time < 320) return this.zoom(1 / 0.43, two.center)
+    if (p.spent || (p.quick && p.moved)) return
     if (this.board && !p.moved) {
       const at = this.point(e)
       const touched = this.board.near(at, p.touch ? 9 : 0)
@@ -787,6 +844,26 @@ export class Globe {
       const country = place && countryAt(this.areas, place)
       this.events.pick(country ? { kind: "country", id: country } : undefined)
     }, 250)
+  }
+
+  private trackPinch(factor: number, rotation: number, point: Pixel) {
+    const p = this.pinching
+    const now = performance.now()
+    if (!p.t) p.factor = p.turn = 0
+    const dt = clamp(now - p.t, 4, 90)
+    p.factor = p.factor * 0.6 + (Math.log(factor) / dt) * 0.4
+    p.turn = p.turn * 0.6 + (rotation / dt) * 0.4
+    p.point = point
+    p.t = now
+  }
+
+  /** A pinch released on the move slows down instead of stopping dead. */
+  private glidePinch() {
+    const { factor, turn, t, point } = this.pinching
+    this.pinching.t = 0
+    if (this.rig.reducedMotion || performance.now() - t > 70) return
+    if (Math.abs(factor) > 0.0004) this.rig.zoomBy(Math.exp(clamp(factor * 150, -0.9, 0.9)), point)
+    if (Math.abs(turn) > 0.03) this.rig.turnBy(clamp(-turn * 110, -45, 45), 0)
   }
 
   private wheel = (e: WheelEvent) => {

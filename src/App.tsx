@@ -63,6 +63,7 @@ import { Details } from "./ui/Details"
 import { Help } from "./ui/Help"
 import { OfflinePanel } from "./ui/Offline"
 import { useOffline } from "./offline/store"
+import { keepAwake, moveWithThumb } from "./touch"
 import { FirstVisit } from "./ui/FirstVisit"
 import { Music } from "./ui/Music"
 import { atRest } from "./score"
@@ -131,6 +132,7 @@ const nothing = () => false
 
 export default function App() {
   const view = useRef<HTMLDivElement>(null)
+  const room = useRef<HTMLElement>(null)
   const map = useRef<Globe | undefined>(undefined)
   const [pose, setPose] = useState<Pose>(startPose)
   const [hardware, setHardware] = useState(true)
@@ -920,6 +922,20 @@ export default function App() {
     }
   }, [tour, target, panel])
 
+  useEffect(
+    () =>
+      moveWithThumb(room.current!, (snap) => {
+        if (map.current) map.current.rig.peeking = snap === "peek"
+      }),
+    [],
+  )
+  const watching = tour || !!expedition || !!scene
+  useEffect(() => (watching ? keepAwake() : undefined), [watching])
+  // Dialogs fill a phone. Drawing behind them only spends battery.
+  useEffect(() => {
+    if (map.current) map.current.covered = !!(plate || panel) && matchMedia("(max-width: 729px)").matches
+  }, [panel, plate])
+
   function dismiss() {
     stopExpedition()
     close()
@@ -1404,6 +1420,7 @@ export default function App() {
 
   return (
     <main
+      ref={room}
       className={
         "app" +
         (sheet || traced ? " has-detail" : "") +
