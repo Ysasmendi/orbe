@@ -3,7 +3,7 @@ import type { Painter, RenderState } from "./renderer.ts"
 import { TileCache, readImage } from "./tiles.ts"
 import type { Pixels, Raster } from "./tiles.ts"
 import { ancestor, visibleCells } from "./quadtree.ts"
-import { palette } from "../worlds/rules.ts"
+import { territories } from "../palette.ts"
 
 // Bilinear lookup for CPU-projected maps. Preserve the two-pixel buffer
 // around each local patch so that the joins remain invisible.
@@ -111,7 +111,7 @@ export class CanvasRenderer implements Painter {
     const settled = world?.pixels
     const front = world ? world.progress() * 65535 : 0
     const tints = world?.snapshot().nations.map(({ colour }) => {
-      const hex = parseInt(palette[colour].slice(1), 16)
+      const hex = parseInt(territories[colour].slice(1), 16)
       return [hex >> 16, (hex >> 8) & 255, hex & 255]
     })
     for (let j = 0; j < h; j++)

@@ -42,7 +42,7 @@ import orbitShader from "./orbit.glsl?raw"
 import regionalShader from "./regional.glsl?raw"
 import fragmentShader from "./terrain.frag.glsl?raw"
 import atmosphereShader from "./atmosphere.frag.glsl?raw"
-import { palette } from "../worlds/rules.ts"
+import { territories } from "../palette.ts"
 import type { Lab } from "../worlds/lab.ts"
 
 const sky = skyShader + airShader
@@ -391,7 +391,7 @@ export class GlobeRenderer implements Painter {
       if (lab && pixels) {
         const colours = new Uint8Array(256 * 4)
         lab.snapshot().nations.forEach(({ colour }, i) => {
-          const hex = parseInt(palette[colour].slice(1), 16)
+          const hex = parseInt(territories[colour].slice(1), 16)
           colours.set([hex >> 16, (hex >> 8) & 255, hex & 255, 255], (i + 1) * 4)
         })
         u.worldMap.value = new DataTexture(pixels, lab.width, lab.height)

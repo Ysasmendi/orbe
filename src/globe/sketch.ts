@@ -5,10 +5,8 @@ import { lengths } from "../trace.ts"
 import type { Exchange } from "../trace.ts"
 import type { Projection } from "./camera.ts"
 import type { TileCache } from "./tiles.ts"
+import { casing, drawnLine, gainColors, rivalLine } from "../palette.ts"
 import type { Tracer } from "./tracer.ts"
-
-export const gainColors = ["#c97a1e", "#5b8def"] as const
-export const rivalColor = "#dcb8ff"
 
 type Project = (points: Point[]) => { path: Path2D }
 type Dot = (p: Position) => { x: number; y: number; visible: boolean }
@@ -74,15 +72,15 @@ export function drawSketch(
     ctx.globalAlpha = 1
     if (rival) {
       const { path } = project(rival)
-      stroke(ctx, path, "#160b26", 4.4, 0.7)
+      stroke(ctx, path, casing, 4.4, 0.7)
       ctx.setLineDash([2, 6])
-      stroke(ctx, path, rivalColor, 2.6)
+      stroke(ctx, path, rivalLine, 2.6)
       ctx.setLineDash([])
     }
     const drawn = project(line).path
-    stroke(ctx, drawn, "#081425", 5, 0.8)
+    stroke(ctx, drawn, casing, 5, 0.8)
     ctx.setLineDash([9, 6])
-    stroke(ctx, drawn, "#fff8e8", 2.7)
+    stroke(ctx, drawn, drawnLine, 2.7)
     ctx.setLineDash([])
     let left = route.km * smooth(0, 0.75, progress)
     const parts = []
@@ -92,12 +90,12 @@ export function drawSketch(
       parts.push({ type, path: project(left < km ? upTo(points, left) : points).path })
       left -= km
     }
-    for (const { path } of parts) stroke(ctx, path, "#061222", 6.2, 0.75)
+    for (const { path } of parts) stroke(ctx, path, casing, 6.2, 0.75)
     for (const { path, type } of parts) stroke(ctx, path, categories[type].color, 3.8)
   } else if (line.length) {
     const { path } = project(line)
-    stroke(ctx, path, "#081425", 6, 0.75)
-    stroke(ctx, path, "#fff8e8", 3.2)
+    stroke(ctx, path, casing, 6, 0.75)
+    stroke(ctx, path, drawnLine, 3.2)
   }
   const [start, end] = tracer.ends
   const pin = ([lon, lat]: Point, waiting: boolean) => {

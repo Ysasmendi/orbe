@@ -2,11 +2,12 @@ import { english, locale, same, t } from "./i18n.ts"
 import { regionName } from "./names.ts"
 import { contains, decode, framePaths } from "./geo.ts"
 import type { Place, Point, Position } from "./geo.ts"
+import { borderColors } from "./palette.ts"
 
 export const categories = {
   water: {
     label: t("Ríos y lagos", "Rivers and lakes"),
-    color: "#43caff",
+    color: borderColors.water,
     explanation: t(
       "Cauces, orillas y límites que cruzan lagos u otros cuerpos de agua.",
       "Riverbeds, banks and boundaries that cross lakes or other bodies of water.",
@@ -14,7 +15,7 @@ export const categories = {
   },
   ridge: {
     label: t("Montañas", "Mountains"),
-    color: "#54e4a0",
+    color: borderColors.ridge,
     explanation: t(
       "Crestas, divisorias de aguas y otros accidentes del relieve.",
       "Ridges, watersheds and other features of the terrain.",
@@ -22,7 +23,7 @@ export const categories = {
   },
   straight: {
     label: t("Geométricas", "Geometric"),
-    color: "#ffda61",
+    color: borderColors.straight,
     explanation: t(
       "Paralelos, meridianos y rectas entre dos puntos convenidos.",
       "Parallels, meridians and straight lines between two agreed points.",
@@ -30,7 +31,7 @@ export const categories = {
   },
   colonial: {
     label: t("Coloniales", "Colonial"),
-    color: "#ff9157",
+    color: borderColors.colonial,
     explanation: t(
       "Trazados heredados del reparto o de la administración colonial.",
       "Lines inherited from colonial partition or administration.",
@@ -38,7 +39,7 @@ export const categories = {
   },
   history: {
     label: t("Históricas", "Historical"),
-    color: "#b596ff",
+    color: borderColors.history,
     explanation: t(
       "Antiguos límites de reinos, provincias o jurisdicciones.",
       "Old limits of kingdoms, provinces or jurisdictions.",
@@ -46,7 +47,7 @@ export const categories = {
   },
   pact: {
     label: t("Políticas", "Political"),
-    color: "#fa81ca",
+    color: borderColors.pact,
     explanation: t(
       "Tratados, particiones y acuerdos políticos o administrativos.",
       "Treaties, partitions and political or administrative agreements.",
@@ -54,7 +55,7 @@ export const categories = {
   },
   conflict: {
     label: t("Conflictos", "Conflict"),
-    color: "#ff535b",
+    color: borderColors.conflict,
     explanation: t(
       "Guerras, armisticios, líneas de control y determinados límites en litigio.",
       "Wars, armistices, lines of control and certain disputed boundaries.",

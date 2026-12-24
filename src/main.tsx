@@ -9,5 +9,9 @@ import "./ui/sky.css"
 import "./ui/stories.css"
 import "./ui/discover.css"
 import "./ui/first.css"
+import { paletteVariables } from "./palette"
+
+for (const [name, color] of Object.entries(paletteVariables))
+  document.documentElement.style.setProperty(name, color)
 
 createRoot(document.getElementById("root")!).render(<App />)
