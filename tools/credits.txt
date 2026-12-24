@@ -23,6 +23,49 @@ frontera entre las dos Alemanias.
 https://www.naturalearthdata.com/
 https://www.naturalearthdata.com/about/terms-of-use/
 
+Fronteras invisibles · Siete mapas en public/invisible/
+Todas las fuentes se han simplificado, suavizado y convertido en cuadrícula.
+Las cifras y coincidencias son cálculos de Orbe.
+
+Placas · Open Data Commons Attribution License 1.0 (ODC-BY)
+Peter Bird, 2003, PB2002. Conversión de Hugo Ahlenius, Nordpil.
+https://github.com/fraxen/tectonicplates
+
+Reinos de la vida · CC BY 4.0
+RESOLVE Ecoregions 2017, Dinerstein et al. Las líneas en el mar son de Orbe.
+https://ecoregions.appspot.com/
+
+Climas · CC BY 4.0
+Beck et al. 2023. High-resolution (1 km) Köppen-Geiger maps for 1901–2099.
+Periodo de 1991 a 2020. Los 30 climas se han agrupado en 15.
+https://doi.org/10.1038/s41597-023-02549-6
+
+Cuencas
+This product, Orbe, incorporates data from the HydroSHEDS version 1 database
+which is © World Wildlife Fund, Inc. (2006-2022) and has been used herein under
+license. WWF has not evaluated the data as altered and incorporated within
+Orbe, and therefore gives no warranty regarding its accuracy, completeness,
+currency or suitability for any particular purpose.
+https://www.hydrosheds.org/products/hydrobasins
+
+Familias de lenguas · CC BY 4.0
+Asher y Moseley, 2007, Atlas of the World’s Languages. Datos de Glottography.
+https://github.com/Glottography/asher2007world
+
+Horas · Open Database License (ODbL) 1.0
+© OpenStreetMap contributors. Timezone Boundary Builder 2026b y la base de
+datos de husos horarios de IANA. Los archivos public/invisible/horas.json y
+horas.png derivan de esa base y se ofrecen también con licencia ODbL 1.0.
+https://github.com/evansiroky/timezone-boundary-builder
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Mares · CC BY
+Flanders Marine Institute, 2024. Union of the ESRI Country shapefile and the
+Exclusive Economic Zones, versión 4. Marine Regions.
+No sirve para navegar ni tiene valor jurídico.
+https://doi.org/10.14284/698
+
 World Data Bank II · GSHHG 2.3.7 · LGPL v3 o posterior.
 Paul Wessel (Universidad de Hawái), Walter H. F. Smith (NOAA), 2017.
 Los ríos permanentes (niveles 1 a 4) sirven como referencia para estimar la

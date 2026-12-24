@@ -252,8 +252,8 @@
 .reader-sources .area-key {
   width: 13px;
   height: 10px;
-  background: #ffaf5147;
-  border: 1.5px solid #ffc16b;
+  background: var(--past-focus-fill);
+  border: 1.5px solid var(--past-focus);
   border-radius: 3px;
 }
 .reader-sources .track-key {

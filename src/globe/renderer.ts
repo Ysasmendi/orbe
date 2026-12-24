@@ -46,8 +46,7 @@ import closeShader from "./closeup.glsl?raw"
 import { canopySurface, rockSurface } from "./ground.ts"
 import fragmentShader from "./terrain.frag.glsl?raw"
 import atmosphereShader from "./atmosphere.frag.glsl?raw"
-import { palette } from "../worlds/rules.ts"
-import type { Lab } from "../worlds/lab.ts"
+import type { Painted } from "./painted.ts"
 import { Scenery } from "./scenery.ts"
 import type { Cast } from "./scenery.ts"
 
@@ -93,7 +92,7 @@ export type RenderState = {
   /** Share of the full resolution, below 1 while a modest device moves. */
   detail?: number
   refresh: boolean
-  world?: Lab
+  world?: Painted
   cast?: Cast
   heavens: Heavens
   /** Even light over the whole disc, for maps read on the night side too. */
@@ -161,6 +160,7 @@ export class GlobeRenderer implements Painter {
   private firmament: Firmament
   private visible: Cell[] = []
   private worldPixels?: Uint8Array
+  private canopy = this.empty
   private scenery?: Scenery
   private shared = {
     overview: { value: 0 },
@@ -186,12 +186,12 @@ export class GlobeRenderer implements Painter {
     grain: { value: this.grain },
     rockMap: { value: this.empty },
     crags: { value: 0 },
-    canopyMap: { value: this.empty },
     showClouds: { value: true },
     worldMap: { value: this.empty },
     worldPalette: { value: this.empty },
     worldFront: { value: -1 },
     worldChosen: { value: -1 },
+    worldGround: { value: 0 },
     fine: { value: 1 },
     moon: { value: new Vector4() },
     studio: { value: 0 },
@@ -397,10 +397,7 @@ export class GlobeRenderer implements Painter {
   private groundTextures() {
     if (this.shared.rockMap.value !== this.empty) return
     const size = this.lowPower ? 128 : 512
-    for (const [slot, pixels] of [
-      [this.shared.rockMap, rockSurface(size)],
-      [this.shared.canopyMap, canopySurface(size)],
-    ] as const) {
+    const [rock, canopy] = [rockSurface(size), canopySurface(size)].map((pixels) => {
       const t = new DataTexture(pixels, size, size)
       t.wrapS = t.wrapT = RepeatWrapping
       t.magFilter = LinearFilter
@@ -408,8 +405,10 @@ export class GlobeRenderer implements Painter {
       t.generateMipmaps = true
       t.anisotropy = this.lowPower ? 1 : Math.min(8, this.renderer.capabilities.getMaxAnisotropy())
       t.needsUpdate = true
-      slot.value = t
-    }
+      return t
+    })
+    this.shared.rockMap.value = rock
+    this.canopy = canopy
   }
 
   private coverTexture(r: Raster) {
@@ -439,29 +438,26 @@ export class GlobeRenderer implements Painter {
     return result
   }
 
-  /** The simulated world is uploaded once. Playing it only moves a number. */
-  private settle(lab?: Lab) {
+  /** A painted map is uploaded once. Playing it only moves a number. */
+  private settle(world?: Painted) {
     const u = this.shared
-    const pixels = lab?.pixels
+    const pixels = world?.pixels
     if (pixels !== this.worldPixels) {
       u.worldMap.value.dispose()
       u.worldPalette.value.dispose()
       u.worldMap.value = u.worldPalette.value = this.empty
       this.worldPixels = pixels
-      if (lab && pixels) {
+      if (world && pixels) {
         const colours = new Uint8Array(256 * 4)
-        lab.snapshot().nations.forEach(({ colour }, i) => {
-          const hex = parseInt(palette[colour].slice(1), 16)
-          colours.set([hex >> 16, (hex >> 8) & 255, hex & 255, 255], (i + 1) * 4)
-        })
-        u.worldMap.value = new DataTexture(pixels, lab.width, lab.height)
+        world.tints().forEach((tint, i) => colours.set(tint, (i + 1) * 4))
+        u.worldMap.value = new DataTexture(pixels, world.width, world.height)
         u.worldPalette.value = new DataTexture(colours, 256, 1)
         u.worldMap.value.needsUpdate = u.worldPalette.value.needsUpdate = true
       }
     }
-    const { selected } = lab?.snapshot() ?? {}
-    u.worldFront.value = pixels ? lab!.progress() : -1
-    u.worldChosen.value = selected === undefined ? -1 : selected + 1
+    u.worldFront.value = pixels ? world!.progress() : -1
+    u.worldChosen.value = world?.chosen ?? -1
+    u.worldGround.value = world ? ["land", "all", "sea"].indexOf(world.covers) : 0
   }
 
   draw({
@@ -539,7 +535,10 @@ export class GlobeRenderer implements Painter {
     u.lens.value = view.lens
     u.distanceToTarget.value = range
     u.contours.value = layers.contours
-    if (range < 60) this.groundTextures()
+    if (range < 60) {
+      this.groundTextures()
+      u.nightMap.value = this.canopy
+    }
     u.crags.value = layers.relief ? 1 - smooth(24, 60, range) : 0
     const terrain = new Set<string>(),
       vegetation = new Set<string>(),
@@ -686,7 +685,7 @@ export class GlobeRenderer implements Painter {
     this.pool.forEach((m) => m.material.dispose())
     this.grids.forEach((g) => g.dispose())
     this.shared.rockMap.value.dispose()
-    this.shared.canopyMap.value.dispose()
+    this.canopy.dispose()
     this.empty.dispose()
     this.grain.dispose()
     this.heights.dispose()

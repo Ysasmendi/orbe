@@ -23,7 +23,8 @@ import type { Viewport } from "../globe/camera"
 import type { Lab, Nation } from "../worlds/lab"
 import { firstPlan, LONGEST_NAME } from "../worlds/plan"
 import type { Plan } from "../worlds/plan"
-import { MARGIN, natural, palette } from "../worlds/rules"
+import { territories } from "../palette"
+import { MARGIN, natural } from "../worlds/rules"
 import type { Choice, Verdict } from "../worlds/rules"
 import { Close, IconButton, Toggle } from "./common"
 
@@ -276,7 +277,7 @@ function Selected({ lab, nation, look }: { lab: Lab; nation: Nation; look: (plac
   return (
     <section className="realm-nation" aria-label={nation.name}>
       <header>
-        <i style={{ background: palette[nation.colour] }} />
+        <i style={{ background: territories[nation.colour] }} />
         <h3>{nation.name}</h3>
         <Close label={t("Cerrar país", "Close country")} onClick={() => lab.select()} />
       </header>
@@ -470,7 +471,6 @@ function Bars({ verdict, flat }: { verdict: Verdict; flat: Verdict }) {
 }
 
 /** Centre the globe in the part of the window that stays free. */
-/** Keep the globe centred in the space that a panel leaves free. */
 export function useCentre(panel: { current: HTMLElement | null }, layout: (area?: Viewport) => void) {
   const report = useRef(layout)
   useLayoutEffect(() => {

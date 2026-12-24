@@ -1,0 +1,279 @@
+.veil-bar.realm-bar {
+  left: calc(var(--margin) + clamp(286px, 24vw, 316px) + 12px);
+  right: 116px;
+  width: auto;
+  transform: none;
+  gap: 8px;
+  padding: 0;
+  justify-content: center;
+}
+.veil-themes,
+.veil-over {
+  border-radius: 19px;
+  --glass: rgba(9, 17, 29, 0.91);
+}
+.veil-themes {
+  position: relative;
+  display: flex;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.veil-themes::-webkit-scrollbar {
+  display: none;
+}
+.veil-themes button {
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: 14px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--cream);
+}
+.veil-themes button:hover {
+  background: var(--hover);
+}
+.veil-themes button[aria-pressed="true"] {
+  color: #182336;
+  background: #f0cf96;
+}
+.veil-over {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  height: 48px;
+  padding: 0 8px 0 14px;
+  font-size: 12.5px;
+  font-weight: 620;
+  color: var(--secondary);
+}
+.veil-over select {
+  height: 34px;
+  padding: 0 6px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  font: inherit;
+  color: var(--cream);
+  background: #101b2c;
+}
+.veil-swatch {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.veil-address header svg {
+  color: var(--gold);
+}
+.realm-nation .veil-point {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.veil-address ul,
+.veil-stories {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.veil-address li + li,
+.veil-stories li + li {
+  border-top: 1px solid var(--line);
+}
+.veil-address li button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 8px 6px;
+  border-radius: 9px;
+  text-align: left;
+}
+.veil-address li button:hover,
+.veil-address li [aria-pressed="true"] {
+  background: var(--hover);
+}
+.veil-address li svg {
+  color: var(--gold);
+  flex-shrink: 0;
+}
+.veil-address li strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 640;
+  color: var(--cream);
+}
+.veil-address li small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--secondary);
+}
+.realm-nation > .veil-zone {
+  display: block;
+  margin-top: 12px;
+}
+.veil-zone h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 570 16px/1.2 var(--serif);
+  color: var(--cream);
+}
+.realm-nation .veil-hint {
+  color: var(--gold);
+}
+.veil-tale h2 {
+  margin-top: 7px;
+}
+.veil-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 15px 0 13px;
+  padding-left: 13px;
+  border-left: 2px solid var(--gold);
+}
+.veil-figure strong {
+  font: 480 31px/1.05 var(--serif);
+  color: var(--gold);
+}
+.veil-figure span {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--cream);
+}
+.veil-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 9px;
+  margin-top: 12px;
+  font-size: 11.5px;
+  color: var(--secondary);
+}
+.veil-sources a,
+.veil-panel .trace-note a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.veil-sources a {
+  white-space: nowrap;
+}
+.veil-panel .realm-tip {
+  margin-top: 14px;
+}
+.veil-sources a,
+.veil-panel .trace-note a {
+  color: var(--gold);
+}
+.veil-steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 13px;
+}
+.veil-steps button:not(.icon-btn),
+.veil-lay {
+  gap: 7px;
+  padding: 8px 13px;
+  border: 1px solid var(--edge);
+  border-radius: 17px;
+  font-size: 12.5px;
+  font-weight: 640;
+  color: var(--cream);
+}
+.veil-steps button:disabled {
+  opacity: 0.3;
+}
+.veil-lay {
+  margin-top: 13px;
+}
+.veil-lay:hover,
+.veil-steps button:hover {
+  background: var(--hover);
+}
+.veil-stories {
+  margin-top: 0;
+}
+.veil-stories button {
+  width: 100%;
+  gap: 12px;
+  padding: 9px 0;
+  text-align: left;
+}
+.veil-stories b {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border: 1.5px solid var(--gold);
+  border-radius: 50%;
+  font-size: 11.5px;
+  color: var(--gold);
+  flex-shrink: 0;
+}
+.veil-stories button span {
+  flex: 1;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.veil-stories strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 640;
+  line-height: 1.35;
+  color: var(--cream);
+}
+.veil-stories button:hover strong {
+  color: var(--gold);
+}
+.veil-panel .trace-match strong {
+  white-space: nowrap;
+}
+.veil-note {
+  margin-top: 9px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--secondary);
+}
+.realm-key.veil-seas {
+  margin-top: 16px;
+}
+.veil-seas .veil-swatch:not(:first-child) {
+  margin-left: 10px;
+}
+@media (max-width: 1220px) {
+  .veil-bar.realm-bar {
+    right: 86px;
+  }
+  .veil-over span {
+    display: none;
+  }
+  .veil-over {
+    padding: 0 8px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .veil-bar.realm-bar {
+    left: calc(min(270px, 40vw) + 24px);
+    right: 92px;
+  }
+}
+@media (max-width: 729px) and (orientation: portrait) {
+  .veil-bar.realm-bar {
+    left: 11px;
+    right: 11px;
+  }
+  .veil-themes button {
+    padding: 9px;
+  }
+  .veil-over select {
+    width: 92px;
+    font-size: 13px;
+  }
+}
