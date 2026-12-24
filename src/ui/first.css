@@ -1,0 +1,292 @@
+/* The first minute. Words on the sky, without panels. */
+.first-visit {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, #030814b8 0, #03081400 120px),
+    linear-gradient(90deg, #030814e6 0, #030814a6 30%, #03081400 58%);
+  animation: appear 0.6s var(--ease);
+}
+.first-visit :is(button, a) {
+  pointer-events: auto;
+}
+.first-top {
+  position: absolute;
+  top: var(--top);
+  left: var(--margin);
+  right: var(--margin);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.first-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-right: auto;
+  font:
+    550 25px/1 "Cinzel Variable",
+    Georgia,
+    serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cream);
+}
+.first-brand img {
+  width: 46px;
+  height: 46px;
+}
+.first-top :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 22px;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: #e4e9f1;
+}
+.first-top :is(a, button):hover {
+  text-decoration: none;
+  background: var(--hover);
+}
+.first-words {
+  position: absolute;
+  left: calc(var(--margin) + 6px);
+  bottom: clamp(40px, 10vh, 110px);
+  width: min(400px, 40vw);
+}
+.at-cover .first-words {
+  width: min(600px, 48vw);
+}
+.first-words h1 {
+  font: 420 clamp(36px, 4.1vw, 58px) / 1.01 var(--serif);
+  letter-spacing: -0.036em;
+  color: var(--cream);
+  text-wrap: balance;
+  animation: rise 0.7s var(--ease);
+}
+.app .first-words h1:focus {
+  outline: 0;
+}
+.at-cover .first-words h1 {
+  font-size: clamp(50px, 7.3vw, 108px);
+  line-height: 0.93;
+  letter-spacing: -0.045em;
+}
+.first-words > p {
+  margin-top: 18px;
+  max-width: 44ch;
+  font-size: 17px;
+  line-height: 1.55;
+  color: #dfe5ee;
+}
+.first-words > .first-reply {
+  font-size: 15px;
+  color: #c6cfdd;
+}
+.first-reply:empty {
+  display: none;
+}
+.first-progress {
+  display: flex;
+  gap: 6px;
+  width: 190px;
+  margin-bottom: 24px;
+}
+.first-progress i {
+  flex: 1;
+  height: 3px;
+  border-radius: 3px;
+  background: #ffffff2e;
+  transition: background 0.4s;
+}
+.first-progress .now {
+  background: #efca9180;
+}
+.first-progress .past {
+  background: var(--gold);
+}
+.first-actions,
+.first-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+.first-choices {
+  margin-top: 22px;
+}
+.first-actions:empty {
+  display: none;
+}
+.first-actions button,
+.first-choices button {
+  gap: 9px;
+  min-height: 50px;
+  padding: 0 22px;
+  border-radius: 27px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--cream);
+  border: 1px solid var(--edge);
+  background: rgba(12, 19, 32, 0.72);
+}
+.first-actions button:hover,
+.first-choices button:hover:not(:disabled) {
+  border-color: #dbe5f680;
+  background: #1a2537e0;
+}
+.first-actions .primary {
+  color: #161c27;
+  border-color: transparent;
+  background: var(--gold);
+}
+.first-actions .primary:hover {
+  background: var(--cream);
+}
+.first-choices .right {
+  border-color: currentColor;
+}
+.first-ages {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 24px;
+}
+.first-ages::before {
+  content: "";
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 10px;
+  height: 2px;
+  background: #efca9166;
+}
+.first-ages button {
+  position: relative;
+  min-width: 56px;
+  min-height: 56px;
+  padding-bottom: 22px;
+  font: 450 21px/1 var(--serif);
+  color: #cbd3df;
+}
+.first-ages button::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: calc(50% - 7px);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  background: #0a111d;
+  transition: background 0.2s;
+}
+.first-ages button[aria-pressed="true"] {
+  color: var(--cream);
+}
+.first-ages button[aria-pressed="true"]::after {
+  background: var(--gold);
+}
+.welcoming .interface {
+  opacity: 0;
+  visibility: hidden;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@media (max-width: 729px) and (orientation: portrait) {
+  .first-visit {
+    background:
+      linear-gradient(180deg, #030814b8 0, #03081400 120px),
+      linear-gradient(0deg, #030814f5 0, #030814d9 34%, #03081400 60%);
+  }
+  .first-top {
+    gap: 0;
+  }
+  .first-top :is(a, button) {
+    padding: 0 10px;
+    min-height: 44px;
+  }
+  .first-top span + a + button span {
+    display: none;
+  }
+  .first-brand {
+    font-size: 21px;
+  }
+  .first-brand img {
+    width: 38px;
+    height: 38px;
+  }
+  .first-words,
+  .at-cover .first-words {
+    left: 22px;
+    right: 22px;
+    width: auto;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+  .first-words h1 {
+    font-size: 34px;
+  }
+  .at-cover .first-words h1 {
+    font-size: clamp(44px, 14.5vw, 62px);
+  }
+  .first-words > p {
+    margin-top: 13px;
+    font-size: 15.5px;
+  }
+  .first-words > .first-reply {
+    font-size: 14.5px;
+  }
+  .first-progress {
+    margin-bottom: 16px;
+  }
+  .first-actions,
+  .first-choices {
+    margin-top: 18px;
+    gap: 8px;
+  }
+  .first-choices button {
+    padding: 0 16px;
+    font-size: 14px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .first-words {
+    bottom: 16px;
+  }
+  .first-words h1 {
+    font-size: 27px;
+  }
+  .at-cover .first-words h1 {
+    font-size: 40px;
+  }
+  .first-words > p {
+    margin-top: 8px;
+    font-size: 14px;
+  }
+  .first-progress {
+    margin-bottom: 10px;
+  }
+  .first-actions,
+  .first-choices {
+    margin-top: 11px;
+  }
+  .first-actions button,
+  .first-choices button {
+    min-height: 44px;
+    padding: 0 16px;
+  }
+}
