@@ -8,6 +8,7 @@ import { TouchPair, Trackpad } from "./navigation.ts"
 import { CanvasRenderer } from "./fallback.ts"
 import { pixelDensity } from "./lighting.ts"
 import { Boundaries } from "./lines.ts"
+import { Pacer } from "./pace.ts"
 import type { BorderStyle } from "./lines.ts"
 import { GlobeRenderer, initialLayers } from "./renderer.ts"
 import type { Painter, Layers } from "./renderer.ts"
@@ -53,6 +54,8 @@ export class Globe {
   /** Global heights, once they have arrived. */
   readonly relief: Promise<Pixels | undefined>
   touring = false
+  /** Remembers between visits how many pixels this device can move. */
+  pacer = new Pacer()
   expedition?: Expedition
   private tracer?: Tracer
   private unsubscribe?: () => void
@@ -76,6 +79,8 @@ export class Globe {
   private resizePending = false
   private tilesChanged = false
   private linesDirty = true
+  private lineRatio = 1
+  private lineDetail = 1
   private ready = false
   private destroyed = false
   private pointers = new Map<number, Pointer>()
@@ -269,11 +274,12 @@ export class Globe {
   private resizeBuffers() {
     const { width: w, height: h } = this.rig
     const ratio = pixelDensity(w, h, window.devicePixelRatio, this.layers.ultra)
-    this.borders.resize(
-      w,
-      h,
-      Math.min(Math.max(1.5, ratio), Math.sqrt((this.layers.ultra ? 10000000 : 6400000) / (w * h))),
+    this.lineRatio = Math.min(
+      Math.max(1.5, ratio),
+      Math.sqrt((this.layers.ultra ? 10000000 : 6400000) / (w * h)),
     )
+    this.borders.resize(w, h, this.lineRatio)
+    this.lineDetail = 1
     this.painter.resize(w, h, ratio)
     this.resizePending = false
   }
@@ -311,6 +317,7 @@ export class Globe {
       !moved &&
       !rig.reducedMotion &&
       !painter.lowPower &&
+      this.pacer.scale > 0.7 &&
       !this.pointers.size &&
       now - this.lastPan >= 33
     ) {
@@ -320,6 +327,12 @@ export class Globe {
       this.redraw()
     }
     if (moved) this.lastMove = now
+    // Time whole movements only. A frame without changes costs nothing.
+    if (!painter.lowPower) {
+      if (moved || (this.pointers.size && this.dirty)) this.pacer.frame(elapsed)
+      else if (!this.pointers.size) this.pacer.rest()
+    }
+    const strained = this.pacer.scale < 0.7
     this.lab?.tick(Math.min(1000, elapsed))
     const settling = this.lastMove !== 0 && !moved && !this.pointers.size && now - this.lastMove > 120
     if (settling) {
@@ -328,7 +341,7 @@ export class Globe {
     }
     const drifting = this.layers.motion && (this.layers.clouds || rig.pose.range < 2000)
     if (drifting) this.clock += elapsed
-    const interval = painter.lowPower
+    const interval = painter.lowPower || strained
       ? rig.pose.range < 2500
         ? 1800
         : 970
@@ -338,6 +351,7 @@ export class Globe {
     const drawWeather = drifting && this.hardware && now - this.lastDraw > interval
     const view = rig.projection
     const updated = this.dirty
+    const detail = this.lastMove || rig.flying ? this.pacer.scale : 1
     if (this.dirty || moved || drawWeather) {
       this.lastDraw = now
       // Resizing clears both canvases. Keep the previous frame until we can replace it.
@@ -347,6 +361,7 @@ export class Globe {
         layers: this.layers,
         time: this.clock,
         moving: !!(this.lastMove || rig.flying) && (painter.lowPower || !rig.reducedMotion || !!following),
+        detail,
         refresh: this.dirty || moved,
         allowDownload:
           !rig.flying && (!this.lastMove || rig.reducedMotion || !!following) && !this.pointers.size,
@@ -360,6 +375,11 @@ export class Globe {
     }
     // The real line is unrolled over a couple of seconds after comparing.
     const reveal = this.tracer?.progress(now) ?? 0
+    if (detail !== this.lineDetail) {
+      this.lineDetail = detail
+      this.borders.resize(rig.width, rig.height, Math.max(Math.min(this.lineRatio, 1.5), this.lineRatio * detail))
+      this.linesDirty = true
+    }
     if (this.linesDirty || moved || (reveal > 0 && reveal < 1)) {
       this.borders.draw(this.atlas, this.areas, view, painter.tiles, {
         ...this.style,

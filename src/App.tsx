@@ -44,6 +44,7 @@ import { cleanName, firstPlan, readPlan } from "./worlds/plan"
 import type { Plan } from "./worlds/plan"
 import { Foundation, WorldBar, WorldPanel } from "./ui/Worlds"
 import { Globe } from "./globe/engine"
+import { Pacer } from "./globe/pace"
 import { raster } from "./globe/tiles"
 import type { Pixels } from "./globe/tiles"
 import type { Origins } from "./worlds/rules"
@@ -221,6 +222,7 @@ export default function App() {
       error: setError,
       interrupt,
     }))
+    globe.pacer = new Pacer(readStored("pace", 0), (level) => store("pace", level))
     let mounted = true
     const loadData = async () => {
       try {
