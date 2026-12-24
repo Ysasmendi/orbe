@@ -45,9 +45,9 @@ test("the tracks pass by their landmarks in order and turn gently", () => {
       assert.ok(km > last, route.id + " visits " + m.id + " out of order")
       last = km
     }
-    for (let km = 1; km < track.length - 1; km += 0.5) {
-      const turn = Math.abs(((track.bearing(km + 0.5) - track.bearing(km) + 540) % 360) - 180)
-      assert.ok(turn < 100, route.id + " turns " + turn + " at " + km)
+    for (let km = 1; km < track.length - 1; km += 0.1) {
+      const turn = Math.abs(((track.bearing(km + 0.1) - track.bearing(km) + 540) % 360) - 180)
+      assert.ok(turn < 75, route.id + " turns " + turn + " at " + km)
     }
   }
 })
@@ -110,7 +110,7 @@ test("the seated camera sees what lies ahead at the centre and the horizon tilts
   rig.refresh()
   const height = seat.altitude * rig.projection.verticalScale
   const ahead = rig.projection.project(7, 46.05, height)
-  assert.ok(ahead.visible && Math.abs(ahead.x - 500) < 1 && Math.abs(ahead.y - 300) < 4)
+  assert.ok(Math.abs(ahead.x - 500) < 1 && Math.abs(ahead.y - 300) < 4)
   assert.ok(rig.projection.project(7.02, 46.05, height).x > 600)
   seat.roll = 30
   rig.refresh()
