@@ -128,7 +128,7 @@ test("territories are tinted without WebGL too", async ({ page }) => {
             Math.round((h / 2) * scale),
           )
         let n = 0
-        for (let i = 0; i < data.length; i += 4) if (data[i] > data[i + 1] * 1.6 && data[i] > 70) n++
+        for (let i = 0; i < data.length; i += 4) if (data[i] > data[i + 1] * 1.25 && data[i] > 70) n++
         return n / (data.length / 4)
       },
       [x, y],

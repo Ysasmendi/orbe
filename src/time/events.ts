@@ -163,11 +163,11 @@ const { prose } = english ? await import("./events.en.ts") : await import("./eve
 const words = new Map(prose.map((line) => [line.slice(0, line.indexOf("|")), line.split("|")]))
 
 export const kinds = {
-  war: { label: t("Guerra", "War"), color: "#ff8a72" },
-  treaty: { label: t("Tratado", "Treaty"), color: "#8ed4ff" },
-  fall: { label: t("Derrumbe", "Collapse"), color: "#d3a9ff" },
-  union: { label: t("Unión o fundación", "Union or foundation"), color: "#ffd781" },
-  independence: { label: t("Independencia", "Independence"), color: "#93e0a6" },
+  war: { label: t("Guerra", "War"), color: "#f6b0a1" },
+  treaty: { label: t("Tratado", "Treaty"), color: "#abdaf8" },
+  fall: { label: t("Derrumbe", "Collapse"), color: "#dabff9" },
+  union: { label: t("Unión o fundación", "Union or foundation"), color: "#f5daa0" },
+  independence: { label: t("Independencia", "Independence"), color: "#aee2ba" },
 } as const
 export type Kind = keyof typeof kinds
 export type Happening = {

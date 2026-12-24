@@ -455,6 +455,7 @@
   cursor: ew-resize;
   pointer-events: auto;
   touch-action: none;
+  user-select: none;
   outline-offset: -3px;
 }
 .age-curtain::before {

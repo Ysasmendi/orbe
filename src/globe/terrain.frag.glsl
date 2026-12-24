@@ -16,8 +16,6 @@ uniform vec3 shadowCrop;
 uniform float demWidth;
 uniform float shadowWidth;
 
-uniform sampler2D worldMap;
-uniform sampler2D worldPalette;
 uniform float worldFront;
 uniform float worldChosen;
 

@@ -1071,8 +1071,7 @@ function Curtain({ machine, left, right }: { machine: Machine; left: Epoch; righ
       }}
       onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
       onPointerMove={(e) => {
-        if (e.currentTarget.hasPointerCapture(e.pointerId))
-          move(e.clientX / e.currentTarget.parentElement!.clientWidth)
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) move(e.clientX / innerWidth)
       }}
     >
       <span>{yearLabel(left.year)}</span>

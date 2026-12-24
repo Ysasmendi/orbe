@@ -138,6 +138,7 @@ export class GlobeRenderer implements Painter {
   private halo: Mesh<SphereGeometry, ShaderMaterial>
   private visible: Cell[] = []
   private worldPixels?: Uint8Array
+  private worldPlates: [Texture, Texture] = [this.empty, this.empty]
   private pastSheets = new Map<Sheet, Texture>()
   private shared = {
     overview: { value: 0 },
@@ -166,8 +167,6 @@ export class GlobeRenderer implements Painter {
     worldPalette: { value: this.empty },
     worldFront: { value: -1 },
     worldChosen: { value: -1 },
-    pastFrom: { value: this.empty },
-    pastTo: { value: this.empty },
     pastSoft: { value: new Vector2() },
     pastMix: { value: -1 },
     pastSplit: { value: -1 },
@@ -362,9 +361,8 @@ export class GlobeRenderer implements Painter {
     const u = this.shared
     const pixels = lab?.pixels
     if (pixels !== this.worldPixels) {
-      u.worldMap.value.dispose()
-      u.worldPalette.value.dispose()
-      u.worldMap.value = u.worldPalette.value = this.empty
+      for (const plate of this.worldPlates) plate.dispose()
+      this.worldPlates = [this.empty, this.empty]
       this.worldPixels = pixels
       if (lab && pixels) {
         const colours = new Uint8Array(256 * 4)
@@ -372,9 +370,8 @@ export class GlobeRenderer implements Painter {
           const hex = parseInt(palette[colour].slice(1), 16)
           colours.set([hex >> 16, (hex >> 8) & 255, hex & 255, 255], (i + 1) * 4)
         })
-        u.worldMap.value = new DataTexture(pixels, lab.width, lab.height)
-        u.worldPalette.value = new DataTexture(colours, 256, 1)
-        u.worldMap.value.needsUpdate = u.worldPalette.value.needsUpdate = true
+        this.worldPlates = [new DataTexture(pixels, lab.width, lab.height), new DataTexture(colours, 256, 1)]
+        for (const plate of this.worldPlates) plate.needsUpdate = true
       }
     }
     const { selected } = lab?.snapshot() ?? {}
@@ -382,9 +379,11 @@ export class GlobeRenderer implements Painter {
     u.worldChosen.value = selected === undefined ? -1 : selected + 1
   }
 
-  /** Each date is uploaded once and leaves when it is no longer worn. */
+  /** Each date is uploaded once and leaves when it is no longer worn. The
+   * simulated world and the past take turns in the same two pictures. */
   private wear(veil?: Veil) {
     const u = this.shared
+    if (u.worldFront.value >= 0) veil = undefined
     for (const [sheet, texture] of this.pastSheets)
       if (sheet !== veil?.a && sheet !== veil?.b) {
         texture.dispose()
@@ -404,8 +403,8 @@ export class GlobeRenderer implements Painter {
       }
       return t
     }
-    u.pastFrom.value = texture(veil?.a)
-    u.pastTo.value = texture(veil?.b)
+    u.worldMap.value = veil ? texture(veil.a) : this.worldPlates[0]
+    u.worldPalette.value = veil ? texture(veil.b) : this.worldPlates[1]
     u.pastSoft.value.set(veil?.a?.soft ?? 0, veil?.b?.soft ?? 0)
     u.pastMix.value = veil?.mix ?? -1
   }

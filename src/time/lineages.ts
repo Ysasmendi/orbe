@@ -13,7 +13,7 @@ const { prose } = english ? await import("./lineages.en.ts") : await import("./l
 const entries: Entry[] = [
   {
     id: "roma",
-    colour: "#e0635a",
+    colour: "#e39d95",
     names:
       same(`República romana; Imperio romano; Tetrarquía romana · Diocleciano; Tetrarquía romana · Maximiano;
       Tetrarquía romana · Constancio Cloro; Tetrarquía romana · Galerio; Imperio romano de Occidente;
@@ -21,14 +21,14 @@ const entries: Entry[] = [
   },
   {
     id: "mongoles",
-    colour: "#6fb1e4",
+    colour: "#99c7eb",
     names:
       same(`Mongoles@1100..1100; Imperio mongol; Gran Kanato; Kanato de Chagatai; Kanato de la Horda de Oro;
       Ilkanato; Horda Blanca; Horda Azul; Horda de Oro`),
   },
   {
     id: "china",
-    colour: "#e9bd62",
+    colour: "#eacb8f",
     names:
       same(`Estados del período Zhou; Qin; Imperio han; China de los Han; Jin@300..400; Dinastías del sur de China;
       Toba Wei; Imperio Sui; China de Wu Zetian; Imperio Tang; Imperio Song; Gran Kanato@1279..1300;
@@ -36,28 +36,28 @@ const entries: Entry[] = [
   },
   {
     id: "persia",
-    colour: "#c08be0",
+    colour: "#d0aee6",
     names: same(`Imperio persa aqueménida; Partia; Imperio parto; Persia sasánida; Imperio sasánida;
       Dependencias sasánidas; Imperio safávida; Persia; Irán`),
   },
   {
     id: "califatos",
-    colour: "#7fc58c",
+    colour: "#a3d3ab",
     names: same(`Califato omeya; Califato abasí`),
   },
   {
     id: "egipto",
-    colour: "#d99a5b",
+    colour: "#e4b68c",
     names: same(`Reino ptolemaico; Califato fatimí; Sultanato mameluco; Egipto`),
   },
   {
     id: "otomano",
-    colour: "#5cc4bd",
+    colour: "#90d3cd",
     names: same(`Imperio otomano; Turquía`),
   },
   {
     id: "espana",
-    colour: "#e9a23b",
+    colour: "#e8bd88",
     names: same(`León; Castilla; Aragón; Corona de Castilla; Corona de Aragón; España;
       +Cuba española; La Española bajo dominio español; Nueva España; Virreinato de Nueva España; Virreinato del Perú;
       Virreinato de Nueva Granada; Virreinato del Río de la Plata; Florida española; Florida@1650..1700; Luisiana@1783..1800;
@@ -66,14 +66,14 @@ const entries: Entry[] = [
   },
   {
     id: "portugal",
-    colour: "#8fce7a",
+    colour: "#afd8a2",
     names: same(`Portugal;
       +Brasil portugués; Angola@1815..1960; Angola portuguesa; Mozambique@1871..1960; África Oriental Portuguesa;
       Bahía de Maputo; Guinea portuguesa; Guinea-Bisáu@1900..1960; Cabo Verde@1900..1960; Goa; Timor Oriental@1900..1960`),
   },
   {
     id: "gran-bretana",
-    colour: "#e58fb4",
+    colour: "#ecaec7",
     names:
       same(`Inglaterra; Inglaterra e Irlanda; Gran Bretaña; Reino Unido de Gran Bretaña e Irlanda; Reino Unido;
       +Territorio inglés; Reino de Irlanda; Virginia; Colonia de la bahía de Massachusetts; Colonias británicas en América; Carolina del Sur;
@@ -95,7 +95,7 @@ const entries: Entry[] = [
   },
   {
     id: "francia",
-    colour: "#7d95ee",
+    colour: "#a4b6f0",
     names: same(`Francia Occidental; Reino de Francia; Francia;
       +Nueva Francia; Luisiana@1715..1715; Saint-Domingue; Cayenne; Guayana francesa; Inini; Martinica; Guadalupe; Reunión;
       Argelia@1871..1960; Túnez@1900..1945; Marruecos@1914..1945; África Occidental Francesa; Senegal@1815..1945;
@@ -107,7 +107,7 @@ const entries: Entry[] = [
   },
   {
     id: "alemania",
-    colour: "#d3cf66",
+    colour: "#d8d795",
     names:
       same(`Francia Oriental; Sacro Imperio Romano Germánico; Confederación Alemana del Norte; Imperio alemán; Alemania;
       Zonas occidentales de Alemania; Zona soviética de Alemania; Alemania Occidental; Alemania Oriental;
@@ -115,36 +115,36 @@ const entries: Entry[] = [
   },
   {
     id: "austria",
-    colour: "#cfa07a",
+    colour: "#dcba9f",
     names: same(`Monarquía de los Habsburgo de Austria; Imperio austríaco; Austria-Hungría; Austria;
       +Países Bajos austríacos; Milán austríaco; Lombardía@1715..1815; Véneto@1800..1815`),
   },
   {
     id: "rusia",
-    colour: "#74a7d8",
+    colour: "#9dc0e4",
     names:
       same(`Gran Principado de Moscú; Zarato de Moscovia; Imperio ruso; Rusia soviética; Unión Soviética; Rusia;
       +Bujará; Khiva`),
   },
   {
     id: "polonia",
-    colour: "#f08a9c",
+    colour: "#f3acb7",
     names: same(`Polonia; Polonia y Lituania; Mancomunidad de Polonia y Lituania`),
   },
   {
     id: "hungria",
-    colour: "#9fc46b",
+    colour: "#b8d296",
     names: same(`Hungría; Reino de Hungría`),
   },
   {
     id: "italia",
-    colour: "#66c9a0",
+    colour: "#95d6b8",
     names: same(`Cerdeña y Piamonte; Reino de Cerdeña; Italia@1871..2019;
       +Eritrea@1900..1938; Somalia italiana; Libia@1914..1938; Etiopía@1938..1938`),
   },
   {
     id: "paises-bajos",
-    colour: "#f0a05e",
+    colour: "#f1ba8f",
     names: same(`Provincias Unidas; República Bátava; Países Bajos;
       +Nueva Ámsterdam; Brasil neerlandés; Essequibo; Guayana neerlandesa; Surinam@1650..1960; Antillas Neerlandesas;
       Formosa neerlandesa; Ceilán neerlandés; Asentamientos neerlandeses; Colonia del Cabo@1715..1800;
@@ -152,71 +152,71 @@ const entries: Entry[] = [
   },
   {
     id: "belgica",
-    colour: "#d6b14f",
+    colour: "#dec587",
     names: same(`Bélgica; +Estado Libre del Congo; Congo Belga; Ruanda-Urundi`),
   },
   {
     id: "estados-unidos",
-    colour: "#6f9fe0",
+    colour: "#9abceb",
     names: same(`Estados Unidos; +Alaska; Hawái; Puerto Rico; Filipinas@1900..1945`),
   },
   {
     id: "mexico",
-    colour: "#58b98a",
+    colour: "#8ecdab",
     names: same(`Mexicas · Triple Alianza; Imperio mexica; México`),
   },
   {
     id: "incas",
-    colour: "#e8836b",
+    colour: "#eea999",
     names: same(`Tahuantinsuyo · Imperio inca`),
   },
   {
     id: "india",
-    colour: "#ef9a6a",
+    colour: "#f3b594",
     names: same(
       `Magadha; Imperio maurya; Imperio gupta; Norte de la India; Sultanato de Delhi; Imperio mogol; India`,
     ),
   },
   {
     id: "japon",
-    colour: "#e27f9a",
+    colour: "#eca6b7",
     names:
       same(`Yamato; Japón; Japón en época de los Fujiwara; Shogunato de Kamakura; Japón en el período Sengoku;
       Shogunato Tokugawa; Imperio del Japón; +Taiwán@1900..1938; Corea@1914..1938; Sajalín meridional`),
   },
   {
     id: "corea",
-    colour: "#79c6e0",
+    colour: "#9fd3e5",
     names: same(`Silla; Goryeo; Corea; Corea del Norte; Corea del Sur`),
   },
   {
     id: "vietnam",
-    colour: "#8fd06a",
+    colour: "#b2d7a0",
     names: same(`Đại Việt; Annam; Cochinchina; Vietnam; Vietnam del Norte; Vietnam del Sur`),
   },
   {
     id: "jemeres",
-    colour: "#c98bd6",
+    colour: "#d8ade0",
     names: same(`Funan; Chen-La; Imperio jemer; Camboya`),
   },
   {
     id: "niger",
-    colour: "#e6b04c",
+    colour: "#e7c48a",
     names: same(`Imperio de Ghana; Malí@1000..1715; Songhai`),
   },
   {
     id: "etiopia",
-    colour: "#9bb95a",
+    colour: "#b6cb8e",
     names: same(`Axum; Etiopía`),
   },
   {
     id: "armenia",
-    colour: "#e07a72",
+    colour: "#eaa49d",
     names: same(`Armenia`),
   },
   {
     id: "yugoslavia",
-    colour: "#7bbfb5",
+    colour: "#a1cfc8",
     names: same(`Reino de los Serbios, Croatas y Eslovenos; Yugoslavia`),
   },
 ]
