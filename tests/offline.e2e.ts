@@ -24,8 +24,10 @@ const mime: Record<string, string> = {
   svg: "image/svg+xml",
 }
 /** A copy of the site that a test can publish again with changes. The
- * closest landscapes are left out to keep it small. */
-async function publish() {
+ * closest landscapes are left out to keep it small. With `shortAddresses` it
+ * answers like the real host: en.html redirects to /en, and an unknown
+ * address gets the main page. */
+async function publish({ shortAddresses = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), "orbe-"))
   cpSync("dist", root, { recursive: true, filter: (path) => !/earth\/guides\/|\.mp3$/.test(path) })
   writeOffline(root)
@@ -33,7 +35,12 @@ async function publish() {
   const server = createServer((request, reply) => {
     const path = new URL(request.url!, "http://orbe").pathname
     asked.push(path)
-    const file = join(root, path === "/" ? "index.html" : path)
+    if (shortAddresses && path.endsWith(".html"))
+      return void reply.writeHead(307, { location: path.replace(/(index)?\.html$/, "") }).end()
+    let file = join(root, path === "/" ? "index.html" : path)
+    // The page comes before the folder with the same name.
+    if (shortAddresses && existsSync(file + ".html")) file += ".html"
+    else if (shortAddresses && !existsSync(file)) file = join(root, "index.html")
     if (!existsSync(file)) return void reply.writeHead(404).end()
     reply.writeHead(200, { "content-type": mime[file.split(".").pop()!] ?? "application/octet-stream" })
     createReadStream(file).pipe(reply)
@@ -118,6 +125,31 @@ test("a visited globe opens without a connection, and a new version replaces it 
     await page.goto(site.address)
     await opened(page)
     expect(await name(page)).toBe("Hispania")
+  } finally {
+    site.close()
+  }
+})
+
+test("later visits open on a host that shortens addresses", async ({ page, context }) => {
+  test.setTimeout(120_000)
+  const site = await publish({ shortAddresses: true })
+  const ready = () => page.evaluate(async () => !!(await navigator.serviceWorker.ready).active)
+  try {
+    await page.goto(site.address)
+    await opened(page)
+    await expect.poll(ready, { timeout: 30_000 }).toBe(true)
+    await expect.poll(() => stored(page, "/atlas/borders.json"), { timeout: 30_000 }).toBe(true)
+    await page.reload()
+    await opened(page)
+
+    await context.setOffline(true)
+    await page.reload()
+    await opened(page)
+    for (const address of ["en.html", "en"]) {
+      await page.goto(site.address + address)
+      await expect(page.locator("html")).toHaveAttribute("lang", "en")
+      await expect(page.getByRole("button", { name: "Explore" })).toBeVisible()
+    }
   } finally {
     site.close()
   }
