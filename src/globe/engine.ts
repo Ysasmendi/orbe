@@ -52,6 +52,8 @@ type MapEvents = {
   /** Turning the globe is not smooth on this device. */
   slow: () => void
 }
+/** Longest pause between the two taps of a double tap, in milliseconds. */
+const DOUBLE_TAP = 280
 type Pointer = Pixel & {
   id: number
   started: number
@@ -116,6 +118,9 @@ export class Globe {
   private last = 0
   private lastReport = 0
   private lastMove = 0
+  /** Milliseconds between the last picture and the frame after it. */
+  private frameCost = 0
+  private drawn = false
   private lastDraw = 0
   private lastPan = 0
   private clock = 0
@@ -169,6 +174,9 @@ export class Globe {
     node.addEventListener("pointercancel", this.cancel, { signal })
     node.addEventListener("lostpointercapture", this.cancel, { signal })
     node.addEventListener("pointerleave", this.hideHover, { signal })
+    // Browsers may take a drag for a scroll when a page is busy, and cut it
+    // short. Styles already ask them not to. This makes sure.
+    node.addEventListener("touchmove", (e) => e.cancelable && e.preventDefault(), { passive: false, signal })
     node.addEventListener("wheel", this.wheel, { passive: false, signal })
     for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
       node.addEventListener(type, this.webkitGesture, { passive: false, signal })
@@ -501,9 +509,19 @@ export class Globe {
     // On a software GPU, drawing every small batch can stall the very
     // decoders feeding the view. Show progress, but keep the input path
     // immediate and present the final frame as soon as the queue drains.
+    // A machine that needs a second for each frame would do nothing else.
+    // Leave it three times as long to decode as it spends on drawing.
+    if (this.drawn) {
+      this.frameCost = elapsed
+      if (painter.lowPower) painter.tiles.patience = Math.min(8000, Math.max(1600, elapsed * 3))
+    }
+    this.drawn = false
     if (
       this.tilesChanged &&
-      (!this.ready || !painter.lowPower || !painter.tiles.previewing || now - this.lastDraw > 540)
+      (!this.ready ||
+        !painter.lowPower ||
+        !painter.tiles.previewing ||
+        now - this.lastDraw > Math.max(540, Math.min(6000, this.frameCost * 4)))
     ) {
       this.tilesChanged = false
       this.redraw()
@@ -553,6 +571,19 @@ export class Globe {
       this.lastMove = 0
       this.redraw()
     }
+    // Without a graphics card one picture can take a second, and pictures one
+    // after another leave no moment to attend to a button. Rest in between.
+    if (
+      painter.lowPower &&
+      this.ready &&
+      moved &&
+      !this.pointers.size &&
+      this.frameCost > 250 &&
+      now - this.lastDraw < Math.min(3000, this.frameCost * 1.7)
+    ) {
+      this.redraw()
+      return
+    }
     const drifting = !this.covered && this.layers.motion && (this.layers.clouds || rig.pose.range < 2000)
     if (drifting) this.clock += elapsed
     const interval =
@@ -565,6 +596,7 @@ export class Globe {
     if (detail !== this.lineDetail) this.dirty = true
     if (this.dirty || moved || drawWeather) {
       this.lastDraw = now
+      this.drawn = true
       this.prepare()
       // Resizing clears both canvases. Keep the previous frame until we can replace it.
       if (this.resizePending) this.resizeBuffers()
@@ -704,7 +736,7 @@ export class Globe {
       !grip &&
       !this.pointers.size &&
       !!this.lastTap &&
-      e.timeStamp - this.lastTap.time < 300 &&
+      e.timeStamp - this.lastTap.time < DOUBLE_TAP &&
       Math.hypot(pt.x - this.lastTap.point.x, pt.y - this.lastTap.point.y) < 40
     if (quick) clearTimeout(this.pickTimeout)
     this.node.setPointerCapture(e.pointerId)
@@ -960,7 +992,7 @@ export class Globe {
     const point = this.point(e)
     if (
       this.lastTap &&
-      e.timeStamp - this.lastTap.time < 300 &&
+      e.timeStamp - this.lastTap.time < DOUBLE_TAP &&
       Math.hypot(point.x - this.lastTap.point.x, point.y - this.lastTap.point.y) < 20
     ) {
       clearTimeout(this.pickTimeout)
@@ -971,7 +1003,11 @@ export class Globe {
     // The contact's own time: a slow frame delivers events late.
     this.lastTap = { point, time: e.timeStamp }
     clearTimeout(this.pickTimeout)
-    this.pickTimeout = setTimeout(() => this.choose(point, p.touch ? 10 : 5), 250)
+    // After a slow frame this timer can run before a second tap that already
+    // happened. Going round once more lets the waiting touch arrive first.
+    this.pickTimeout = setTimeout(() => {
+      this.pickTimeout = setTimeout(() => this.choose(point, p.touch ? 10 : 5))
+    }, DOUBLE_TAP)
   }
 
   /** What there is at a point of the screen: a mark, a line or a country. */
