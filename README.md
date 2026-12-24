@@ -40,6 +40,14 @@ Pulsa el sol de la esquina o abre [**Cielo**](https://orbe.jaimedelatorre.com/#c
 
 El Sol, la Luna y 13.910 estrellas están en su sitio, con la Vía Láctea detrás. Las nubes son un mapa fijo en movimiento, no el tiempo de hoy. Las auroras siguen la zona habitual en torno a los polos magnéticos y no son un pronóstico. El aire se dibuja unas seis veces más grueso para que se vea.
 
+## Pilota tú
+
+En **Explorar → [Pilota tú](https://orbe.jaimedelatorre.com/#volar)** hay nueve vuelos a ras de suelo: el Cervino, la Brecha de Roldán, los Arribes del Duero, el cañón de Santa Elena, Iguazú, Wadi Rum, el Fitz Roy, las cataratas Victoria y el Everest. Un planeador sigue la ruta por su cuenta. Arrastra el paisaje o usa las flechas y tomas los mandos. Si te acercas demasiado al suelo, el avión sube solo. Al pasar por cada lugar aparece una nota con su fecha y su fuente, y al final un resumen con el perfil recorrido y las fronteras cruzadas.
+
+También puedes pilotar sobre cualquier frontera: abre su vuelo y pulsa **Pilotar**, o escribe el par de países en la dirección, por ejemplo [`#volar/ESP-FRA`](https://orbe.jaimedelatorre.com/#volar/ESP-FRA). El botón de enlace copia el lugar, la altura y el rumbo exactos.
+
+De cerca, el terreno se dibuja con roca, nieve, hierba, arena y agua según la cobertura del suelo de ESA WorldCover. Los árboles aparecen donde esa cobertura indica bosque, pero su forma y su posición exacta son inventadas. Las grietas y salientes pequeños de la roca también son un adorno: el modelo de alturas no llega a ese detalle. Los muros de luz marcan el trazado del atlas, que está simplificado.
+
 ## Traza tu frontera
 
 Pulsa [**Trazar**](https://orbe.jaimedelatorre.com/#traza) y Orbe borra la línea entre dos países. Quedan el relieve y dos puntos dorados. Arrastra de uno a otro, o toca el mapa para avanzar en tramos rectos, y pulsa **Comparar con la real**.
@@ -194,6 +202,8 @@ Los cuatro botones que rodean la brújula permiten hacer ajustes precisos. Una p
 | Ver las montañas de perfil | Al acercarse, pulsar la montaña o el sol |
 | Leer una frontera o país | Pulsar una línea o el interior del territorio con Fronteras activo |
 | Buscar | `/` |
+| Pilotar | Arrastrar el paisaje, `W` `A` `S` `D` o las flechas |
+| Velocidad, piloto automático, vista y luz al pilotar | `Q` y `E` o la rueda, `P`, `C`, `L` |
 | Trazar una frontera | Arrastrar, tocar o llevar el centro del mapa con las flechas y pulsar `Intro`. `Ctrl` o `Cmd` y `Z` deshace |
 | Reproducir o detener un mundo simulado | Barra espaciadora |
 | Elegir un país o fundarlo en un mundo simulado | Tocar el globo, o llevar el centro del mapa con las flechas y pulsar `Intro` |
@@ -229,7 +239,7 @@ La clasificación combina interpretación histórica con estimaciones sobre la f
 - Las luces nocturnas son la mediana de cinco composiciones mensuales del satélite VIIRS, de septiembre de 2024 a marzo de 2025. Muestran luz, no población.
 - Fuera de **Cielo**, el reloj solar simula un equinoccio en el meridiano central. Puedes elegir la hora o reproducir el día completo. La luz, la bruma, las nubes volumétricas y los reflejos en el agua son simulaciones. El tiempo meteorológico y las imágenes de satélite no son en directo.
 - Al acercarte, el navegador puede solicitar elevación a Mapzen Terrain Tiles en AWS, cobertura de suelo a ESA WorldCover a través de Terrascope y textura de Sentinel-2 a EOxCloudless 2016. Una máscara limita el uso de las imágenes a superficies naturales. La cobertura, su precisión y la resolución varían por zona. Pueden quedar trazas de actividad humana. Puedes quitar la **Textura satelital**. Hay teselas de detalle incluidas para una selección de vuelos. Si falla la red, se conserva la mejor vista local disponible.
-- En el Everest, el Teide, el Aneto, el Aconcagua, el Mont Blanc, el Kilimanjaro y el Fuji se añade una toma local de **Sentinel-2 de 2024 o 2025**, calculada a partir de las bandas de 10 m para conservar la textura en nieve y roca. Consulta las fechas de adquisición exactas en las fuentes. Los enlaces de un viaje admiten `/amanecer` y `/atardecer` al final.
+- En el Everest, el Teide, el Aneto, el Aconcagua, el Mont Blanc, el Kilimanjaro, el Fuji y los paisajes de los vuelos pilotados se añade una toma local de **Sentinel-2 de 2023, 2024 o 2025**, calculada a partir de las bandas de 10 m para conservar la textura en nieve y roca. Consulta las fechas de adquisición exactas en las fuentes. Los enlaces de un viaje admiten `/amanecer` y `/atardecer` al final.
 - Desactiva **Detalle en línea** para impedir nuevas solicitudes de cartografía a terceros. El navegador conserva en el dispositivo hasta unas 700 teselas ya vistas de esos servicios y las zonas que guardes. Los lugares guardados, tus historias, tus trazados, el nivel de relieve y el volumen se conservan en el almacenamiento local de ese navegador. No hay cuentas, geolocalización ni analítica.
 - La música empieza tras una acción del usuario. La **Partitura viva** (`src/journey.ts`) lee 48 alturas de izquierda a derecha de la vista y las convierte en una melodía de cuatro compases: el llano da notas largas y la montaña, muchas y muy separadas. Cada 30° de longitud cambia el tono por el círculo de quintas, así que una vuelta al mundo recorre los doce. La luz, la altura y el hielo eligen el modo. Después se busca la armonía que mejor encaja con esa melodía. Los años quitan instrumentos posteriores y notas de los acordes, con fechas aproximadas y siguiendo de forma muy simplificada la historia de la música europea. No pretende reproducir la música de cada pueblo o época.
 - El ambiente se sintetiza en el dispositivo con el terreno, una cuadrícula de vegetación, suelo árido y volcanes activos, y los ríos principales. Es una ambientación, no una grabación del lugar. Las olas suenan del lado en que está el mar. `softenMusic()` y el evento `orbe:voz` bajan el conjunto mientras habla una voz.

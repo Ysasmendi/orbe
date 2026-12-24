@@ -13,7 +13,17 @@ uniform sampler2D mapAltitude;
 uniform sampler2D worldHeight;
 uniform float overview;
 uniform vec4 terrainEdges;
+uniform sampler2D rockMap;
+uniform float crags;
 uniform vec4 coverEdges;
+// Single precision leaves half a metre of noise at 6371 km from the origin.
+// Close tiles measure every vertex from their own centre and from the eye.
+uniform vec3 anchor;     // tile centre at sea level, seen from the eye
+uniform mat3 frame;      // east, north and up at that centre
+uniform vec3 anchorLat;  // sine and cosine of its latitude, tile width in radians
+uniform vec3 plot;       // position and size in 1/262144 of the world, mod 64
+varying vec3 vRay;
+varying vec2 vFine;
 varying vec2 vDetail;
 varying vec2 vEarth;
 varying vec2 vAlbedo;
@@ -41,8 +51,18 @@ void main() {
   vDetail=vec2(0.);
   if(terrarium){
     vec2 size=vec2(textureSize(altitude,0));
+    vFine=plot.xy+grid*plot.z;
     vHeight=((demCrop.xy+grid*demCrop.z)*(size-2.)+1.)/size;
-    z=clamp(heightAndSlope(altitude,vHeight).x*.001,0.,9.);
+    vec3 ground=heightAndSlope(altitude,vHeight);
+    z=clamp(ground.x*.001,0.,9.);
+    // Height samples round off cliffs. Break steep faces into buttresses of
+    // up to some fifteen metres, well inside the error of the model itself.
+    if(crags>0. && plot.z<=128.){
+      float face=smoothstep(.5,1.5,length(ground.yz));
+      float rough=textureLod(rockMap,vFine*.125,max(0.,log2(plot.z*.5)-1.)).b-.5
+                 +.45*(textureLod(rockMap,vFine.yx*.375,max(0.,log2(plot.z*1.5)-1.)).b-.5);
+      z=max(0.,z+rough*face*.042*crags);
+    }
     vDetail=vec2(feather(grid,terrainEdges),feather(grid,coverEdges));
     if(vDetail.x<1.){
       float low=texture2D(mapAltitude,vAlbedo).r;
@@ -64,6 +84,21 @@ void main() {
   }
   vNormal = vec3(cos(lat)*sin(lon),sin(lat),cos(lat)*cos(lon));
   float drop=position.z>0. ? skirtDepth[int(position.z)-1] : 0.;
-  vWorld = (R + z*heightScale - drop) * vNormal;
-  gl_Position = projectionMatrix*viewMatrix*vec4(vWorld,1.0);
+  float up = z*heightScale - drop;
+  vFine = plot.xy + grid*plot.z;
+  if(anchorLat.z>0.){
+    float s=anchorLat.x, c=anchorLat.y;
+    float dx=(grid.x-.5)*anchorLat.z, dy=(.5-grid.y)*anchorLat.z;
+    float dp=c*dy*(1.-.5*s*dy+(s*s-c*c)*dy*dy/6.);
+    float turn=2.*sin(dx*.5)*sin(dx*.5), cosine=cos(lat);
+    vec3 offset=vec3(cosine*sin(dx), sin(dp)+cosine*s*turn, -2.*sin(dp*.5)*sin(dp*.5)-c*cosine*turn);
+    vec3 seen=anchor+frame*((R+up)*offset+vec3(0.,0.,up));
+    vRay=-seen;
+    vWorld=cameraPosition+seen;
+    gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*seen,1.);
+  } else {
+    vWorld=(R+up)*vNormal;
+    vRay=cameraPosition-vWorld;
+    gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.);
+  }
 }

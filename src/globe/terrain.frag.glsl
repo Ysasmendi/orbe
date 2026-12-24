@@ -92,9 +92,9 @@ vec3 localMaterial(vec3 base,vec3 normal,float sea,vec3 noise){
 }
 
 float wild(vec4 cover){
-  // Fields and settlements are neutral grass in the WorldCover conversion.
+  // Fields and settlements are neutral ground in the WorldCover conversion.
   // Never project the optical image onto the neutral class or a missing tile.
-  return max(max(cover.r,cover.g),max(cover.b,2.*cover.a-1.));
+  return max(max(cover.r,cover.g),max(cover.b,smoothstep(.51,.62,cover.a)));
 }
 
 vec3 naturalTexture(vec3 colour,vec2 coverUV,float amount,vec4 material,float frozen,float rock){
@@ -219,7 +219,7 @@ vec3 territories(vec3 colour,float ground){
 //#orbit
 void main() {
   vec3 normal=normalize(vNormal);
-  vec3 ray=cameraPosition-vWorld;
+  vec3 ray=vRay;
   float dist=length(ray);
   vec3 eye=ray/dist;
   dist/=lens;
@@ -258,6 +258,9 @@ void main() {
   float waterMask=sea*(1.-smoothstep(.0,.015,depth));
   if(terrarium){
     vec2 slope=terrain.yz;
+    // On level ground the height model holds more noise than shape. A low
+    // sun would turn it into stains that no one could see from a cockpit.
+    slope*=mix(1.,smoothstep(-.05,.26,length(slope)),(1.-smoothstep(9.,30.,dist))*.8);
     vec3 east=normalize(vec3(normal.z,0.,-normal.x));
     vec3 north=cross(normal,east);
     // Fine-grained roughness is fixed to the rock face. It influences
@@ -271,13 +274,14 @@ void main() {
     float steep=length(slope);
     float rock=smoothstep(.21,.89,steep+.095*noise.r);
     float ice=smoothstep(.51,.91,base.b);
+    vec4 kind=vec4(0.);
     vec3 stone=mix(vec3(.536,.45,.362),vec3(.335,.34,.355),ice);
     color=mix(min(base,vec3(.93)),stone,rock*(.42+.47*ice));
     if(coverCrop.z>0.){
       vec2 coverUV=coverCrop.xy+vGrid*coverCrop.z+noise.gb*.0017;
       vec4 material=texture2D(landCover,coverUV);
       float valid=min(1.,material.a*255./128.);
-      float frozen=max(0.,(material.a*255.-128.)/127.);
+      float frozen=max(0.,(material.a*255.-160.)/95.);
       material.rgb=clamp(material.rgb/max(.001,valid),0.,1.);
       float dry=smoothstep(-.085,.17,base.r-base.g);
       float warm=smoothstep(0.,.22,base.r-base.b);
@@ -295,6 +299,16 @@ void main() {
       color=mix(color,earth,amount*.79);
       color=naturalTexture(color,coverUV,amount,material,frozen,rock);
       waterMask=mix(waterMask,material.b,amount);
+      kind=vec4(material.rgb,frozen)*amount;
+    }
+    float hollow=0.;
+    if(dist<34. && !interactive){
+      Ground ground=closeUp(color,reliefNormal,normal,kind.rgb,max(kind.a,ice*(1.-kind.a)*.6),rock,
+                            smoothstep(-.02,.12,color.r-color.g),east,north,depth,dist);
+      color=ground.color;
+      reliefNormal=ground.normal;
+      hollow=ground.cover;
+      light=dot(reliefNormal,sun);
     }
     float shade=castShadow(normal,east,north,depth,sunlit);
     float km=demWidth*length(normal.xz);
@@ -307,9 +321,15 @@ void main() {
     vec3 direct=discLight(sunlit)*(.67-.115*sunlit)*diffuse;
     float strata=texture2D(grain,face*vec2(1.13,1.76)+oriented*.027).r-.5;
     color*=1.+noise.r*.188+noise.g*.153+noise.b*.123+close*strata*(.14+.15*rock);
+    // The blue fill belongs to the thick air of a view from orbit. A few
+    // kilometres away the shade is nearly neutral and the sun is warm.
+    float nearness=1.-smoothstep(6.,45.,dist);
+    float grey=dot(indirect,vec3(.3,.5,.2));
+    indirect=mix(indirect,vec3(grey)*vec3(.93,1.,1.12)*.86,nearness*.8);
+    direct*=mix(vec3(1.),vec3(1.2,1.12,.98),nearness);
     color*=mix(vec3(.69,.78,.93)*exposure,indirect+direct,min(1.,day*.72+.28));
-    color*=1.-.29*aperture;
-    color+=vec3(.031,.061,.092)*(1.-bounce);
+    color*=(1.-.29*aperture)*(1.-hollow);
+    color+=vec3(.031,.061,.092)*(1.-bounce)*(1.-.75*nearness);
     color+=smoothstep(.67,.97,light)*(.049-.043*ice)*discLight(sunlit);
     float peak=max(color.r,max(color.g,color.b));
     if(peak>.755)color*=(.755+.245*(1.-exp((.755-peak)/.277)))/peak;
@@ -317,6 +337,8 @@ void main() {
   }
   if(regional<1. && localView>.01 && waterMask>.004){
     vec3 water=mix(vec3(.039,.327,.439),local,sea);
+    // Rivers and lakes carry silt and shade. Keep the open sea as it was.
+    water=mix(water,vec3(.075,.17,.16)+.16*color,(1.-smoothstep(12.,60.,dist))*(1.-sea));
     water=seaSurface(water,normal,eye,sunlit,facing);
     color=mix(color,water,waterMask*localView);
   }

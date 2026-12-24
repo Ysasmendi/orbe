@@ -9,8 +9,9 @@ import "./ui/worlds.css"
 import "./ui/sky.css"
 import "./ui/stories.css"
 import "./ui/discover.css"
-import "./ui/touch.css"
+import "./ui/pilot.css"
 import "./ui/first.css"
+import "./ui/touch.css"
 
 createRoot(document.getElementById("root")!).render(<App />)
 startOffline()

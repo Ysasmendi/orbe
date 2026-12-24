@@ -154,6 +154,15 @@ export async function raster(
   }
 }
 
+/** Some of the finest public height tiles have holes, along the Greenwich
+ * meridian for one, stored as absurd depths. No dry land lies this low. */
+export function hasVoid({ rgba }: Pixels, z: number) {
+  const least = z < 12 ? -11500 : -450
+  for (let i = 0; i < rgba.length; i += 4) if (rgba[i] * 256 + rgba[i + 1] - 32768 < least) return true
+  return false
+}
+class VoidTile extends Error {}
+
 /** Bounds CPU memory and GPU lifetime together. Never queue a pyramid on a flyby. */
 export class TileCache {
   readonly mesh = new RegionalMesh()
@@ -176,10 +185,13 @@ export class TileCache {
   private cache = new Map<string, Tile>()
   private pending: Request[] = []
   private failed = new Map<string, number>()
+  private voids = new Set<string>()
   private errors = { dem: 0, cover: 0, optical: 0 }
   private retryAfter = { dem: 0, cover: 0, optical: 0 }
   private life = new AbortController()
   private highLevel = 5
+  /** Grows with every tile that arrives. */
+  revision = 0
   private invalidate: () => void
   private release: (r: Raster) => void
   private budget = { tiles: 194, pixels: 32 * 1024 ** 2 }
@@ -338,8 +350,9 @@ export class TileCache {
     // Keep an already decoded parent when a flight or a zoom changes the
     // mesh. During a network outage this also reuses bundled regional maps.
     const request = (cell: Cell, priority: number, type: "cover" | "dem" | "optical") => {
-      const start = cell.z - (type === "cover" ? 1 : 0)
+      let start = cell.z - (type === "cover" ? 1 : 0)
       const prefix = type === "dem" ? "" : type + "/"
+      while (start > 7 && this.voids.has(prefix + ancestor(cell, start))) start--
       const id = prefix + ancestor(cell, start)
       put(id, priority, type)
       if (this.cache.has(id)) return
@@ -361,7 +374,7 @@ export class TileCache {
       put(ancestor(cell, 5), distance * 0.2, "local")
       if (z >= 7 && this.relief && view.range < 2300) {
         const radius = ((R * 2 * Math.PI) / n) * Math.cos(lat * RAD) * 0.75
-        if (angular(view.origin, { lon, lat }) * R > view.range * 2.6 + radius) continue
+        if (angular(view.origin, { lon, lat }) * R > view.range * (view.seated ? 7 : 2.6) + radius) continue
         request(cell, distance + 260, "dem")
         if (z >= 8 && view.range < 900 && lat > -60 && lat < 84) {
           request(cell, distance + 366, "cover")
@@ -419,7 +432,13 @@ export class TileCache {
           : type === "cover"
             ? raster(bundled ?? coverUrl(id.slice(6)), signal, true).then((cover) => ({ cover, id }))
             : type === "dem"
-              ? raster(bundled ?? demUrl(id), signal, true).then((height) => ({ height, id, remote: true }))
+              ? raster(bundled ?? demUrl(id), signal, true).then((height) => {
+                  if (!bundled && hasVoid(height.data!, Number(id.split("/")[0]))) {
+                    height.bitmap.close()
+                    throw new VoidTile()
+                  }
+                  return { height, id, remote: true }
+                })
               : Promise.all([
                   raster(url + ".webp", signal),
                   raster(url + "-h.webp", signal, this.readHeight),
@@ -431,6 +450,7 @@ export class TileCache {
             return
           }
           this.cache.set(id, tile)
+          this.revision++
           this.settleSoon()
           if (!bundled && type !== "local") {
             this.errors[type] = 0
@@ -440,7 +460,12 @@ export class TileCache {
           trimTileCache(this.cache, this.wanted, this.budget, this.drop)
           this.invalidate()
         })
-        .catch(() => {
+        .catch((error) => {
+          if (error instanceof VoidTile) {
+            this.voids.add(id)
+            this.invalidate()
+            return
+          }
           if (signal.aborted && signal.reason !== "timeout") return
           this.failed.set(id, performance.now() + 45000)
           if (!bundled && type !== "local" && ++this.errors[type] >= 5)
@@ -517,6 +542,22 @@ export class TileCache {
   // Sample the material at the camera target, including lakes at elevation.
   // Fall back to the height estimate wherever WorldCover is unavailable.
   material(p: Position) {
+    const c = this.coverAt(p)
+    if (!c) return
+    if (c[0] === 0 && c[1] === 100 && c[2] === 200) return "water" as const
+    if (c[0] === 240 && c[2] === 240) return "snow" as const
+    return "land" as const
+  }
+
+  /** What grows at a place, by the same classes as the ground texture. */
+  growth(p: Position) {
+    const c = this.coverAt(p)
+    if (!c) return
+    if (c[0] === 0 && (c[1] === 207 || (c[1] === 100 && c[2] === 0))) return "tree" as const
+    if (c[0] === 255 && c[1] === 187) return "shrub" as const
+  }
+
+  private coverAt(p: Position) {
     if (Math.abs(p.lat) >= 85.0511287 || !this.relief) return
     const { x, y } = toWorld(p)
     for (let z = this.highLevel - 1; z >= 7; z--) {
@@ -528,9 +569,7 @@ export class TileCache {
       const { rgba, w, h } = tile.cover.data
       const i = 4 * (Math.floor(((y * n) % 1) * h) * w + Math.floor(((x * n) % 1) * w))
       if (!rgba[i + 3]) continue
-      if (rgba[i] === 0 && rgba[i + 1] === 100 && rgba[i + 2] === 200) return "water" as const
-      if (rgba[i] === 240 && rgba[i + 2] === 240) return "snow" as const
-      return "land" as const
+      return [rgba[i], rgba[i + 1], rgba[i + 2]] as const
     }
   }
 
