@@ -5,7 +5,7 @@ import type { Box, Frame, Label, Spot } from "./map.ts"
 import type { Layers, Mark, Plate, Tone } from "./model.ts"
 import type { Relief, Scenery } from "./scenery.ts"
 
-export const tones: Record<Tone, string> = { gold: "#f0cb82", coral: "#f0876a", blue: "#7f9fc2" }
+export const tones: Record<Tone, string> = { gold: "#f0cb82", coral: "#e59a84", blue: "#8aa6c4" }
 export const serif = "'Source Serif 4 Variable', Georgia, serif",
   sans = "'Manrope Variable', sans-serif"
 const paper = "#0a121d",
@@ -268,10 +268,10 @@ export function drawMap(ctx: CanvasRenderingContext2D, drawing: Drawing): Drawn 
     const r = Math.max(1.7 * unit, radius(plate, dot.size, width)) * clamp(progress * 1.5, 0, 1)
     ctx.beginPath()
     ctx.arc(x, y, r, 0, Math.PI * 2)
-    ctx.fillStyle = r > 3 * unit ? "#f0876a38" : "#f0876acc"
+    ctx.fillStyle = r > 3 * unit ? "#e59a8438" : "#e59a84cc"
     ctx.fill()
     if (r <= 3 * unit) continue
-    ctx.strokeStyle = "#f0876ab8"
+    ctx.strokeStyle = "#e59a84b8"
     ctx.lineWidth = unit
     ctx.stroke()
   }

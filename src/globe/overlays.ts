@@ -5,6 +5,7 @@ import { visibleTracks } from "../stories/index.ts"
 import type { Scene } from "../stories/model.ts"
 import { angular, clamp, R, smooth } from "../geo.ts"
 import type { Point } from "../geo.ts"
+import { past, present } from "../palette.ts"
 import type { Pixel, Projection } from "./camera.ts"
 import type { TileCache } from "./tiles.ts"
 
@@ -204,8 +205,8 @@ export class OverlayPainter {
           now.addPath(project(s.points).path)
         }
         ctx.setLineDash([4, 4])
-        pen(ctx, now, "#031227c0", 3)
-        pen(ctx, now, "#72edff", 1.65)
+        pen(ctx, now, present.casing, 3)
+        pen(ctx, now, present.line, 1.65)
         ctx.setLineDash([])
       }
       if (snapshot?.year === epoch.year) {
@@ -236,20 +237,20 @@ export class OverlayPainter {
               else edges.addPath(path)
             }
             if (area) {
-              ctx.fillStyle = "#ffaf5147"
+              ctx.fillStyle = past.focus.fill
               ctx.fill(area, "evenodd")
             }
           }
-          pen(ctx, edges, epoch.regional ? "#ffda87" : "#ffdd9e8a", epoch.regional ? 1.6 : 0.95)
-          pen(ctx, domains, "#7d3c0e8a", 4)
-          pen(ctx, domains, "#ffc16b", 2.6)
-          ctx.fillStyle = "#fada8d35"
+          pen(ctx, edges, epoch.regional ? past.line : past.edge, epoch.regional ? 1.6 : 0.95)
+          pen(ctx, domains, past.focus.casing, 4)
+          pen(ctx, domains, past.focus.line, 2.6)
+          ctx.fillStyle = past.chosen.fill
           ctx.fill(fill, "evenodd")
-          pen(ctx, focus, "#fff8dd", 2.3)
+          pen(ctx, focus, past.chosen.line, 2.3)
         }
         const w = 2.2 - 0.7 * smooth(1800, 17000, view.range)
-        pen(ctx, border, "#221605ce", w + (spotlight ? 0.4 : 1.85))
-        pen(ctx, border, "#ffda87", w * (spotlight ? 0.72 : 1))
+        pen(ctx, border, past.casing, w + (spotlight ? 0.4 : 1.85))
+        pen(ctx, border, past.line, w * (spotlight ? 0.72 : 1))
       }
     }
 

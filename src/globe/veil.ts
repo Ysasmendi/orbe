@@ -5,7 +5,8 @@ import { zoneName } from "../invisible/names.ts"
 import type { Veil } from "../invisible/veil.ts"
 import type { Projection } from "./camera.ts"
 import type { TileCache } from "./tiles.ts"
-import { repeatedColor, split } from "./worldmap.ts"
+import { casing, missed, present, repeated } from "../palette.ts"
+import { split } from "./worldmap.ts"
 
 type Project = (points: Point[]) => { path: Path2D }
 type Box = [number, number, number, number]
@@ -49,23 +50,23 @@ export function drawVeil(
     ctx.lineWidth = width
     ctx.stroke(path)
   }
-  stroke(firm, "#081425", 3.4 * thin, 0.55 * faint)
-  stroke(firm, "#fff3d6", 1.35 * thin, 0.92 * faint)
+  stroke(firm, casing, 3.4 * thin, 0.55 * faint)
+  stroke(firm, repeated, 1.35 * thin, 0.92 * faint)
   ctx.setLineDash([5, 4])
-  stroke(doubtful, "#081425", 3.6 * thin, 0.6)
-  stroke(doubtful, "#fff3d6", 1.6 * thin, 0.95)
+  stroke(doubtful, casing, 3.6 * thin, 0.6)
+  stroke(doubtful, repeated, 1.6 * thin, 0.95)
   ctx.setLineDash([])
 
   if (match) {
     const hit = new Path2D(),
       miss = new Path2D()
     for (const stretch of match.stretches) (stretch.hit ? hit : miss).addPath(project(stretch.points).path)
-    stroke(miss, "#0b1626", 3 * thin, 0.5)
+    stroke(miss, casing, 3 * thin, 0.5)
     ctx.setLineDash([3, 4])
-    stroke(miss, "#ffffff", 1.5 * thin, 0.85)
+    stroke(miss, present.line, 1.5 * thin, 0.85)
     ctx.setLineDash([])
-    stroke(hit, "#0c1424", 6.2 * thin, 0.9)
-    stroke(hit, repeatedColor, 3.6 * thin, 1)
+    stroke(hit, missed, 6.2 * thin, 0.9)
+    stroke(hit, repeated, 3.6 * thin, 1)
   }
 
   ctx.textAlign = "center"
