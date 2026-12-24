@@ -53,4 +53,23 @@ export type Plate = {
   sources: Source[]
 }
 
+/** A plate without its texts, which exist in two languages. */
+export type Place = Omit<Mark, "name" | "note" | "figure" | "text" | "sources"> & { sources: string[] }
+export type Ground = Pick<Plate, "id" | "view" | "circle"> & {
+  marks: Place[]
+  routes?: Omit<Route, "label">[]
+  seas: Point[]
+  legend: ({ kind: "circles"; values: number[] } | { kind: "line" | "dash" | "dot" | "ring"; tone: Tone })[]
+  sources: string[]
+}
+/** The texts of a plate, in the order in which its parts are listed. */
+export type Words = Pick<Plate, "topic" | "title" | "lead" | "stats" | "method" | "credit"> & {
+  marks: Record<string, Pick<Mark, "name" | "note" | "figure" | "text"> & { sources: string[] }>
+  routes: string[]
+  seas: string[]
+  /** The title of the circles comes before the name of each size. */
+  legend: string[][]
+  sources: string[]
+}
+
 export const plateLink = (id: string, mark?: string) => "#lamina/" + id + (mark ? "/" + mark : "")

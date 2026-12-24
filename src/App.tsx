@@ -523,8 +523,8 @@ export default function App() {
   function sharePlate(link: string) {
     const [, id, mark] = link.split("/")
     // The page only exists in a build. It adds a preview to the link.
-    const page = import.meta.env.DEV ? link : "./lamina/" + id + ".html" + (mark ? "#" + mark : "")
-    void writeClipboard(new URL(page, location.href).href, "Enlace a la lámina copiado")
+    const page = import.meta.env.DEV ? link : localized("./lamina/" + id + ".html") + (mark ? "#" + mark : "")
+    void writeClipboard(new URL(page, location.href).href, t("Enlace a la lámina copiado", "Link to the plate copied"))
   }
 
   function stopExpedition() {
@@ -1532,9 +1532,9 @@ export default function App() {
               showPlate({ id, mark })
             }}
           >
-            <ArrowLeft size={16} aria-hidden /> Volver a la lámina
+            <ArrowLeft size={16} aria-hidden /> {t("Volver a la lámina", "Back to the plate")}
           </button>
-          <IconButton label="Quitar la marca" tip="none" onClick={() => setFrom(undefined)}>
+          <IconButton label={t("Quitar la marca", "Remove the mark")} tip="none" onClick={() => setFrom(undefined)}>
             <X size={16} />
           </IconButton>
         </div>

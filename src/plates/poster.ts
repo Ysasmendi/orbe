@@ -1,3 +1,4 @@
+import { same, t } from "../i18n.ts"
 import { clamp } from "../geo.ts"
 import { colors, drawMap, radius, sans, serif, tones } from "./draw.ts"
 import { plane } from "./map.ts"
@@ -94,7 +95,7 @@ export async function poster(plate: Plate, layers: Layers, scenery: Scenery, add
   // Canvas text does not trigger the download of a face on its own.
   await Promise.all(
     [`italic 500 40px ${serif}`, `500 40px ${serif}`, `600 20px ${sans}`].map((f) =>
-      document.fonts.load(f, "áñ"),
+      document.fonts.load(f, same("áñ")),
     ),
   )
   const canvas = document.createElement("canvas")
@@ -149,7 +150,7 @@ export async function poster(plate: Plate, layers: Layers, scenery: Scenery, add
   ctx.fillStyle = tones.gold
   ctx.font = `720 20px ${sans}`
   ctx.letterSpacing = "3.6px"
-  ctx.fillText(("Atlas de fronteras · " + plate.topic).toUpperCase(), EDGE, 76)
+  ctx.fillText((t("Atlas de fronteras", "An atlas of borders") + " · " + plate.topic).toUpperCase(), EDGE, 76)
   ctx.letterSpacing = "0px"
   const [plain, accent] = plate.title
   for (const { value, words, x } of stats) {
@@ -183,7 +184,7 @@ export async function poster(plate: Plate, layers: Layers, scenery: Scenery, add
   ctx.textAlign = "right"
   ctx.font = `500 46px ${serif}`
   ctx.fillStyle = "#fcf4e2"
-  ctx.fillText("Orbe", W - EDGE, head + map + 62)
+  ctx.fillText(same("Orbe"), W - EDGE, head + map + 62)
   ctx.font = `640 20px ${sans}`
   ctx.fillStyle = tones.gold
   ctx.fillText(address, W - EDGE, head + map + 94)

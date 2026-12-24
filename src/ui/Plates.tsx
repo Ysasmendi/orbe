@@ -13,6 +13,7 @@ import {
   Plus,
 } from "lucide-react"
 import { clamp } from "../geo"
+import { localized, same, t } from "../i18n"
 import { drawMap, radius, tones } from "../plates/draw"
 import type { Drawn, View } from "../plates/draw"
 import type { Box } from "../plates/map"
@@ -53,7 +54,7 @@ export function PlateRoom(props: Props) {
       ref={room}
       className="plate-room"
       tabIndex={-1}
-      aria-label={plate ? plate.title.join(" ") : "Láminas"}
+      aria-label={plate ? plate.title.join(" ") : t("Láminas", "Plates")}
       onCancel={(e) => {
         e.preventDefault()
         if (spot.mark) go({ id: spot.id })
@@ -77,22 +78,24 @@ function Gallery({ go, close }: Pick<Props, "go" | "close">) {
     <div className="plate-gallery">
       <header>
         <div>
-          <p className="plate-topic">Láminas</p>
+          <p className="plate-topic">{t("Láminas", "Plates")}</p>
           <h2>
-            Mapas que cuentan <em>una historia</em>
+            {t("Mapas que cuentan", "Maps that tell")} <em>{t("una historia", "a story")}</em>
           </h2>
           <p>
-            Cada una responde a una pregunta con datos y fuentes. Toca un lugar para leer qué pasó, vuela
-            hasta él en el globo o llévate la lámina como póster.
+            {t(
+              "Cada una responde a una pregunta con datos y fuentes. Toca un lugar para leer qué pasó, vuela hasta él en el globo o llévate la lámina como póster.",
+              "Each one answers a question with data and sources. Select a place to read what happened, fly to it on the globe or take the plate away as a poster.",
+            )}
           </p>
         </div>
-        <Close onClick={close} label="Volver al globo" />
+        <Close onClick={close} label={t("Volver al globo", "Back to the globe")} />
       </header>
       <ul>
         {plates.map((p) => (
           <li key={p.id}>
             <button onClick={() => go({ id: p.id })}>
-              <img src={"./plates/" + p.id + ".jpg"} alt="" loading="lazy" width={1200} height={622} />
+              <img src={localized("./plates/" + p.id + ".jpg")} alt="" loading="lazy" width={1200} height={622} />
               <span className="plate-topic">{p.topic}</span>
               <strong>
                 {p.title[0]} <em>{p.title[1]}</em>
@@ -133,12 +136,12 @@ function Sheet({ plate, spot, go, close, visit, share, save, notify }: Props & {
     if (!materials || saving) return
     setSaving(true)
     try {
-      const canvas = await poster(plate, materials.layers, materials.scenery, location.host || "Orbe")
+      const canvas = await poster(plate, materials.layers, materials.scenery, location.host || same("Orbe"))
       const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/png"))
       if (!blob) throw new Error("Imagen vacía")
-      save(blob, "orbe-lamina-" + plate.id + ".png")
+      save(blob, t("orbe-lamina-", "orbe-plate-") + plate.id + ".png")
     } catch {
-      notify("No se pudo crear la lámina")
+      notify(t("No se pudo crear la lámina", "The plate could not be created"))
     } finally {
       setSaving(false)
     }
@@ -150,7 +153,7 @@ function Sheet({ plate, spot, go, close, visit, share, save, notify }: Props & {
         <div className="plate-title">
           <p className="plate-topic">
             <button onClick={() => go({})}>
-              <LayoutGrid size={14} aria-hidden /> Láminas
+              <LayoutGrid size={14} aria-hidden /> {t("Láminas", "Plates")}
             </button>
             <span>{plate.topic}</span>
           </p>
@@ -170,21 +173,21 @@ function Sheet({ plate, spot, go, close, visit, share, save, notify }: Props & {
       </header>
       <div className="plate-tools">
         <IconButton
-          label="Copiar enlace"
+          label={t("Copiar enlace", "Copy link")}
           className="round"
           onClick={() => share(plateLink(plate.id, mark?.id))}
         >
           <Link2 size={17} />
         </IconButton>
         <IconButton
-          label="Descargar póster"
+          label={t("Descargar póster", "Download poster")}
           className="round"
           disabled={!materials || saving}
           onClick={download}
         >
           {saving ? <LoaderCircle size={17} className="loading-icon" /> : <Download size={17} />}
         </IconButton>
-        <Close onClick={close} label="Volver al globo" />
+        <Close onClick={close} label={t("Volver al globo", "Back to the globe")} />
       </div>
       {materials ? (
         <Chart plate={plate} {...materials} active={mark?.id} pick={pick} />
@@ -192,10 +195,10 @@ function Sheet({ plate, spot, go, close, visit, share, save, notify }: Props & {
         <div className="plate-map" role="status">
           {failed ? (
             <p>
-              No se pudo cargar la lámina. <button onClick={() => setAttempt(attempt + 1)}>Reintentar</button>
+              {t("No se pudo cargar la lámina.", "The plate could not be loaded.")}{" "}<button onClick={() => setAttempt(attempt + 1)}>{t("Reintentar", "Try again")}</button>
             </p>
           ) : (
-            <LoaderCircle className="loading-icon" aria-label="Preparando la lámina" />
+            <LoaderCircle className="loading-icon" aria-label={t("Preparando la lámina", "Preparing the plate")} />
           )}
         </div>
       )}
@@ -203,7 +206,7 @@ function Sheet({ plate, spot, go, close, visit, share, save, notify }: Props & {
         <section className="plate-card" aria-label={mark.name}>
           <header>
             <span className="plate-topic">{mark.date}</span>
-            <Close onClick={() => pick()} label="Cerrar la ficha" />
+            <Close onClick={() => pick()} label={t("Cerrar la ficha", "Close the panel")} />
           </header>
           <h3>{mark.name}</h3>
           <p className="plate-figure">
@@ -217,21 +220,21 @@ function Sheet({ plate, spot, go, close, visit, share, save, notify }: Props & {
             </a>
           )}
           <button className="plate-fly" onClick={() => visit(plate, mark)}>
-            <Globe size={16} aria-hidden /> Ver en el globo
+            <Globe size={16} aria-hidden /> {t("Ver en el globo", "See it on the globe")}
           </button>
           <footer>
             <IconButton
-              label="Lugar anterior"
+              label={t("Lugar anterior", "Previous place")}
               tip="none"
               onClick={() => pick(plate.marks[(index + plate.marks.length - 1) % plate.marks.length].id)}
             >
               <ArrowLeft size={17} />
             </IconButton>
             <span>
-              {index + 1} de {plate.marks.length}
+              {index + 1} {t("de", "of")} {plate.marks.length}
             </span>
             <IconButton
-              label="Lugar siguiente"
+              label={t("Lugar siguiente", "Next place")}
               tip="none"
               onClick={() => pick(plate.marks[(index + 1) % plate.marks.length].id)}
             >
@@ -240,7 +243,7 @@ function Sheet({ plate, spot, go, close, visit, share, save, notify }: Props & {
           </footer>
         </section>
       )}
-      <nav className="plate-places" aria-label="Lugares de la lámina">
+      <nav className="plate-places" aria-label={t("Lugares de la lámina", "Places on the plate")}>
         {plate.marks.map((m) => (
           <button key={m.id} aria-pressed={m === mark} onClick={() => pick(m === mark ? undefined : m.id)}>
             <b>{m.date}</b> {m.name}
@@ -256,7 +259,7 @@ function Sheet({ plate, spot, go, close, visit, share, save, notify }: Props & {
           </p>
         </div>
         <button onClick={() => go({ id: next.id })}>
-          <span className="plate-topic">Siguiente lámina</span>
+          <span className="plate-topic">{t("Siguiente lámina", "Next plate")}</span>
           <strong>{next.title.join(" ")}</strong>
           <ArrowRight size={18} aria-hidden />
         </button>
@@ -267,10 +270,10 @@ function Sheet({ plate, spot, go, close, visit, share, save, notify }: Props & {
 
 /** The sheet of the atlas behind each kind of link. */
 const more: Record<string, string> = {
-  "#pais": "Ficha del país actual",
-  "#frontera": "Historia de esta frontera",
-  "#relato": "Leer esta parada del relato",
-  "#capa": "Ficha en la capa de terremotos",
+  "#pais": t("Ficha del país actual", "Panel of today’s country"),
+  "#frontera": t("Historia de esta frontera", "History of this border"),
+  "#relato": t("Leer esta parada del relato", "Read this stop of the story"),
+  "#capa": t("Ficha en la capa de terremotos", "Panel in the earthquake layer"),
 }
 const Sources = ({ list }: { list: Plate["sources"] }) => (
   <span className="plate-sources">
@@ -526,10 +529,10 @@ function Chart({ plate, scenery, layers, active, pick }: ChartProps) {
         ))}
       </div>
       <div className="plate-zoom" ref={zoom}>
-        <IconButton label="Acercar" tip="left" onClick={() => zoomAt(1.6)}>
+        <IconButton label={t("Acercar", "Zoom in")} tip="left" onClick={() => zoomAt(1.6)}>
           <Plus size={17} />
         </IconButton>
-        <IconButton label="Alejar" tip="left" disabled={view.zoom === 1} onClick={() => zoomAt(1 / 1.6)}>
+        <IconButton label={t("Alejar", "Zoom out")} tip="left" disabled={view.zoom === 1} onClick={() => zoomAt(1 / 1.6)}>
           <Minus size={17} />
         </IconButton>
       </div>
