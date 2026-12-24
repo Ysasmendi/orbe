@@ -1,0 +1,152 @@
+import {
+  cpSync,
+  createReadStream,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
+import { createServer } from "node:http"
+import type { AddressInfo } from "node:net"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { devices, expect, test } from "@playwright/test"
+import type { Page } from "@playwright/test"
+import { writeOffline } from "../tools/offline.ts"
+
+const mime: Record<string, string> = {
+  html: "text/html",
+  js: "text/javascript",
+  css: "text/css",
+  json: "application/json",
+  webmanifest: "application/manifest+json",
+  svg: "image/svg+xml",
+}
+/** A copy of the site that a test can publish again with changes. The
+ * closest landscapes are left out to keep it small. */
+async function publish() {
+  const root = mkdtempSync(join(tmpdir(), "orbe-"))
+  cpSync("dist", root, { recursive: true, filter: (path) => !/earth\/guides\/|\.mp3$/.test(path) })
+  writeOffline(root)
+  const asked: string[] = []
+  const server = createServer((request, reply) => {
+    const path = new URL(request.url!, "http://orbe").pathname
+    asked.push(path)
+    const file = join(root, path === "/" ? "index.html" : path)
+    if (!existsSync(file)) return void reply.writeHead(404).end()
+    reply.writeHead(200, { "content-type": mime[file.split(".").pop()!] ?? "application/octet-stream" })
+    createReadStream(file).pipe(reply)
+  })
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done))
+  return {
+    asked,
+    address: `http://127.0.0.1:${(server.address() as AddressInfo).port}/`,
+    edit(path: string, from: string, to: string) {
+      const text = readFileSync(join(root, path), "utf8")
+      expect(text).toContain(from)
+      writeFileSync(join(root, path), text.replaceAll(from, to))
+      writeOffline(root)
+    },
+    close() {
+      server.closeAllConnections()
+      server.close()
+      rmSync(root, { recursive: true, force: true })
+    },
+  }
+}
+
+const { defaultBrowserType: _, ...phone } = devices["Pixel 7"]
+test.use({ ...phone, serviceWorkers: "allow" })
+test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem("orbe:visited", "true")))
+
+async function opened(page: Page) {
+  await expect(page.locator(".globe")).toHaveAttribute("data-ready", "3d", { timeout: 25_000 })
+  await expect(page.locator(".globe")).toHaveAttribute("data-loaded", "true", { timeout: 25_000 })
+  await expect(page.locator(".error")).toHaveCount(0)
+}
+const stored = (page: Page, path: string) =>
+  page.evaluate(
+    async (path) =>
+      (await (await caches.open("orbe-content")).keys()).some((r) => new URL(r.url).pathname === path),
+    path,
+  )
+const name = (page: Page) =>
+  page.evaluate(async () => (await (await fetch("./atlas/countries.json")).json()).ESP.name as string)
+
+test("a visited globe opens without a connection, and a new version replaces it at once", async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(120_000)
+  const site = await publish()
+  try {
+    await page.goto(site.address)
+    await opened(page)
+    for (const path of ["/atlas/profiles.json", "/atlas/borders.json", "/earth/globe-phone.webp"])
+      await expect.poll(() => stored(page, path), { timeout: 30_000 }).toBe(true)
+
+    await context.setOffline(true)
+    await page.reload()
+    await opened(page)
+    expect(await name(page)).toBe("España")
+    await page.goto(site.address + "#frontera/ESP-FRA")
+    await expect(page.getByRole("article", { name: "Ficha del atlas" })).toContainText("Francia")
+
+    // Publish a change in the page and in the data.
+    site.edit("atlas/countries.json", '"España"', '"Hispania"')
+    await context.setOffline(false)
+    site.asked.length = 0
+    await page.goto("about:blank")
+    await page.goto(site.address)
+    await opened(page)
+    expect(await name(page)).toBe("Hispania")
+
+    // Once its worker is in charge, the new version also works offline.
+    const version = await page.locator('meta[name="orbe-version"]').getAttribute("content")
+    await expect
+      .poll(() => page.evaluate(() => caches.keys()), { timeout: 30_000 })
+      .toContain("orbe-shell-" + version)
+    await expect
+      .poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.ready).installing))
+      .toBe(false)
+    // The browser may keep the old worker for as long as a page is open.
+    // With the last one gone, the new worker takes its place.
+    await context.setOffline(true)
+    await page.goto("about:blank")
+    await page.waitForTimeout(1500)
+    await page.goto(site.address)
+    await opened(page)
+    expect(await name(page)).toBe("Hispania")
+  } finally {
+    site.close()
+  }
+})
+
+test("the whole atlas can be downloaded and opens places never visited", async ({ page, context }) => {
+  test.setTimeout(120_000)
+  const site = await publish()
+  try {
+    await page.goto(site.address + "#sin-conexion")
+    await opened(page)
+    const dialog = page.getByRole("dialog", { name: "Orbe sin conexión" })
+    await dialog.getByRole("button", { name: "Descargar El atlas entero" }).tap()
+    await expect(dialog.getByRole("button", { name: "Borrar El atlas entero" })).toBeVisible({
+      timeout: 60_000,
+    })
+    expect(site.asked).toContain("/earth/globe-phone.webp")
+    expect(site.asked).not.toContain("/earth/globe.webp")
+    expect(site.asked.some((path) => path.includes("/en/"))).toBe(false)
+
+    await context.setOffline(true)
+    await expect(dialog).toContainText("Sin conexión")
+    await page.goto(site.address + "#tiempo/1914")
+    await page.reload()
+    await opened(page)
+    await expect(page.locator(".time-hint")).toContainText("1 de junio")
+    await page.goto(site.address + "#capa/active/gvp-383030")
+    await expect(page.locator(".details")).toContainText("Teide")
+  } finally {
+    site.close()
+  }
+})

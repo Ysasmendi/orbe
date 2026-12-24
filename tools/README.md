@@ -53,6 +53,8 @@ node tools/record.mjs --all
 - **studio.mjs** toma las imágenes de los ejemplos del estudio y la de los enlaces compartidos. Necesita la vista previa abierta.
 - **terrain.py** crea la máscara de tierra, colores y sombreado multiescala, y la pirámide de textura y elevación de `public/earth/`. Se conservan `land.tif` y `pigments.tif` como caché. Si cambias materias primas o la paleta, genera en un nuevo directorio de datos o aparta las cachés correspondientes antes de volver a ejecutar. El argumento `--base-only` después del directorio limita la salida a las texturas globales.
 - **phone.py** crea las copias ligeras `public/earth/*-phone.webp` que descargan los móviles. Ejecútalo después de cambiar cualquiera de las imágenes de partida.
+- **offline.ts** recorre la compilación y escribe la lista de archivos que se pueden guardar en el dispositivo, con un resumen criptográfico de cada uno. La lógica de `sw.js` está en `src/offline/sw.js`. Una carpeta nueva en `public/` entra por sí sola en la descarga del atlas.
+- **icons.mjs** dibuja los iconos de la aplicación instalada a partir de `public/orbe.svg`.
 - **night.py** genera las luces nocturnas `night.webp`, el catálogo de estrellas `stars.bin` y la Vía Láctea `galaxy.webp`. Lee de AWS una versión reducida de cinco composiciones mensuales de VIIRS. Necesita en la carpeta de datos `stars.8.json` y `mw.json`, del paquete `d3-celestial` 0.7.35. Se queda con la mediana de los meses para descartar incendios y auroras. Cada estrella ocupa seis bytes, que `src/globe/stars.ts` interpreta.
 - **plates.py** toma los encuadres de `src/explore.ts` y recorta el mismo ráster de color para las tarjetas.
 - **itineraries.ts** selecciona las teselas de las vistas cercanas. **itineraries.py** descarga las que faltan de AWS y Terrascope, comprime la elevación en intervalos de dos metros y neutraliza las clases urbanas y agrícolas. Solo se registran recursos válidos en `src/globe/regions.json`. La disponibilidad externa puede variar. Con `python tools/itineraries.py tools/data --local` se actualiza el índice utilizando únicamente los archivos ya presentes. Usa `--layer dem` o `--layer cover` para descargar solo elevación o cobertura. Si una fuente limita la frecuencia, respeta su pausa antes de volver a intentarlo.
@@ -87,6 +89,14 @@ Los encargos están en `challenges`, dentro de [trace.ts](../src/trace.ts). El t
 2. `node --experimental-strip-types tools/worlds.ts` busca la ventaja de salida de cada país para que acabe con un tamaño parecido al real. Repite el cálculo con las doce combinaciones de reglas y guarda el resultado en `public/worlds/origins.json`. Usa cuatro núcleos durante unos cuatro minutos. Abre Chromium para leer las imágenes igual que la aplicación. Indica su ruta en `CHROMIUM_PATH` si hace falta.
 
 La simulación está en [simulate.ts](../src/worlds/simulate.ts) y las reglas en [rules.ts](../src/worlds/rules.ts). Si cambias los contornos, los costes o las capitales, repite los dos pasos. `node tools/challenges.mjs --world` renueva la imagen para compartir.
+
+## Fronteras invisibles
+
+1. Descarga las fuentes que cita [credits.txt](credits.txt) en una carpeta con los nombres que lee [invisible.py](invisible.py).
+2. `python tools/invisible.py carpeta` dibuja cada fuente en una cuadrícula y escribe en `public/invisible/` una imagen y un JSON por mapa. Añade nombres como `cuencas` u `horas` para repetir solo esos. Los nombres en los dos idiomas están en [invisible.json](invisible.json).
+3. `node --experimental-strip-types tools/invisible.ts` mide cuánto coinciden los mapas entre sí y con las fronteras de los países, y lo guarda en `public/invisible/summary.json`. Tarda más de un minuto.
+
+Las historias están en [stories.ts](../src/invisible/stories.ts) y sus textos en `prose.es.ts` y `prose.en.ts`. Las pruebas vuelven a calcular en los mapas las cifras principales que citan.
 
 ## Láminas
 
