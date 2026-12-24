@@ -142,6 +142,8 @@ kbd {
   position: fixed;
   inset: 0;
   overflow: hidden;
+  /* A hidden overflow can still scroll when a button gets the focus. */
+  overflow: clip;
   background: #030619;
   color: var(--text);
   width: 100%;

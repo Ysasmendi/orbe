@@ -1,5 +1,6 @@
 /* The coordinates, the search box and the menus would give the place away. */
-.quest-mode :is(.search-wrapper, .location, .footer-links, .saved-btn, .settings-btn, .view-presets) {
+.quest-mode
+  :is(.search-wrapper, .location, .footer-links, .saved-btn, .settings-btn, .sky-btn, .view-presets) {
   display: none;
 }
 .quest-mode .globe {
