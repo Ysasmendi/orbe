@@ -306,3 +306,57 @@
     font-size: 13.5px;
   }
 }
+.help-learn {
+  width: 100%;
+  gap: 15px;
+  padding: 17px 19px;
+  margin-bottom: 22px;
+  border-radius: 14px;
+  text-align: left;
+  justify-content: flex-start;
+  color: #c3ccda;
+  font-size: 13.5px;
+  background: linear-gradient(110deg, #efca9126, #efca910a);
+  border: 1px solid #efca9147;
+}
+.help-learn:hover {
+  border-color: #efca91a6;
+}
+.help-learn svg {
+  color: var(--gold);
+}
+.help-learn span {
+  display: grid;
+  gap: 4px;
+  margin-right: auto;
+}
+.help-learn strong {
+  font: 500 20px/1.15 var(--serif);
+  color: var(--cream);
+}
+.languages {
+  display: flex;
+  gap: 4px;
+  margin-top: 15px;
+  padding: 3px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #060b14bd;
+}
+.languages a {
+  flex: 1;
+  padding: 9px 0;
+  border-radius: 9px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--secondary);
+}
+.languages a:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+.languages a[aria-current] {
+  color: var(--gold);
+  background: #263042;
+}

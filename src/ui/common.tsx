@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react"
 import type { ButtonHTMLAttributes, ReactNode } from "react"
 import { X } from "lucide-react"
+import { t } from "../i18n"
 import { categories } from "../atlas"
 import type { Category } from "../atlas"
 
@@ -60,18 +61,22 @@ export function Stroke({ type, small = false }: { type: Category; small?: boolea
 
 export function Coloring({ byOrigin, change }: { byOrigin: boolean; change: (origin: boolean) => void }) {
   return (
-    <div className="mode-selector" role="group" aria-label="Color de las fronteras">
+    <div
+      className="mode-selector"
+      role="group"
+      aria-label={t("Color de las fronteras", "Colour of the borders")}
+    >
       <button aria-pressed={!byOrigin} onClick={() => change(false)}>
-        Trazado
+        {t("Trazado", "Line")}
       </button>
       <button aria-pressed={byOrigin} onClick={() => change(true)}>
-        Origen
+        {t("Origen", "Origin")}
       </button>
     </div>
   )
 }
 
-export function Close({ onClick, label = "Cerrar" }: { onClick: () => void; label?: string }) {
+export function Close({ onClick, label = t("Cerrar", "Close") }: { onClick: () => void; label?: string }) {
   return (
     <IconButton label={label} tip="none" className="bare" onClick={onClick}>
       <X />
@@ -93,8 +98,14 @@ export function Dialog({
   const element = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = element.current!
+    const before = document.activeElement
     dialog.showModal()
-    return () => dialog.close()
+    return () => {
+      dialog.close()
+      // Return to the button that opened it, unless something else took over.
+      if (before instanceof HTMLElement && before.isConnected && document.activeElement === document.body)
+        before.focus({ preventScroll: true })
+    }
   }, [])
   return (
     <dialog
@@ -133,5 +144,27 @@ export function store<T>(key: string, value: T) {
     return true
   } catch {
     return false
+  }
+}
+
+/** F6 goes around the parts of the screen, as in a desktop program. */
+export function nextRegion(backwards = false) {
+  const regions = [
+    ...document.querySelectorAll<HTMLElement>(
+      ".globe, .interface > header, .layer-dock, .world-panel, .details, .popover, .time-stack, .legend, .nav-tools, .interface > footer",
+    ),
+  ].filter((node) => node.checkVisibility({ visibilityProperty: true }))
+  if (!regions.length) return
+  const here = regions.findIndex((node) => node.contains(document.activeElement))
+  for (let i = 1; i <= regions.length; i++) {
+    const node =
+      regions[
+        (Math.max(here, backwards ? 0 : -1) + (backwards ? -i : i) + regions.length * 2) % regions.length
+      ]
+    const first = node.matches("[tabindex]")
+      ? node
+      : node.querySelector<HTMLElement>("button:not(:disabled), a[href], input, select")
+    first?.focus()
+    if (first && document.activeElement === first) return
   }
 }

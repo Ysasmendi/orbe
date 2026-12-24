@@ -1,65 +1,88 @@
+import { english, locale, same, t } from "./i18n.ts"
+import { regionName } from "./names.ts"
 import { contains, decode, framePaths } from "./geo.ts"
 import type { Place, Point, Position } from "./geo.ts"
 
 export const categories = {
   water: {
-    label: "Ríos y lagos",
+    label: t("Ríos y lagos", "Rivers and lakes"),
     color: "#43caff",
-    explanation: "Cauces, orillas y límites que cruzan lagos u otros cuerpos de agua.",
+    explanation: t(
+      "Cauces, orillas y límites que cruzan lagos u otros cuerpos de agua.",
+      "Riverbeds, banks and boundaries that cross lakes or other bodies of water.",
+    ),
   },
   ridge: {
-    label: "Montañas",
+    label: t("Montañas", "Mountains"),
     color: "#54e4a0",
-    explanation: "Crestas, divisorias de aguas y otros accidentes del relieve.",
+    explanation: t(
+      "Crestas, divisorias de aguas y otros accidentes del relieve.",
+      "Ridges, watersheds and other features of the terrain.",
+    ),
   },
   straight: {
-    label: "Geométricas",
+    label: t("Geométricas", "Geometric"),
     color: "#ffda61",
-    explanation: "Paralelos, meridianos y rectas entre dos puntos convenidos.",
+    explanation: t(
+      "Paralelos, meridianos y rectas entre dos puntos convenidos.",
+      "Parallels, meridians and straight lines between two agreed points.",
+    ),
   },
   colonial: {
-    label: "Coloniales",
+    label: t("Coloniales", "Colonial"),
     color: "#ff9157",
-    explanation: "Trazados heredados del reparto o de la administración colonial.",
+    explanation: t(
+      "Trazados heredados del reparto o de la administración colonial.",
+      "Lines inherited from colonial partition or administration.",
+    ),
   },
   history: {
-    label: "Históricas",
+    label: t("Históricas", "Historical"),
     color: "#b596ff",
-    explanation: "Antiguos límites de reinos, provincias o jurisdicciones.",
+    explanation: t(
+      "Antiguos límites de reinos, provincias o jurisdicciones.",
+      "Old limits of kingdoms, provinces or jurisdictions.",
+    ),
   },
   pact: {
-    label: "Políticas",
+    label: t("Políticas", "Political"),
     color: "#fa81ca",
-    explanation: "Tratados, particiones y acuerdos políticos o administrativos.",
+    explanation: t(
+      "Tratados, particiones y acuerdos políticos o administrativos.",
+      "Treaties, partitions and political or administrative agreements.",
+    ),
   },
   conflict: {
-    label: "Conflictos",
+    label: t("Conflictos", "Conflict"),
     color: "#ff535b",
-    explanation: "Guerras, armisticios, líneas de control y determinados límites en litigio.",
+    explanation: t(
+      "Guerras, armisticios, líneas de control y determinados límites en litigio.",
+      "Wars, armistices, lines of control and certain disputed boundaries.",
+    ),
   },
 } as const
 export type Category = keyof typeof categories
 export const types = Object.keys(categories) as Category[]
 export const origins = {
-  colonial: "Delimitación colonial",
-  history: "Límite histórico",
-  pact: "Acuerdo político",
-  conflict: "Conflicto o armisticio",
+  colonial: t("Delimitación colonial", "Colonial delimitation"),
+  history: t("Límite histórico", "Historical boundary"),
+  pact: t("Acuerdo político", "Political agreement"),
+  conflict: t("Conflicto o armisticio", "Conflict or armistice"),
 }
 export const originTypes = Object.keys(origins) as (keyof typeof origins)[]
 type Status = "regular" | "disputed" | "control" | "special" | "approximate"
 export const statusLabels = {
   regular: "",
-  disputed: "Sector disputado",
-  control: "Línea de control",
-  special: "Límite especial",
-  approximate: "Trazo aproximado",
+  disputed: t("Sector disputado", "Disputed sector"),
+  control: t("Línea de control", "Line of control"),
+  special: t("Límite especial", "Special boundary"),
+  approximate: t("Trazo aproximado", "Approximate line"),
 }
 export const lineSources = {
-  ne: "Natural Earth",
+  ne: same("Natural Earth"),
   lsib: "LSIB 11.4",
   gb: "geoBoundaries",
-  sketch: "Esquema de Orbe",
+  sketch: t("Esquema de Orbe", "Orbe sketch"),
 }
 type LineSource = keyof typeof lineSources
 export type Country = Place & {
@@ -115,15 +138,25 @@ type RawBorder = Pick<Border, "origin" | "note" | "study"> & {
   segments: [Category, Status, number, string, LineSource?][]
 }
 export type Atlas = ReturnType<typeof unpack>
+/** The English names and notes, laid over the Spanish files by code. */
+export type Translation = {
+  countries: Record<string, [name: string, ...aliases: string[]]>
+  notes: Record<string, string>
+  places: Record<string, string>
+}
 
 export function unpack(
   raw: Record<string, RawCountry>,
   rawBorders: Record<string, RawBorder>,
   rawPlaces: Record<string, RawLandscape> = {},
+  translation?: Translation,
 ) {
   const countries: Record<string, Country> = {}
   for (const [code, item] of Object.entries(raw)) {
-    countries[code] = { ...item, code, borders: [] }
+    const [name = item.name, ...others] = translation?.countries[code] ?? []
+    // The Spanish name stays searchable in the English atlas.
+    const aliases = [...others, ...item.aliases, ...(name === item.name ? [] : [item.name])]
+    countries[code] = { ...item, name, aliases, region: regionName(item.region), code, borders: [] }
   }
   const borders: Record<string, Border> = {}
   const sections: Segment[] = []
@@ -139,17 +172,31 @@ export function unpack(
     const types = Array.from(kms.keys()).sort((x, y) => kms.get(y)! - kms.get(x)!)
     const title = a.name + " · " + b.name
     const frame = framePaths(parts.map((s) => s.points))
-    const entry = { pair, a, b, title, origin, note, study, sections: parts, frame, types }
+    const entry = {
+      pair,
+      a,
+      b,
+      title,
+      origin,
+      note: translation?.notes[pair] ?? note,
+      study,
+      sections: parts,
+      frame,
+      types,
+    }
     borders[pair] = entry
     a.borders.push(entry)
     b.borders.push(entry)
   }
-  const names = Object.values(countries).sort((a, b) => a.name.localeCompare(b.name, "es"))
+  const names = Object.values(countries).sort((a, b) => a.name.localeCompare(b.name, locale))
   for (const c of names)
-    c.borders.sort((a, b) => neighbor(a, c).name.localeCompare(neighbor(b, c).name, "es"))
+    c.borders.sort((a, b) => neighbor(a, c).name.localeCompare(neighbor(b, c).name, locale))
   const landscapes: Record<string, Landscape> = {}
-  for (const [id, [name, landform, lon, lat, span, centerCode, alias]] of Object.entries(rawPlaces)) {
+  for (const [id, row] of Object.entries(rawPlaces)) {
+    const [original, landform, lon, lat, span, centerCode, other] = row
     const region = countries[centerCode]?.region ?? ""
+    const name = translation?.places[id] ?? original
+    const alias = name === original ? other : original + " " + other
     landscapes[id] = { id, name, landform, lon, lat, span, region, alias, centerCode }
   }
   return { countries, borders, sections, names, landscapes }
@@ -178,15 +225,15 @@ export function distribution(borders: Border[], byOrigin: boolean) {
   return { total, parts }
 }
 
-const rounded = new Intl.NumberFormat("es-ES", { maximumSignificantDigits: 2 })
+const rounded = new Intl.NumberFormat(locale, { maximumSignificantDigits: 2 })
 export function approximateLength(km: number) {
   return "≈ " + (km < 1 ? rounded.format(km * 1000) + " m" : rounded.format(km) + " km")
 }
 
 export function percent(share: number) {
-  if (share < 0.01) return "<1 %"
-  if (share > 0.99 && share < 1) return ">99 %"
-  return Math.round(share * 100) + " %"
+  if (share < 0.01) return t("<1 %", "<1%")
+  if (share > 0.99 && share < 1) return t(">99 %", ">99%")
+  return Math.round(share * 100) + t(" %", "%")
 }
 
 export function studyUrl(study: number) {
@@ -204,12 +251,13 @@ async function json<T>(name: string): Promise<T> {
 }
 
 export async function fetchAtlas() {
-  const [countries, borders, places] = await Promise.all([
+  const [countries, borders, places, translation] = await Promise.all([
     json<Record<string, RawCountry>>("countries"),
     json<Record<string, RawBorder>>("borders"),
     json<Record<string, RawLandscape>>("landscapes"),
+    english ? json<Translation>("en/names") : undefined,
   ])
-  return unpack(countries, borders, places)
+  return unpack(countries, borders, places, translation)
 }
 
 export type Areas = ReturnType<typeof unpackAreas>

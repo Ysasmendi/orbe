@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts"
 import { countryAt, types } from "../atlas.ts"
 import type { Areas, Atlas, Segment, Selection } from "../atlas.ts"
 import { clamp, smooth, wrap } from "../geo.ts"
@@ -142,7 +143,7 @@ export class Globe {
       "webglcontextlost",
       (e) => {
         e.preventDefault()
-        this.events.error("Se ha interrumpido la vista 3D.")
+        this.events.error(t("Se ha interrumpido la vista 3D.", "The 3D view was interrupted."))
       },
       { signal },
     )
@@ -165,7 +166,10 @@ export class Globe {
     const { tiles } = this.painter
     this.relief = tiles.load().then(() => tiles.base?.height.data)
     this.relief.catch(() => {
-      if (!this.destroyed) this.events.error("No se pudo cargar el relieve de la Tierra.")
+      if (!this.destroyed)
+        this.events.error(
+          t("No se pudo cargar el relieve de la Tierra.", "The Earth’s relief could not be loaded."),
+        )
     })
     this.frame = requestAnimationFrame(this.tick)
   }
@@ -183,6 +187,14 @@ export class Globe {
       height: this.painter.tiles.elevation(this.rig.pose),
       moving: !!(this.expedition?.playing || this.touring || this.rig.flying),
     }
+  }
+
+  /** The country and the border at the centre of the map, for those who
+   * travel with the keyboard. */
+  centre() {
+    const { cx: x, cy: y } = this.rig.projection
+    const border = this.style.enabled ? this.borders.near({ x, y }, 22)?.pair : undefined
+    return { x, y, border, country: countryAt(this.areas, this.rig.pose) }
   }
 
   /** Hide every border and let the visitor draw one. */
@@ -663,44 +675,47 @@ export class Globe {
     }
     this.lastTap = { point, time: now }
     clearTimeout(this.pickTimeout)
-    this.pickTimeout = setTimeout(() => {
-      if (this.expedition || this.tracer) return
-      if (this.lab || this.sky) {
-        this.events.settle(this.locate(point) ?? undefined)
-        return
-      }
-      const stop = this.borders.overlays.nearStop(point, p.touch ? 10 : 5)
-      if (stop !== undefined) {
-        this.events.stop(stop)
-        return
-      }
-      const discovery = this.borders.overlays.near(point, p.touch ? 10 : 5)
-      if (discovery) {
-        this.events.discover(discovery)
-        return
-      }
-      if (!this.style.enabled && !this.style.overlay?.epoch?.year) {
-        this.events.pick()
-        return
-      }
-      const hit = this.borders.near(point, p.touch ? 10 : 5)
-      if (hit) {
-        this.events.pick({
-          kind: "border",
-          id: hit.pair,
-          section: this.style.byOrigin ? undefined : hit.index,
-        })
-        return
-      }
-      const place = this.locate(point)
-      const extra = this.style.overlay
-      if (extra?.epoch?.year) {
-        this.events.territory(place ?? undefined)
-        return
-      }
-      const country = place && countryAt(this.areas, place)
-      this.events.pick(country ? { kind: "country", id: country } : undefined)
-    }, 250)
+    this.pickTimeout = setTimeout(() => this.choose(point, p.touch ? 10 : 5), 250)
+  }
+
+  /** What there is at a point of the screen: a mark, a line or a country. */
+  private choose(point: Pixel, reach: number) {
+    if (this.expedition || this.tracer) return
+    if (this.lab || this.sky) {
+      this.events.settle(this.locate(point) ?? undefined)
+      return
+    }
+    const stop = this.borders.overlays.nearStop(point, reach)
+    if (stop !== undefined) {
+      this.events.stop(stop)
+      return
+    }
+    const discovery = this.borders.overlays.near(point, reach)
+    if (discovery) {
+      this.events.discover(discovery)
+      return
+    }
+    if (!this.style.enabled && !this.style.overlay?.epoch?.year) {
+      this.events.pick()
+      return
+    }
+    const hit = this.borders.near(point, reach)
+    if (hit) {
+      this.events.pick({
+        kind: "border",
+        id: hit.pair,
+        section: this.style.byOrigin ? undefined : hit.index,
+      })
+      return
+    }
+    const place = this.locate(point)
+    const extra = this.style.overlay
+    if (extra?.epoch?.year) {
+      this.events.territory(place ?? undefined)
+      return
+    }
+    const country = place && countryAt(this.areas, place)
+    this.events.pick(country ? { kind: "country", id: country } : undefined)
   }
 
   private wheel = (e: WheelEvent) => {
@@ -750,6 +765,12 @@ export class Globe {
     if (e.key === "Enter" && (this.lab || this.sky)) {
       e.preventDefault()
       this.events.settle(this.rig.pose)
+      return
+    }
+    if (e.key === "Enter" && !this.tracer && !this.expedition) {
+      e.preventDefault()
+      const { cx: x, cy: y } = this.rig.projection
+      this.choose({ x, y }, 22)
       return
     }
     if (e.key === "Enter" && this.tracer?.drawing) {

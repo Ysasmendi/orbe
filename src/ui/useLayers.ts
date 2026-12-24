@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
+import { t } from "../i18n"
 import type { Scene } from "../stories/model"
 import { countryAt } from "../atlas"
 import type { Position } from "../geo"
@@ -34,7 +35,12 @@ export function useLayers(notify: (message: string) => void) {
         .catch(() => {
           setVisible((keys) => keys.filter((v) => v !== key))
           setBrowse((v) => (v === key ? undefined : v))
-          notify("No se pudo cargar la capa. Inténtalo otra vez.")
+          notify(
+            t(
+              "No se pudo cargar la capa. Inténtalo otra vez.",
+              "The layer could not be loaded. Please try again.",
+            ),
+          )
         })
         .finally(() => pending.current.delete(key))
     }

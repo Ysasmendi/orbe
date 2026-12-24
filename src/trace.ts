@@ -1,3 +1,4 @@
+import { same, t } from "./i18n.ts"
 import type { Areas, Atlas, Border, Category, Landscape } from "./atlas.ts"
 import { countryAt } from "./atlas.ts"
 import { angular, clamp, contains, distanceToPath, framePaths, mix, R, RAD, wrap } from "./geo.ts"
@@ -190,19 +191,19 @@ export function exchange(route: Route, drawn: Point[], areas: Areas, rows = 360)
 }
 
 const nameable = new Set([
-  "Cumbre",
-  "Lago",
-  "Isla",
-  "Meseta",
-  "Sierra",
-  "Valle",
-  "Depresión",
-  "Paso de montaña",
-  "Catarata",
-  "Humedal",
-  "Delta",
-  "Laguna",
-  "Desierto",
+  same("Cumbre"),
+  same("Lago"),
+  same("Isla"),
+  same("Meseta"),
+  same("Sierra"),
+  same("Valle"),
+  same("Depresión"),
+  same("Paso de montaña"),
+  same("Catarata"),
+  same("Humedal"),
+  same("Delta"),
+  same("Laguna"),
+  same("Desierto"),
 ])
 /** Named places that would change country with the drawn line. */
 export function movedPlaces(atlas: Atlas, route: Route, drawn: Point[], areas: Areas) {
@@ -438,73 +439,98 @@ export const challenges: Challenge[] = [
   {
     pair: "ESP-FRA",
     image: "pirineos",
-    brief:
+    brief: t(
       "1659. Dos monarquías firman la paz tras una larga guerra. Une los dos mares con una línea que ambas puedan aceptar.",
+      "1659. Two monarchies make peace after a long war. Join the two seas with a line that both can accept.",
+    ),
   },
   {
     pair: "EGY-SDN",
     image: "nilo",
-    brief:
+    brief: t(
       "Hay que separar dos administraciones entre el Sáhara y el mar Rojo. El Nilo cruza el camino de sur a norte.",
+      "Two administrations must be separated between the Sahara and the Red Sea. The Nile cuts across the way from south to north.",
+    ),
   },
   {
     pair: "LAO-THA",
     image: "mekong",
-    brief:
+    brief: t(
       "Siam y la Indochina francesa necesitan un límite fácil de reconocer sobre el terreno. Mira qué ofrece el paisaje.",
+      "Siam and French Indochina need a boundary that is easy to recognise on the ground. See what the landscape has to offer.",
+    ),
   },
   {
     pair: "CHN-NPL",
     image: "everest",
-    brief:
+    brief: t(
       "Entre la meseta tibetana y los valles del sur se levanta la cordillera más alta del planeta. Decide por dónde partirla.",
+      "Between the Tibetan Plateau and the valleys to the south rises the highest mountain range on the planet. Decide where to split it.",
+    ),
   },
   {
     pair: "GMB-SEN",
     image: "gambia",
-    brief:
+    brief: t(
       "Una potencia colonial controla un río navegable y otra, las tierras que lo rodean. Los dos extremos están en la misma costa.",
+      "One colonial power controls a navigable river, and another the lands around it. Both ends lie on the same coast.",
+    ),
   },
   {
     pair: "KOR-PRK",
     image: "coreas",
-    brief: "1953. Hay que detener una guerra y separar a dos ejércitos. ¿Dónde dejarías la línea?",
+    brief: t(
+      "1953. Hay que detener una guerra y separar a dos ejércitos. ¿Dónde dejarías la línea?",
+      "1953. A war must stop and two armies must be kept apart. Where would you leave the line?",
+    ),
   },
   {
     pair: "ESP-PRT",
     image: "raya",
-    brief:
+    brief: t(
       "Dos reinos medievales se reparten el oeste de la península. Hay ríos encajados y también llanuras abiertas.",
+      "Two medieval kingdoms share out the west of the peninsula. There are deep river valleys, and open plains too.",
+    ),
   },
   {
     pair: "IDN-PNG",
     image: "nueva-guinea",
-    brief:
+    brief: t(
       "Varias potencias europeas parten en dos una isla enorme, con un interior de montañas y selva que apenas conocen.",
+      "European powers cut a huge island in two. They barely know its interior of mountains and rainforest.",
+    ),
   },
   {
     pair: "GEO-RUS",
     image: "caucaso",
-    brief:
+    brief: t(
       "Una muralla de montañas corre entre el mar Negro y el Caspio. Elige a qué altura pones el límite.",
+      "A wall of mountains runs between the Black Sea and the Caspian. Choose how high to set the boundary.",
+    ),
   },
   {
     pair: "MEX-USA",
     image: "rio-bravo",
-    brief:
+    brief: t(
       "1848. Acaba de terminar una guerra. La línea debe llegar del golfo de México al Pacífico a través del desierto.",
+      "1848. A war has just ended. The line must run from the Gulf of Mexico to the Pacific, through the desert.",
+    ),
   },
   {
     pair: "LBY-TCD",
     image: "sahara",
-    brief:
+    brief: t(
       "Un desierto sin ríos permanentes y un macizo volcánico en medio. El reparto se decide lejos de aquí, sobre un mapa.",
+      "A desert with no permanent rivers, and a volcanic massif in the middle. The land is being divided far from here, on a map.",
+    ),
   },
   {
     pair: "BWA-NAM",
     image: "kalahari",
-    brief:
+    brief: t(
       "Dos imperios se reparten el Kalahari. Uno de ellos quiere que su territorio llegue hasta el Zambeze.",
+      "Two empires are sharing out the Kalahari. One of them wants its territory to reach the Zambezi.",
+    ),
   },
 ]
 export const challengeOf = (pair: string) => challenges.find((c) => c.pair === pair)

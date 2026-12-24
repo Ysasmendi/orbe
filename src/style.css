@@ -1,6 +1,7 @@
 @import "@fontsource-variable/manrope";
 @import "@fontsource-variable/cinzel";
 @import "@fontsource-variable/source-serif-4";
+@import "./ui/tokens.css";
 @import "./ui/panels.css";
 @import "./ui/camera.css";
 
@@ -552,7 +553,24 @@ kbd {
   animation: enter 0.2s var(--ease);
 }
 .suggestions .eyebrow {
-  padding: 19px 21px 10px;
+  padding: 16px 14px 7px;
+}
+.repaired {
+  padding: 15px 21px 0;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.repaired b {
+  color: var(--cream);
+}
+/* Read aloud, never drawn. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .result-list {
   padding: 0 7px 8px;
@@ -1432,5 +1450,37 @@ footer {
     transition-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
+  }
+}
+/* The centre of the map, while it is moved with the keyboard. */
+.aim {
+  position: absolute;
+  z-index: 2;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #030814a6,
+    inset 0 0 0 1px #030814a6;
+  pointer-events: none;
+}
+.aim span {
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 12px;
+  border-radius: 10px;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--cream);
+  background: #0a111df0;
+}
+@media (max-width: 729px) {
+  .top-controls:has(.index-btn) .phone-help {
+    display: none !important;
   }
 }
