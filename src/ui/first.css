@@ -7,7 +7,7 @@
   background:
     linear-gradient(180deg, #030814b8 0, #03081400 120px),
     linear-gradient(90deg, #030814e6 0, #030814a6 30%, #03081400 58%);
-  animation: appear 0.6s var(--ease);
+  animation: appear var(--slow) var(--ease);
 }
 .first-visit :is(button, a) {
   pointer-events: auto;
@@ -44,8 +44,8 @@
   gap: 7px;
   min-height: 42px;
   padding: 0 14px;
-  border-radius: 22px;
-  font-size: 13.5px;
+  border-radius: var(--corner-pill);
+  font-size: var(--text-body);
   font-weight: 650;
   color: #e4e9f1;
 }
@@ -67,7 +67,7 @@
   letter-spacing: -0.036em;
   color: var(--cream);
   text-wrap: balance;
-  animation: rise 0.7s var(--ease);
+  animation: rise var(--slow) var(--ease);
 }
 .app .first-words h1:focus {
   outline: 0;
@@ -80,12 +80,12 @@
 .first-words > p {
   margin-top: 18px;
   max-width: 44ch;
-  font-size: 17px;
+  font-size: var(--text-lead);
   line-height: 1.55;
   color: #dfe5ee;
 }
 .first-words > .first-reply {
-  font-size: 15px;
+  font-size: var(--text-read);
   color: #c6cfdd;
 }
 .first-reply:empty {
@@ -128,8 +128,8 @@
   gap: 9px;
   min-height: 50px;
   padding: 0 22px;
-  border-radius: 27px;
-  font-size: 15px;
+  border-radius: var(--corner-pill);
+  font-size: var(--text-read);
   font-weight: 650;
   color: var(--cream);
   border: 1px solid var(--edge);
@@ -184,7 +184,7 @@
   border-radius: 50%;
   border: 2px solid var(--gold);
   background: #0a111d;
-  transition: background 0.2s;
+  transition: background var(--quick);
 }
 .first-ages button[aria-pressed="true"] {
   color: var(--cream);
@@ -224,7 +224,7 @@
     display: none;
   }
   .first-brand {
-    font-size: 21px;
+    font-size: var(--text-title);
   }
   .first-brand img {
     width: 38px;
@@ -238,17 +238,17 @@
     bottom: calc(24px + env(safe-area-inset-bottom));
   }
   .first-words h1 {
-    font-size: 34px;
+    font-size: var(--text-display);
   }
   .at-cover .first-words h1 {
     font-size: clamp(44px, 14.5vw, 62px);
   }
   .first-words > p {
     margin-top: 13px;
-    font-size: 15.5px;
+    font-size: var(--text-read);
   }
   .first-words > .first-reply {
-    font-size: 14.5px;
+    font-size: var(--text-body);
   }
   .first-progress {
     margin-bottom: 16px;
@@ -260,7 +260,7 @@
   }
   .first-choices button {
     padding: 0 16px;
-    font-size: 14px;
+    font-size: var(--text-body);
   }
 }
 @media (max-height: 560px) and (orientation: landscape) {
@@ -268,14 +268,14 @@
     bottom: 16px;
   }
   .first-words h1 {
-    font-size: 27px;
+    font-size: var(--text-head);
   }
   .at-cover .first-words h1 {
-    font-size: 40px;
+    font-size: var(--text-display);
   }
   .first-words > p {
     margin-top: 8px;
-    font-size: 14px;
+    font-size: var(--text-body);
   }
   .first-progress {
     margin-bottom: 10px;

@@ -4,7 +4,7 @@
   "short_name": "Orbe",
   "description": "Un globo en 3D para descubrir por qué cada frontera va por donde va. También sin conexión.",
   "lang": "es",
-  "start_url": "../",
+  "start_url": "../?lang=es",
   "scope": "../",
   "display": "standalone",
   "orientation": "any",
@@ -43,7 +43,7 @@
   "shortcuts": [
     {
       "name": "Explorar",
-      "url": "../#explorar",
+      "url": "../?lang=es#explorar",
       "icons": [
         {
           "src": "./icon-192.png",
@@ -55,7 +55,7 @@
     },
     {
       "name": "Relatos",
-      "url": "../#relatos",
+      "url": "../?lang=es#relatos",
       "icons": [
         {
           "src": "./icon-192.png",
@@ -67,7 +67,7 @@
     },
     {
       "name": "Trazar una frontera",
-      "url": "../#traza",
+      "url": "../?lang=es#traza",
       "icons": [
         {
           "src": "./icon-192.png",
@@ -79,7 +79,7 @@
     },
     {
       "name": "Mundos posibles",
-      "url": "../#mundo",
+      "url": "../?lang=es#mundo",
       "icons": [
         {
           "src": "./icon-192.png",

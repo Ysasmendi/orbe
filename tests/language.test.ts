@@ -148,7 +148,12 @@ const figures = (text: string, original = text) =>
 function compare(es: unknown, en: unknown, where: string) {
   if (typeof es === "string" && typeof en === "string") {
     assert.equal(!en.trim(), !es.trim(), where + " is empty")
-    if (!/^https?:/.test(es)) assert.equal(figures(en, es), figures(es), where + ": " + en)
+    const date = es.match(/^(\d\d)\.(\d\d)\.(\d{4})$/)
+    if (date) {
+      const day = new Date(Date.UTC(+date[3], +date[2] - 1, +date[1]))
+      const style = { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" } as const
+      assert.equal(en, day.toLocaleDateString("en-GB", style), where)
+    } else if (!/^https?:/.test(es)) assert.equal(figures(en, es), figures(es), where + ": " + en)
   } else if (es && en && typeof es === "object" && typeof en === "object") {
     assert.deepEqual(Object.keys(en), Object.keys(es), where)
     for (const key of Object.keys(es))
@@ -232,4 +237,22 @@ test("The English atlas explains every border and names real places", () => {
       /^(?:Montes?|Montañas?|Lago|Mar|Golfo|Océano) (?:de|del) /,
       id,
     )
+})
+
+test("Every area of the old maps has an English name", () => {
+  const areas = new Set(
+    globSync("public/layers/time-*.json").flatMap((file) =>
+      Object.keys(JSON.parse(readFileSync(file, "utf8")).areas),
+    ),
+  )
+  const names = JSON.parse(readFileSync("public/layers/en/territories.json", "utf8"))
+  for (const name in names) assert.ok(areas.has(name), name + " is not on any map")
+  const left = [...areas]
+    .map((name): string => (names[name] ?? name).replace("Río de la Plata", ""))
+    .filter((name) =>
+      /^(?:Reinos?|Imperio|Pueblos?|Culturas?|Estados?|Territorios?|Kanato|República|Señoríos?|Nuev[ao]) | (?:del|y|la|los) /.test(
+        name,
+      ),
+    )
+  assert.deepEqual(left, [], "Add them to tools/en/territories.psv and run tools/english.py")
 })

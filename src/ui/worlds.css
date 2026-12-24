@@ -3,7 +3,7 @@
   max-height: calc(100% - var(--top) - var(--bottom) - 76px);
 }
 .realm-panel h2 {
-  font-size: 25px;
+  font-size: var(--text-head);
   line-height: 1.14;
   text-wrap: balance;
 }
@@ -15,8 +15,8 @@
   gap: 9px;
   padding: 11px 13px;
   border: 1px solid #f1c47a66;
-  border-radius: 12px;
-  font-size: 13.5px;
+  border-radius: var(--corner-m);
+  font-size: var(--text-body);
   line-height: 1.5;
   color: var(--cream);
 }
@@ -30,7 +30,7 @@
   grid-template-columns: 68px 1fr;
   align-items: center;
   margin-bottom: 7px;
-  font-size: 12.5px;
+  font-size: var(--text-ui);
   font-weight: 620;
   color: #d6deea;
 }
@@ -38,19 +38,19 @@
   margin: 0;
 }
 .realm-rule .mode-selector button {
-  font-size: 11.5px;
+  font-size: var(--text-small);
   white-space: nowrap;
 }
 .realm-rules p {
   margin-top: 9px;
-  font-size: 12px;
+  font-size: var(--text-small);
   line-height: 1.5;
   color: var(--secondary);
 }
 .realm-nation {
   padding: 13px 14px 11px;
   border: 1px solid #f1c47a59;
-  border-radius: 14px;
+  border-radius: var(--corner-m);
   background: #ffdca00d;
 }
 .realm-nation header {
@@ -62,7 +62,7 @@
 .realm-nation header i {
   width: 13px;
   height: 13px;
-  border-radius: 4px;
+  border-radius: var(--corner-xs);
   flex-shrink: 0;
 }
 .realm-nation h3 {
@@ -75,7 +75,7 @@
 }
 .realm-nation p {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: var(--text-ui);
   line-height: 1.5;
 }
 .realm-nation > div {
@@ -88,8 +88,8 @@
   gap: 6px;
   padding: 7px 11px;
   border: 1px solid var(--edge);
-  border-radius: 16px;
-  font-size: 12px;
+  border-radius: var(--corner-l);
+  font-size: var(--text-small);
   font-weight: 640;
   color: var(--cream);
 }
@@ -113,8 +113,8 @@
   align-items: center;
   padding-left: 11px;
   border: 1px solid var(--edge);
-  border-radius: 15px;
-  font-size: 12.5px;
+  border-radius: var(--corner-m);
+  font-size: var(--text-ui);
   font-weight: 620;
 }
 .realm-changes span {
@@ -127,7 +127,7 @@
   height: 28px;
 }
 .realm-result {
-  transition: opacity 0.2s;
+  transition: opacity var(--quick);
 }
 .realm-result[data-busy] {
   opacity: 0.45;
@@ -137,7 +137,7 @@
   align-items: center;
   justify-content: space-between;
   margin-top: 13px;
-  font-size: 13px;
+  font-size: var(--text-ui);
   font-weight: 620;
 }
 .realm-key {
@@ -145,7 +145,7 @@
   align-items: center;
   gap: 7px;
   margin-top: 7px;
-  font-size: 12px;
+  font-size: var(--text-small);
   color: var(--secondary);
 }
 .realm-key span {
@@ -164,7 +164,7 @@
   width: 100%;
   margin-top: 14px;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
 }
 .realm-bars caption {
@@ -223,7 +223,7 @@
   gap: 10px;
   padding: 9px 0;
   text-align: left;
-  font-size: 13px;
+  font-size: var(--text-ui);
   font-weight: 620;
 }
 .realm-borders li > button:hover,
@@ -237,7 +237,7 @@
 }
 .realm-borders li > div {
   padding-bottom: 12px;
-  font-size: 12.5px;
+  font-size: var(--text-ui);
   line-height: 1.55;
   color: #d3dbe7;
 }
@@ -245,14 +245,14 @@
   margin-top: 8px;
 }
 .realm-ideas button span {
-  font-size: 12px;
+  font-size: var(--text-small);
   font-weight: 500;
   line-height: 1.45;
   color: var(--secondary);
 }
 .realm-ideas strong {
   display: block;
-  font-size: 13.5px;
+  font-size: var(--text-body);
   font-weight: 650;
   color: var(--cream);
 }
@@ -265,7 +265,7 @@
   left: calc(50% + 40px);
   transform: translateX(-50%);
   width: min(620px, 100% - 520px);
-  border-radius: 19px;
+  border-radius: var(--corner-l);
   --glass: rgba(9, 17, 29, 0.91);
 }
 .realm-bar {
@@ -288,7 +288,7 @@
 .realm-clock {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--text-ui);
   font-weight: 620;
   color: var(--cream);
 }
@@ -315,8 +315,8 @@
   gap: 7px;
   padding: 8px 12px;
   border: 1px solid var(--edge);
-  border-radius: 18px;
-  font-size: 12.5px;
+  border-radius: var(--corner-l);
+  font-size: var(--text-ui);
   font-weight: 650;
   color: var(--cream);
 }
@@ -335,7 +335,7 @@
   padding: 12px 15px 13px;
 }
 .realm-form label {
-  font-size: 13px;
+  font-size: var(--text-ui);
   font-weight: 640;
   color: var(--cream);
 }
@@ -350,8 +350,8 @@
   min-width: 0;
   padding: 9px 13px;
   border: 1px solid var(--edge);
-  border-radius: 11px;
-  font-size: 16px;
+  border-radius: var(--corner-m);
+  font-size: var(--text-lead);
   color: var(--cream);
   background: #060b14bd;
 }
@@ -411,7 +411,7 @@
     max-height: 40dvh;
   }
   .realm-panel h2 {
-    font-size: 21px;
+    font-size: var(--text-title);
   }
 }
 @media (orientation: landscape) and (max-height: 500px) {

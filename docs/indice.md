@@ -30,3 +30,11 @@ export default {
 Con eso aparece en el índice, en el buscador y en «Para hoy». `tests/discover.test.ts` avisa si falta algo.
 
 La barra de arriba a la izquierda (**Capas**, **Historia**, **Relatos**) está completa y no admite más botones. Para llevar a alguien a otra función desde el código, usa `launch("#direccion")`.
+
+## Que se note que hay algo abierto
+
+- Si la función ocupa el globo, añade su estado a `elsewhere`, en [App.tsx](../src/App.tsx). Así aparece el botón **Volver al índice**.
+- El nombre de la pestaña y el aviso para lectores de pantalla salen solos del título del índice, mientras la dirección sea la de la función. `Announcer` permite decir algo más preciso.
+- Cambia la dirección con `setHash` o `changeHash`. Abrir otro lugar crea un paso en el historial del navegador. Mover la cámara, no. La regla está en [steps.ts](../src/steps.ts).
+- Si la función esconde una respuesta, como el juego, añádela a `quiet` para que el teclado no la lea en voz alta.
+- Las medidas de letra, esquinas y movimiento están en [diseno.md](diseno.md).

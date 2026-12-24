@@ -7,7 +7,7 @@ import { angular } from "../geo"
 import type { Position } from "../geo"
 import type { Globe } from "../globe/engine"
 import type { Pose, Viewport } from "../globe/camera"
-import { addressIn, english, same, t } from "../i18n"
+import { addressIn, english, remember, same, t } from "../i18n"
 import { pickOfDay } from "../discover/model"
 import { features } from "../discover"
 
@@ -245,6 +245,7 @@ export function FirstVisit({ atlas, globe, pose, pick, lines, time, layout, musi
           href={addressIn(english ? "es" : "en")}
           lang={english ? "es" : "en"}
           hrefLang={english ? "es" : "en"}
+          onClick={() => remember(english ? "es" : "en")}
         >
           {english ? "Español" : "English"}
         </a>

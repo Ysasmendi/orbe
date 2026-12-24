@@ -11,7 +11,7 @@
 }
 .age-clock p,
 .age-under {
-  font-size: 12px;
+  font-size: var(--text-small);
   color: var(--secondary);
 }
 .age-progress {
@@ -44,7 +44,7 @@
   align-items: center;
   gap: 8px;
   margin: 12px 0;
-  font-size: 12.5px;
+  font-size: var(--text-ui);
   cursor: pointer;
 }
 .age-follow input {
@@ -54,7 +54,7 @@
 }
 .age-wait {
   margin: 10px 0;
-  font-size: 12.5px;
+  font-size: var(--text-ui);
   color: var(--secondary);
 }
 .age-wait svg {
@@ -70,7 +70,7 @@
 }
 .age-date {
   display: block;
-  font-size: 12px;
+  font-size: var(--text-small);
   color: var(--secondary);
 }
 .age-event strong {
@@ -80,14 +80,14 @@
   color: var(--cream);
 }
 .age-event p {
-  font-size: 13.5px;
+  font-size: var(--text-body);
   line-height: 1.5;
 }
 .age-event > div {
   display: flex;
   gap: 16px;
   margin-top: 7px;
-  font-size: 12px;
+  font-size: var(--text-small);
   font-weight: 620;
 }
 .age-event :is(button, a) {
@@ -134,13 +134,13 @@
   border-radius: 3px;
 }
 .age-list span {
-  font-size: 12px;
+  font-size: var(--text-small);
   color: var(--secondary);
 }
 .age-list strong,
 .age-reign strong {
   display: block;
-  font-size: 13.5px;
+  font-size: var(--text-body);
   font-weight: 640;
   color: var(--cream);
 }
@@ -150,7 +150,7 @@
   align-items: center;
   gap: 4px 9px;
   margin-bottom: 14px;
-  font-size: 13px;
+  font-size: var(--text-ui);
 }
 .age-subject button {
   font-weight: 640;
@@ -166,8 +166,8 @@
   margin-top: 14px;
   padding: 10px 12px;
   border: 1px solid var(--edge);
-  border-radius: 12px;
-  font-size: 12.5px;
+  border-radius: var(--corner-m);
+  font-size: var(--text-ui);
 }
 .age-trust summary {
   display: flex;
@@ -219,8 +219,8 @@
   gap: 6px;
   padding: 7px 12px;
   border: 1px solid var(--edge);
-  border-radius: 16px;
-  font-size: 12px;
+  border-radius: var(--corner-l);
+  font-size: var(--text-small);
   font-weight: 620;
   white-space: nowrap;
 }
@@ -256,18 +256,18 @@
   display: block;
   flex: 1;
   padding: 5px 6px;
-  border-radius: 8px;
+  border-radius: var(--corner-s);
   text-align: left;
-  font-size: 12px;
+  font-size: var(--text-small);
   color: var(--secondary);
 }
 .age-reigns [aria-current] .age-reign {
-  border-radius: 9px;
+  border-radius: var(--corner-s);
   background: #ffdca014;
 }
 .age-between {
   margin: 5px 0 5px 16px;
-  font-size: 12px;
+  font-size: var(--text-small);
   color: var(--secondary);
 }
 .age-between summary,
@@ -275,7 +275,7 @@
   cursor: pointer;
 }
 .age-between .age-event strong {
-  font-size: 15px;
+  font-size: var(--text-read);
 }
 .age-search {
   display: flex;
@@ -284,13 +284,13 @@
   margin: 14px 0 10px;
   padding: 0 12px;
   border: 1px solid var(--edge);
-  border-radius: 12px;
+  border-radius: var(--corner-m);
 }
 .age-search input {
   flex: 1;
   min-width: 0;
   height: 40px;
-  font-size: 16px;
+  font-size: var(--text-lead);
   background: none;
   border: 0;
   color: var(--cream);
@@ -301,7 +301,7 @@
 }
 .age-value {
   min-height: 40px;
-  font-size: 13px;
+  font-size: var(--text-ui);
   line-height: 1.5;
 }
 .age-chart {
@@ -349,7 +349,7 @@
   justify-content: space-between;
   gap: 8px;
   margin-top: 5px;
-  font-size: 11.5px;
+  font-size: var(--text-small);
   color: var(--secondary);
 }
 .age-key {
@@ -358,7 +358,7 @@
   align-items: center;
   gap: 4px 7px;
   margin-top: 9px;
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 .age-key i {
   display: inline-block;
@@ -368,7 +368,7 @@
 .age-change {
   padding: 8px 0;
   border-top: 1px solid var(--edge);
-  font-size: 12.5px;
+  font-size: var(--text-ui);
 }
 .age-change summary {
   display: flex;
@@ -383,7 +383,7 @@
 }
 .age-change h4 {
   margin: 10px 0 3px;
-  font-size: 12px;
+  font-size: var(--text-small);
   color: var(--secondary);
 }
 .age-change li,
@@ -401,14 +401,14 @@
 .age-change button,
 .age-more {
   margin-top: 10px;
-  font-size: 12.5px;
+  font-size: var(--text-ui);
   font-weight: 640;
   color: var(--gold);
 }
 .age-flows li {
   padding: 7px 0;
   border-top: 1px solid var(--edge);
-  font-size: 12.5px;
+  font-size: var(--text-ui);
   line-height: 1.4;
 }
 .age-picks {
@@ -419,7 +419,7 @@
 .age-pick span {
   display: block;
   margin-bottom: 4px;
-  font-size: 12px;
+  font-size: var(--text-small);
   color: var(--secondary);
 }
 .age-pick select {
@@ -427,8 +427,8 @@
   height: 40px;
   padding: 0 9px;
   border: 1px solid var(--edge);
-  border-radius: 10px;
-  font-size: 16px;
+  border-radius: var(--corner-s);
+  font-size: var(--text-lead);
   color: var(--gold);
   background: #101927;
 }
@@ -437,12 +437,12 @@
   padding: 10px 12px;
   border-left: 3px solid #ffb066;
   background: #ffb06614;
-  font-size: 12.5px;
+  font-size: var(--text-ui);
   line-height: 1.5;
 }
 .age-spot p {
   margin-top: 4px;
-  font-size: 13.5px;
+  font-size: var(--text-body);
 }
 .interface .age-curtain {
   position: fixed;
@@ -484,7 +484,7 @@
   position: absolute;
   top: calc(var(--top) + 66px);
   padding: 5px 10px;
-  border-radius: 9px;
+  border-radius: var(--corner-s);
   background: #0a121fe0;
   font: 500 19px/1 var(--serif);
   white-space: nowrap;
@@ -516,7 +516,7 @@
   }
   .age-tools button {
     padding: 7px 9px;
-    font-size: 11.5px;
+    font-size: var(--text-small);
   }
   .age-tools svg {
     display: none;
@@ -558,7 +558,7 @@
     padding: 12px 16px;
   }
   .age-clock strong {
-    font-size: 32px;
+    font-size: var(--text-display);
   }
   .age-clock .age-progress {
     margin: 7px 0 5px;

@@ -11,7 +11,7 @@ let pending: Promise<void> | undefined
 /** Every map waits for the list, so its names never change on the screen. */
 export function fetchNames() {
   if (!english) return
-  pending ??= fetch("./layers/en/names.json")
+  pending ??= fetch("./layers/en/territories.json")
     .then((reply) => {
       if (!reply.ok) throw new Error("Names are missing")
       return reply.json()
