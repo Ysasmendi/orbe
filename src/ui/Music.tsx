@@ -19,6 +19,7 @@ import { LIVING, Orchestra } from "../audio"
 import { audible } from "../ambience"
 import type { Sound } from "../ambience"
 import type { Plan } from "../journey"
+import { same, t } from "../i18n"
 import { Close, IconButton, readStored, store } from "./common"
 import { themes, duration, landscapeSound, recording } from "../score"
 import type { SoundLocation } from "../score"
@@ -101,7 +102,7 @@ export function Music({
       .environment(v, v ? loud : undefined)
       .catch(() => {
         setAmbience(0)
-        notify("No se pudo iniciar el ambiente.")
+        notify(t("No se pudo iniciar el ambiente.", "The ambience could not start."))
       })
   }
   const toggle = async () => {
@@ -121,7 +122,7 @@ export function Music({
       setPlaying(true)
       if (windy.current && !ambience) sound(breeze.current, false)
     } catch {
-      notify("No se pudo iniciar la música. Inténtalo de nuevo.")
+      notify(t("No se pudo iniciar la música. Inténtalo de nuevo.", "The music could not start. Try again."))
     } finally {
       setLoading(false)
     }
@@ -163,7 +164,7 @@ export function Music({
     <div className="music-control">
       <button
         className={"music-button glass " + (playing || ambience ? "playing" : "")}
-        aria-label="Música"
+        aria-label={t("Música", "Music")}
         aria-expanded={open}
         onClick={() => {
           if (!open && !score.current) void toggle()
@@ -179,21 +180,24 @@ export function Music({
             ))}
           </span>
         )}
-        <span className="music-label">Música</span>
+        <span className="music-label">{t("Música", "Music")}</span>
       </button>
       {open && (
-        <section className="popover music-pop glass" aria-label="Reproductor">
+        <section className="popover music-pop glass" aria-label={t("Reproductor", "Player")}>
           <div className="pop-title">
-            <span className="eyebrow">Música de Orbe</span>
+            <span className="eyebrow">{t("Música de Orbe", "Music of Orbe")}</span>
             {theme && (
               <a
                 className="piece-mp3"
                 href={"./music/" + recording(theme)}
-                download={theme.name + " · Orbe.mp3"}
-                aria-label={"Descargar la grabación de " + theme.name + " en MP3"}
-                title="Descargar una interpretación grabada"
+                download={theme.name + same(" · Orbe.mp3")}
+                aria-label={t(
+                  `Descargar la grabación de ${theme.name} en MP3`,
+                  `Download the recording of ${theme.name} as an MP3`,
+                )}
+                title={t("Descargar una interpretación grabada", "Download a recorded performance")}
               >
-                <Download size={14} aria-hidden /> MP3
+                <Download size={14} aria-hidden /> {same("MP3")}
               </a>
             )}
             <Close onClick={close} />
@@ -208,7 +212,7 @@ export function Music({
             <h3>{theme?.name ?? text.living}</h3>
             <ChevronDown size={16} aria-hidden />
             <select
-              aria-label="Elegir pieza"
+              aria-label={t("Elegir pieza", "Choose a piece")}
               disabled={loading}
               value={index}
               onChange={(e) => {
@@ -243,7 +247,7 @@ export function Music({
             <div className="piece-position">
               <time>{clock(seconds)}</time>
               <input
-                aria-label="Posición de la pieza"
+                aria-label={t("Posición de la pieza", "Position in the piece")}
                 aria-valuetext={clock(seconds)}
                 type="range"
                 min="0"
@@ -261,7 +265,7 @@ export function Music({
           )}
           <div className="play-controls">
             <IconButton
-              label="Pieza anterior"
+              label={t("Pieza anterior", "Previous piece")}
               tip="none"
               disabled={loading}
               onClick={() => choose(() => player().skip(-1))}
@@ -269,7 +273,7 @@ export function Music({
               <SkipBack size={16} />
             </IconButton>
             <IconButton
-              label={playing ? "Pausar música" : "Reproducir música"}
+              label={playing ? t("Pausar música", "Pause music") : t("Reproducir música", "Play music")}
               tip="none"
               className="play"
               disabled={loading}
@@ -284,7 +288,7 @@ export function Music({
               )}
             </IconButton>
             <IconButton
-              label="Pieza siguiente"
+              label={t("Pieza siguiente", "Next piece")}
               tip="none"
               disabled={loading}
               onClick={() => choose(() => player().skip(1))}
@@ -294,7 +298,7 @@ export function Music({
           </div>
           <div className="volume">
             <IconButton
-              label={volume ? "Silenciar" : "Activar sonido"}
+              label={volume ? t("Silenciar", "Mute") : t("Activar sonido", "Unmute")}
               tip="none"
               onClick={() => volumeTo(volume ? 0 : previous.current)}
             >
@@ -305,11 +309,11 @@ export function Music({
               min="0"
               max="1"
               step=".01"
-              aria-label="Volumen"
+              aria-label={t("Volumen", "Volume")}
               value={volume}
               onChange={(e) => volumeTo(Number(e.currentTarget.value))}
             />
-            <IconButton label="Volumen máximo" tip="none" onClick={() => volumeTo(1)}>
+            <IconButton label={t("Volumen máximo", "Maximum volume")} tip="none" onClick={() => volumeTo(1)}>
               <Volume2 size={17} />
             </IconButton>
           </div>
@@ -317,20 +321,20 @@ export function Music({
             <div className="ambience-label">
               <button
                 type="button"
-                aria-label="Sonido ambiente"
+                aria-label={t("Sonido ambiente", "Ambient sound")}
                 aria-pressed={ambience > 0}
                 onClick={() => sound(ambience ? 0 : breeze.current)}
               >
-                <Wind size={16} /> Ambiente
+                <Wind size={16} /> {t("Ambiente", "Ambience")}
               </button>
-              <span>{ambience ? Math.round(ambience * 100) + " %" : "Apagado"}</span>
+              <span>{ambience ? Math.round(ambience * 100) + t(" %", "%") : t("Apagado", "Off")}</span>
             </div>
             <input
               type="range"
               min="0"
               max="1"
               step=".01"
-              aria-label="Volumen del ambiente"
+              aria-label={t("Volumen del ambiente", "Ambience volume")}
               value={ambience}
               onChange={(e) => sound(Number(e.currentTarget.value))}
             />

@@ -80,7 +80,7 @@ export class Places {
 
 async function pixels(url: string): Promise<Grid> {
   const response = await fetch(url)
-  if (!response.ok) throw new Error("No se pudo leer " + url)
+  if (!response.ok) throw new Error("Unreadable grid: " + url)
   const bitmap = await createImageBitmap(await response.blob(), {
     premultiplyAlpha: "none",
     colorSpaceConversion: "none",
