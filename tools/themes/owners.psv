@@ -1,0 +1,172 @@
+# Which power ruled each territory of the old maps, 1530-1871. From 1900 on, CShapes says it.
+# territory | first year | last year | power | c = colony or possession, v = vassal or protectorate
+Nueva España|1530|1530|ESP|c
+Cuba española|1530|1715|ESP|c
+La Española bajo dominio español|1530|1700|ESP|c
+Santo Domingo español|1715|1715|ESP|c
+Países Bajos de los Habsburgo|1530|1600|ESP|c
+Nápoles|1530|1700|ESP|c
+Nápoles|1715|1715|HAB|c
+Sicilia|1530|1700|ESP|c
+Cerdeña|1530|1700|ESP|c
+Cerdeña|1715|1715|HAB|c
+Milán|1600|1700|ESP|c
+Milán|1715|1715|HAB|c
+Franco Condado|1650|1650|ESP|c
+Franco Condado|1700|1700|FRA|c
+Países Bajos españoles y Luxemburgo|1650|1700|ESP|c
+Virreinato de Nueva España|1600|1815|ESP|c
+Virreinato del Perú|1600|1815|ESP|c
+Virreinato de Nueva Granada|1783|1815|ESP|c
+Virreinato del Río de la Plata|1783|1800|ESP|c
+Florida española|1600|1800|ESP|c
+Florida|1650|1700|ESP|c
+Florida (Spain)|1815|1815|ESP|c
+Filipinas|1600|1871|ESP|c
+Luisiana|1715|1715|FRA|c
+Luisiana|1783|1800|ESP|c
+Guinea española|1871|1871|ESP|c
+Kanato de Crimea|1492|1600|OTT|v
+Argel|1715|1800|OTT|v
+Algiers|1815|1815|OTT|v
+Túnez|1715|1800|OTT|v
+Tunis|1815|1815|OTT|v
+Tripolitania|1715|1815|OTT|v
+Cirenaica|1715|1800|OTT|v
+Cyrenaica|1815|1815|OTT|v
+Egipto|1715|1871|OTT|v
+Rumanía|1871|1871|OTT|v
+Serbia|1871|1871|OTT|v
+Bosnia y Herzegovina|1871|1871|OTT|c
+Nueva Francia|1650|1700|FRA|c
+Saint-Domingue|1700|1800|FRA|c
+Cayenne|1700|1715|FRA|c
+Guayana francesa|1871|1871|FRA|c
+Martinica|1715|1783|FRA|c
+Guadalupe|1715|1783|FRA|c
+Martinique|1815|1871|FRA|c
+Guadeloupe|1815|1871|FRA|c
+Argelia|1871|1871|FRA|c
+Indochina francesa|1871|1871|FRA|c
+Senegal|1871|1871|FRA|c
+Gabón|1871|1871|FRA|c
+Costa de Marfil|1871|1871|FRA|c
+Cotonou|1871|1871|FRA|c
+Países Bajos austríacos|1715|1783|HAB|c
+Países Bajos austríacos|1800|1800|FRA|c
+Milán austríaco|1783|1783|HAB|c
+Lombardía|1815|1815|HAB|c
+Véneto|1815|1815|HAB|c
+Brasil portugués|1600|1815|PRT|c
+Brasil neerlandés|1650|1650|NLD|c
+Brasil neerlandés|1700|1700|PRT|c
+África Oriental Portuguesa|1650|1815|PRT|c
+Guinea portuguesa|1650|1871|PRT|c
+Angola|1815|1815|PRT|c
+Angola portuguesa|1871|1871|PRT|c
+Mozambique|1871|1871|PRT|c
+Goa|1783|1815|PRT|c
+Indias Orientales Neerlandesas|1650|1871|NLD|c
+Ceilán neerlandés|1650|1783|NLD|c
+Ceilán neerlandés|1800|1800|GBR|c
+Nueva Ámsterdam|1650|1650|NLD|c
+Nueva Ámsterdam|1700|1700|GBR|c
+Formosa neerlandesa|1650|1650|NLD|c
+Formosa neerlandesa|1700|1700|QIN|c
+Colonia del Cabo|1715|1783|NLD|c
+Colonia del Cabo|1800|1871|GBR|c
+Essequibo|1650|1700|NLD|c
+Guayana neerlandesa|1715|1871|NLD|c
+Surinam|1650|1700|NLD|c
+Guiana|1815|1815|NLD|c
+Antillas Neerlandesas|1715|1871|NLD|c
+Finnmark|1600|1800|DNK|c
+Islandia|1871|1871|DNK|c
+Groenlandia|1871|1871|DNK|c
+Schleswig|1815|1815|DNK|c
+Holstein|1815|1815|DNK|c
+Virginia|1650|1700|GBR|c
+Colonia de la bahía de Massachusetts|1650|1700|GBR|c
+Carolina del Sur|1650|1715|GBR|c
+Colonias británicas en América|1715|1715|GBR|c
+Tierra de Rupert|1715|1800|GBR|c
+Quebec|1783|1800|GBR|c
+Península de Acadia|1783|1800|GBR|c
+Reino de Irlanda|1715|1800|GBR|c
+Bahamas|1700|1871|GBR|c
+Jamaica|1715|1871|GBR|c
+Barbados|1715|1871|GBR|c
+Belice|1715|1871|GBR|c
+Costa de Mosquitos|1715|1715|GBR|v
+Trinidad|1815|1815|GBR|c
+Antigua y Barbuda|1783|1871|GBR|c
+Dominica|1783|1871|GBR|c
+Santa Lucía|1815|1871|GBR|c
+Bengala · Compañía de las Indias Orientales|1783|1783|GBR|c
+Madrás · Compañía de las Indias Orientales|1783|1783|GBR|c
+Territorios de la Compañía de las Indias Orientales|1783|1783|GBR|c
+Norte de la India y Bengala|1800|1800|GBR|c
+Circars|1800|1800|GBR|c
+Compañía Británica de las Indias Orientales|1815|1815|GBR|c
+Mysore|1800|1800|GBR|v
+Mysore (Indian princely state)|1815|1815|GBR|v
+Travancore|1800|1815|GBR|v
+Raj británico|1871|1871|GBR|c
+Ceilán|1815|1871|GBR|c
+Canadá|1815|1871|GBR|c
+Nueva Gales del Sur|1815|1871|GBR|c
+Queensland|1871|1871|GBR|c
+Victoria|1871|1871|GBR|c
+Australia Occidental|1871|1871|GBR|c
+Australia Meridional|1871|1871|GBR|c
+Territorio del Norte|1871|1871|GBR|c
+Guayana británica|1800|1871|GBR|c
+Natal|1871|1871|GBR|c
+Griqualand West|1871|1871|GBR|c
+Basutoland|1871|1871|GBR|c
+Costa de Oro|1871|1871|GBR|c
+Sierra Leona|1815|1871|GBR|c
+Gambia|1871|1871|GBR|c
+Lagos|1871|1871|GBR|c
+Hong Kong|1871|1871|GBR|c
+Taiwán|1871|1871|QIN|c
+# Today, by country code. Year 0 is the live atlas.
+AIA|0|0|GBR|c
+BMU|0|0|GBR|c
+CYM|0|0|GBR|c
+FLK|0|0|GBR|c
+GIB|0|0|GBR|c
+MSR|0|0|GBR|c
+PCN|0|0|GBR|c
+SHN|0|0|GBR|c
+SGS|0|0|GBR|c
+TCA|0|0|GBR|c
+VGB|0|0|GBR|c
+IMN|0|0|GBR|c
+JEY|0|0|GBR|c
+GGY|0|0|GBR|c
+IOT|0|0|GBR|c
+PYF|0|0|FRA|c
+NCL|0|0|FRA|c
+BLM|0|0|FRA|c
+MAF|0|0|FRA|c
+SPM|0|0|FRA|c
+WLF|0|0|FRA|c
+ATF|0|0|FRA|c
+ABW|0|0|NLD|c
+CUW|0|0|NLD|c
+SXM|0|0|NLD|c
+PRI|0|0|USA|c
+GUM|0|0|USA|c
+MNP|0|0|USA|c
+ASM|0|0|USA|c
+VIR|0|0|USA|c
+UMI|0|0|USA|c
+GRL|0|0|DNK|c
+FRO|0|0|DNK|c
+NFK|0|0|AUS|c
+HMD|0|0|AUS|c
+COK|0|0|NZL|c
+NIU|0|0|NZL|c
+HKG|0|0|QIN|c
+MAC|0|0|QIN|c
