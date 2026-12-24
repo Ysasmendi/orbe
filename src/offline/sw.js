@@ -17,6 +17,7 @@ const tilesName = "orbe-tiles"
 const areasName = "orbe-areas"
 const stateName = "orbe-state"
 const scope = new URL("./", self.location.href)
+const pages = ["index.html", "en.html"]
 const PATIENCE = 1500
 const TILE_LIMIT = 700
 const tileHosts = ["s3.amazonaws.com", "wmts.terrascope.be", "tiles.maps.eox.at"]
@@ -24,6 +25,25 @@ const tileHosts = ["s3.amazonaws.com", "wmts.terrascope.be", "tiles.maps.eox.at"
 const local = (path) => new URL(path, scope).href
 const keyOf = (path) => local(path) + "?v=" + FILES[path]
 const versionIn = (html) => /<meta name="orbe-version" content="(\w+)"/.exec(html)?.[1]
+
+// Some hosts answer en.html with a redirect to /en. Browsers refuse to open a
+// page from a redirected reply, so the stored copy must not remember it.
+function direct(reply) {
+  if (!reply.redirected) return reply
+  const headers = new Headers(reply.headers)
+  headers.delete("content-encoding")
+  headers.delete("content-length")
+  return new Response(reply.body, { headers })
+}
+
+// The first published worker stored redirected pages and cannot open them.
+async function replaceBroken() {
+  for (const name of await caches.keys()) {
+    if (!name.startsWith("orbe-shell-") || name === shellName) continue
+    const page = await caches.match(local("index.html"), { cacheName: name })
+    if (page?.redirected) return self.skipWaiting()
+  }
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -36,9 +56,11 @@ self.addEventListener("install", (event) => {
           if (!reply.ok) throw new Error(path)
           if (path.endsWith(".html") && versionIn(await reply.clone().text()) !== VERSION)
             throw new Error("Another version is being published")
-          await cache.put(local(path), reply)
+          await cache.put(local(path), direct(reply))
         }),
-      ).then(carryOver),
+      )
+        .then(carryOver)
+        .then(replaceBroken),
     ),
   )
 })
@@ -235,9 +257,10 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return
   const path = decodeURIComponent(url.pathname.slice(scope.pathname.length))
   if (request.mode === "navigate") {
-    if (!path || path === "index.html") event.respondWith(openPage(event, "index.html"))
-    else if (path === "en.html") event.respondWith(openPage(event, path))
-    else if (path.endsWith(".html")) event.respondWith(openShared(event, path))
+    // The same page can be asked for as en.html or as en.
+    const page = !path ? "index.html" : /\.\w+$/.test(path) ? path : path + ".html"
+    if (pages.includes(page)) event.respondWith(openPage(event, page))
+    else if (page.endsWith(".html")) event.respondWith(openShared(event, page))
     return
   }
   if (path === "sw.js") return
