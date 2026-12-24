@@ -24,7 +24,7 @@ def shrink(name, size, quality, crop=None):
 
 
 shrink("orbit", (960, 960), 80)
-shrink("sky", (912, 1520), 78, crop=1140)
+shrink("sky", (912, 1520), 95, crop=1140)
 shrink("preview", (1536, 768), 80)
 shrink("globe", (3600, 1800), 80)
 shrink("clouds", (2048, 1024), 80)
