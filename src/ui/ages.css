@@ -460,6 +460,9 @@
   touch-action: none;
   user-select: none;
   outline-offset: -3px;
+  /* It follows the finger. With reduced motion every element would otherwise
+   * get a tiny transition, and the line would be one frame behind. */
+  transition: none;
 }
 .age-curtain::before {
   content: "";
