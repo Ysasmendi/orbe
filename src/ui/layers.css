@@ -62,7 +62,7 @@
   animation: enter 0.2s var(--ease);
 }
 .world-panel .pop-title {
-  font-size: 15px;
+  font-size: 17px;
   margin-bottom: 8px;
   padding: 0;
   gap: 8px;
