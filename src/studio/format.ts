@@ -412,7 +412,8 @@ export async function readLink(hash: string) {
 // — Dates —
 /** The year that a date written by hand refers to. */
 export function yearOf(date: string) {
-  const before = /(\d{1,4})\s*(?:a\.?\s*(?:de\s+)?(?:c|n\.?\s*e)\b|antes de cristo|b\.?\s*c(?:\.?\s*e)?\b)/i.exec(date)
+  const before =
+    /(\d{1,4})\s*(?:a\.?\s*(?:de\s+)?(?:c|n\.?\s*e)\b|antes de cristo|b\.?\s*c(?:\.?\s*e)?\b)/i.exec(date)
   if (before) return -Number(before[1]) || undefined
   const after =
     /(\d{1,4})\s*(?:d\.?\s*(?:de\s+)?(?:c|n\.?\s*e)\b|después de cristo|a\.?\s*d\b|c\.?\s*e\b)/i.exec(date) ??

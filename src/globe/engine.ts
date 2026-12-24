@@ -1,6 +1,6 @@
 import { countryAt, types } from "../atlas.ts"
 import type { Areas, Atlas, Segment, Selection } from "../atlas.ts"
-import { clamp, wrap } from "../geo.ts"
+import { clamp, smooth, wrap } from "../geo.ts"
 import type { Place, Position } from "../geo.ts"
 import { CameraRig } from "./camera.ts"
 import type { Pixel, Pose } from "./camera.ts"
@@ -16,6 +16,8 @@ import type { Expedition } from "./flight.ts"
 import type { Tracer } from "./tracer.ts"
 import type { Lab } from "../worlds/lab.ts"
 import type { Board } from "../studio/board.ts"
+import { atlasLight, solarHour } from "../sky/heavens.ts"
+import type { SkyClock } from "../sky/clock.ts"
 import type { Pixels } from "./tiles.ts"
 import type { Discovery } from "../layers.ts"
 import { sense } from "../places.ts"
@@ -35,6 +37,8 @@ type MapEvents = {
   hover: (hover?: Hover) => void
   error: (message: string) => void
   interrupt: () => void
+  /** Turning the globe is not smooth on this device. */
+  slow: () => void
 }
 type Pointer = Pixel & {
   id: number
@@ -61,6 +65,16 @@ export class Globe {
   private unsubscribe?: () => void
   private lab?: Lab
   private board?: Board
+  // Apart from the others: a story is put away after the next thing has opened.
+  private leaveBoard?: () => void
+  private sky?: SkyClock
+  private skyMoved = false
+  /** Degrees the visitor has turned the globe under a sun that stays put. */
+  private turned = 0
+  private sunHour = initialLayers.hour
+  private sunLon = NaN
+  private readonly today = Date.now()
+  private slowness = { frames: 0, time: 0, told: false }
   private node: HTMLElement
   private painter: Painter
   private borders: Boundaries
@@ -170,7 +184,7 @@ export class Globe {
       lat,
       lon,
       bearing,
-      hour: this.layers.hour,
+      hour: solarHour(this.light().sun, lon),
       surface: this.painter.tiles.material(this.rig.pose),
       height: this.painter.tiles.elevation(this.rig.pose),
       moving: !!(this.expedition?.playing || this.touring || this.rig.flying),
@@ -180,6 +194,7 @@ export class Globe {
   /** Hide every border and let the visitor draw one. */
   trace(tracer?: Tracer) {
     this.unsubscribe?.()
+    this.sky = undefined
     this.tracer = tracer
     this.unsubscribe = tracer?.subscribe(() => {
       this.linesDirty = true
@@ -192,6 +207,7 @@ export class Globe {
   /** Colour the globe with a simulated world instead of today's borders. */
   simulate(lab?: Lab) {
     this.unsubscribe?.()
+    this.sky = undefined
     this.lab = lab
     const stop = lab && [lab.subscribe(this.redraw), lab.watch(this.redraw)]
     this.unsubscribe = stop && (() => stop.forEach((f) => f()))
@@ -201,15 +217,78 @@ export class Globe {
 
   /** Put the marks of a visitor's story on the globe. */
   compose(board?: Board) {
-    this.unsubscribe?.()
+    this.leaveBoard?.()
     this.board = board
-    this.unsubscribe = board?.subscribe(() => {
+    this.leaveBoard = board?.subscribe(() => {
       this.linesDirty = true
       this.node.classList.toggle("tracing", board.drawing || board.tapping)
     })
-    this.node.classList.remove("tracing")
+    if (!this.tracer) this.node.classList.remove("tracing")
     this.hideHover()
     this.linesDirty = true
+  }
+
+  /** Light the planet as it is at a real instant. */
+  watchSky(sky?: SkyClock) {
+    this.sky = sky
+    this.unsubscribe?.()
+    this.unsubscribe = sky?.subscribe(() => {
+      this.linesDirty = true
+    })
+    this.turned = 0
+    this.hideHover()
+    this.redraw()
+  }
+
+  /** Bring the sun back to the hour chosen for the centre of the map. */
+  relight() {
+    // A flight brings it back little by little.
+    if (this.rig.flying) return
+    this.turned = 0
+    this.sunLon = NaN
+    this.redraw()
+  }
+
+  private get studio() {
+    return !!(this.tracer || this.lab || this.board || this.style.overlay?.epoch?.year)
+  }
+
+  // Up close, the solar hour belongs to the centre of the map. From orbit the
+  // sun stays where it is, so that turning the globe leads to the night side.
+  private light() {
+    if (this.sky) return this.sky.heavens()
+    const { lon, range } = this.rig.pose
+    const free = this.studio ? 0 : smooth(9500, 12500, range)
+    if (this.sunHour !== this.layers.hour) {
+      this.sunHour = this.layers.hour
+      this.turned = 0
+    }
+    const wanted = lon + 15 * (12 - this.layers.hour)
+    if (free && !Number.isNaN(this.sunLon)) {
+      const step = wrap(lon - this.sunLon)
+      if (!this.rig.flying) this.turned = wrap(this.turned + step)
+      else this.turned *= 0.93
+    }
+    this.sunLon = lon
+    if (!free) this.turned = 0
+    return atlasLight(wanted - this.turned * free, this.today)
+  }
+
+  // Count only frames in a row while the globe turns on a real graphics card.
+  private judge(elapsed: number, turning: boolean) {
+    const s = this.slowness
+    if (!turning || s.told || this.painter.lowPower || this.layers.lite || elapsed > 400) {
+      s.frames = s.time = 0
+      return
+    }
+    s.frames++
+    s.time += elapsed
+    if (s.frames < 45) return
+    if (s.time / s.frames > 42) {
+      s.told = true
+      this.events.slow()
+    }
+    s.frames = s.time = 0
   }
 
   get reach() {
@@ -263,6 +342,8 @@ export class Globe {
       refresh: true,
       allowDownload: false,
       world: this.lab,
+      heavens: this.light(),
+      studio: this.studio,
     })
     const [map, lines] = this.node.querySelectorAll("canvas")
     const copy = document.createElement("canvas")
@@ -290,7 +371,7 @@ export class Globe {
 
   private resizeBuffers() {
     const { width: w, height: h } = this.rig
-    const ratio = pixelDensity(w, h, window.devicePixelRatio, this.layers.ultra)
+    const ratio = pixelDensity(w, h, window.devicePixelRatio, this.layers.ultra, this.layers.lite)
     this.borders.resize(
       w,
       h,
@@ -343,6 +424,12 @@ export class Globe {
     }
     if (moved) this.lastMove = now
     this.lab?.tick(Math.min(1000, elapsed))
+    if (this.sky?.tick(Math.min(1000, elapsed))) this.skyMoved = true
+    if (this.skyMoved && (!painter.lowPower || now - this.lastDraw > 700)) {
+      this.skyMoved = false
+      this.redraw()
+    }
+    this.judge(elapsed, moved && rig.pose.range > 2500)
     const settling = this.lastMove !== 0 && !moved && !this.pointers.size && now - this.lastMove > 120
     if (settling) {
       this.lastMove = 0
@@ -373,6 +460,8 @@ export class Globe {
         allowDownload:
           !rig.flying && (!this.lastMove || rig.reducedMotion || !!following) && !this.pointers.size,
         world: this.lab,
+        heavens: this.light(),
+        studio: this.studio,
       })
       this.dirty = false
       if (!this.ready) {
@@ -392,6 +481,7 @@ export class Globe {
         relief: terrain,
         tracer: this.tracer,
         world: this.lab,
+        sky: this.sky,
       })
       if (this.board) this.borders.sketch(view, painter.tiles, terrain, this.board)
       this.linesDirty = appearing || (reveal > 0 && reveal < 1)
@@ -488,7 +578,7 @@ export class Globe {
     const original = this.pointers.get(e.pointerId)
     if (!original) {
       if (this.pointers.size || e.pointerType === "touch" || this.rig.flying || this.expedition) return
-      if (this.lab) return
+      if (this.lab || this.sky) return
       if (this.board) {
         this.node.classList.toggle("on-border", this.board.editing && !!this.board.near(point))
         return
@@ -635,7 +725,7 @@ export class Globe {
         this.board.pick()
         return
       }
-      if (this.lab) {
+      if (this.lab || this.sky) {
         this.events.settle(this.locate(point) ?? undefined)
         return
       }
@@ -717,7 +807,7 @@ export class Globe {
       ArrowUp: [0, 1],
       ArrowDown: [0, -1],
     }
-    if (e.key === "Enter" && this.lab) {
+    if (e.key === "Enter" && (this.lab || this.sky)) {
       e.preventDefault()
       this.events.settle(this.rig.pose)
       return
@@ -778,7 +868,7 @@ export class Globe {
 
   styleMap(style: BorderStyle, layers: Layers, sheet: boolean, spin: boolean) {
     this.style = style
-    const resize = layers.ultra !== this.layers.ultra
+    const resize = layers.ultra !== this.layers.ultra || layers.lite !== this.layers.lite
     if (this.layers !== layers || this.rig.sheet !== sheet) this.dirty = true
     this.layers = layers
     this.rig.projection.prominence = layers.prominence
