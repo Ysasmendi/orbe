@@ -40,6 +40,19 @@ Pulsa [**Trazar**](https://orbe.jaimedelatorre.com/#traza) y Orbe borra la líne
 
 Hay doce retos con su propio encargo y uno distinto cada día. El botón **Trázala tú** aparece en las fichas de 319 fronteras. Faltan las que rodean un país entero, como la de Lesoto, y las de pocos kilómetros. En los Pirineos, la comparación salta Andorra y deja fuera el enclave de Llívia.
 
+## Mundos posibles
+
+Pulsa [**Mundos**](https://orbe.jaimedelatorre.com/#mundo) y las fronteras de hoy desaparecen. Cada país sale de su capital y avanza por el relieve real. Subir una montaña, cruzar un río o echarse al mar cuesta tiempo. Donde dos países se encuentran nace una frontera.
+
+[![Países de África y Europa creciendo desde sus capitales sobre el relieve](docs/mundos.jpg)](https://orbe.jaimedelatorre.com/#mundo)
+
+- **Las reglas** deciden cuánto frenan las montañas y los ríos y si el mar es una barrera o un camino. Con la salida **Escalonada**, los países grandes salen antes para que cada uno acabe más o menos con su tamaño real. Con **A la vez**, gana quien tiene más sitio libre.
+- Toca un país para ver qué vecinos conserva y cuáles gana, o para quitarlo del mundo. **Fundar** pone una capital nueva donde tú elijas.
+- **Comparar** dibuja las fronteras de hoy. El trazo grueso marca las que reaparecen a menos de 50 km y el de puntos, las que no.
+- El enlace guarda las reglas, los países que faltan y los que has fundado.
+
+Con las reglas iniciales reaparece cerca del 20 % de la longitud de las fronteras de hoy. En una Tierra sin montañas ni ríos sería el 15 %. La diferencia es mayor en las fronteras de montaña, que pasan del 13 % al 23 %. En las fluviales apenas cambia, del 22 % al 24 %. Es un juego con datos reales, no una prueba de por qué existe cada frontera. Las casillas miden unos 20 km y los costes son una elección de Orbe, tomada tras probar unas pocas combinaciones. Participan 188 países y territorios. Quedan fuera la Antártida y los más pequeños.
+
 ## Diez relatos, cien paradas
 
 Abre [**Relatos**](https://orbe.jaimedelatorre.com/#relatos) para seguir una historia sobre el globo. Elige un número, pulsa el nombre del lugar o avanza con las flechas de la ficha. **Ruta** aleja la cámara para situar las paradas. En el recorrido de la plata muestra la travesía de Cebú a Acapulco. La mira devuelve la cámara al lugar elegido. **Reproducir** avanza cada 30 segundos, se detiene cuando mueves el mapa y espera si cambias de pestaña.
@@ -107,7 +120,7 @@ npm run build
 npm run preview
 ```
 
-Sirve el contenido de `dist/` por HTTP o HTTPS. Los recursos usan rutas relativas y los destinos viven en el fragmento de la URL. La compilación añade en `traza/` una página pequeña por frontera para que los retos compartidos tengan título e imagen propios. Funciona también en un subdirectorio, sin reescrituras de rutas. Ejemplos de entrada son `/#viaje/everest`, `/#frontera/ESP-FRA`, `/#pais/CHL` y `/#paisaje/q208081`.
+Sirve el contenido de `dist/` por HTTP o HTTPS. Los recursos usan rutas relativas y los destinos viven en el fragmento de la URL. La compilación añade en `traza/` una página pequeña por frontera para que los retos compartidos tengan título e imagen propios. `mundo.html` hace lo mismo con los mundos simulados. Funciona también en un subdirectorio, sin reescrituras de rutas. Ejemplos de entrada son `/#viaje/everest`, `/#frontera/ESP-FRA`, `/#pais/CHL` y `/#paisaje/q208081`.
 
 ### Controles
 
@@ -127,6 +140,8 @@ Los cuatro botones que rodean la brújula permiten hacer ajustes precisos. Una p
 | Leer una frontera o país | Pulsar una línea o el interior del territorio con Fronteras activo |
 | Buscar | `/` |
 | Trazar una frontera | Arrastrar, tocar o llevar el centro del mapa con las flechas y pulsar `Intro`. `Ctrl` o `Cmd` y `Z` deshace |
+| Reproducir o detener un mundo simulado | Barra espaciadora |
+| Elegir un país o fundarlo en un mundo simulado | Tocar el globo, o llevar el centro del mapa con las flechas y pulsar `Intro` |
 | Alternar fronteras, controles, música o pantalla completa | `B`, `H`, `M`, `F` |
 | Volver a la vista inicial | `R` o el botón del globo |
 | Cerrar o salir del modo inmersivo | `Esc` |

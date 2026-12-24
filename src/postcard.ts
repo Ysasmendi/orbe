@@ -2,6 +2,7 @@ import { percent } from "./atlas"
 import type { Globe } from "./globe/engine"
 import { gainColors } from "./globe/sketch"
 import type { Tracer } from "./globe/tracer"
+import type { Lab } from "./worlds/lab"
 
 const W = 1200,
   H = 1350,
@@ -98,7 +99,66 @@ export async function postcard(globe: Globe, tracer: Tracer, credit: string) {
   ctx.font = `600 25px ${sans}`
   ctx.fillStyle = "#efca91"
   ctx.fillText(location.host || "Orbe", W - 54, H - 40)
-  return new Promise<Blob>((resolve, reject) =>
+  return encode(canvas)
+}
+
+const encode = (canvas: HTMLCanvasElement) =>
+  new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Imagen vacía"))), "image/jpeg", 0.92),
   )
+
+/** The simulated world as it is on the screen, with its own rules below. */
+export async function worldcard(globe: Globe, lab: Lab) {
+  const { verdict, plan } = lab.snapshot()
+  if (!verdict) throw new Error("Falta el resultado")
+  await document.fonts.ready
+  const { image, ratio, view } = globe.picture()
+  const shape = W / MAP
+  const height = Math.min(view.height, view.width / shape),
+    width = height * shape
+  const sx = Math.min(view.width - width, Math.max(0, view.cx - width / 2)),
+    sy = Math.min(view.height - height, Math.max(0, view.cy - height / 2))
+  const canvas = document.createElement("canvas")
+  canvas.width = W
+  canvas.height = H
+  const ctx = canvas.getContext("2d")!
+  ctx.fillStyle = "#0b1422"
+  ctx.fillRect(0, 0, W, H)
+  ctx.imageSmoothingQuality = "high"
+  ctx.drawImage(image, sx * ratio, sy * ratio, width * ratio, height * ratio, 0, 0, W, MAP)
+  const serif = "'Source Serif 4 Variable', Georgia, serif",
+    sans = "'Manrope Variable', sans-serif"
+  ctx.textBaseline = "alphabetic"
+  ctx.fillStyle = "#fcf4e2"
+  ctx.font = `500 56px ${serif}`
+  ctx.fillText("Un mundo posible", 54, MAP + 86)
+  const { mountains, rivers, sea } = plan.choice
+  const names = plan.removed.map((code) => lab.atlas.countries[code]?.name ?? code)
+  const list = new Intl.ListFormat("es", { type: "conjunction" })
+  const text = [
+    ["Sin montañas", "Con montañas", "Con montañas como murallas"][mountains] +
+      [", sin ríos", ", con ríos"][rivers] +
+      [" y con el mar como barrera.", " y con el mar como camino."][sea],
+    names.length ? `Sin ${list.format(names)}.` : "",
+    plan.founded.length ? `Con ${list.format(plan.founded.map((f) => f.name))}.` : "",
+    `Reaparece el ${percent(verdict.share)} de las fronteras de hoy.`,
+  ]
+  ctx.font = `560 28px ${sans}`
+  ctx.fillStyle = "#dbe3ee"
+  wrapText(ctx, text.filter(Boolean).join(" "), W - 108)
+    .slice(0, 5)
+    .forEach((line, i) => ctx.fillText(line, 54, MAP + 142 + i * 40))
+  ctx.font = `560 19px ${sans}`
+  ctx.fillStyle = "#9eabc0"
+  ctx.fillText(
+    "Simulación de Orbe · Relieve NOAA ETOPO · NASA Blue Marble · Natural Earth",
+    54,
+    H - 40,
+    W - 360,
+  )
+  ctx.textAlign = "right"
+  ctx.font = `600 25px ${sans}`
+  ctx.fillStyle = "#efca91"
+  ctx.fillText(location.host || "Orbe", W - 54, H - 40)
+  return encode(canvas)
 }

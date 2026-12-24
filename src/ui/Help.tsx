@@ -3,6 +3,7 @@ import {
   ExternalLink,
   BookOpen,
   Clock3,
+  Earth,
   Music,
   PencilLine,
   Plane,
@@ -60,6 +61,11 @@ const gestures = [
     icon: PencilLine,
     title: "Trazar tu propia frontera",
     body: "Abre «Trazar» o pulsa «Trázala tú» en una ficha. Arrastra desde un punto dorado hasta el otro, o toca el mapa para avanzar en línea recta. Con «Mover» el arrastre desplaza el mapa. Dos dedos lo mueven siempre. Con el teclado, lleva el centro del mapa con las flechas y pulsa Intro para añadir un punto. Al comparar verás la línea real, la tierra que cambiaría de país y el motivo del trazado.",
+  },
+  {
+    icon: Earth,
+    title: "Crear mundos posibles",
+    body: "Abre «Mundos» y los países crecerán desde sus capitales sobre el relieve real. Cambia lo que cuesta cruzar montañas, ríos y mares. Toca un país para ver sus vecinos o quitarlo. Con «Fundar», toca tierra firme para poner una capital nueva. «Comparar» dibuja las fronteras de hoy, con trazo grueso donde reaparecen y con puntos donde no. La barra espaciadora reproduce y detiene el avance.",
   },
   {
     icon: Clock3,
@@ -179,7 +185,7 @@ const sources = [
   [
     "Natural Earth · escala 1:10 millones",
     "https://www.naturalearthdata.com/",
-    "Países, territorios, límites terrestres y lugares naturales. Las coordenadas de los paisajes son centros visuales aproximados. Datos de dominio público.",
+    "Países, territorios, límites terrestres, capitales, ríos y lugares naturales. Las coordenadas de los paisajes son centros visuales aproximados. Datos de dominio público.",
   ],
   [
     "World Data Bank II · GSHHG 2.3.7",

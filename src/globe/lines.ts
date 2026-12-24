@@ -10,6 +10,8 @@ import { OverlayPainter, nearest } from "./overlays.ts"
 import type { Projected, HitArea } from "./overlays.ts"
 import { drawSketch } from "./sketch.ts"
 import type { Tracer } from "./tracer.ts"
+import { drawWorld } from "./worldmap.ts"
+import type { Lab } from "../worlds/lab.ts"
 
 type Knot = [number, number, number, number, number]
 
@@ -23,6 +25,7 @@ export type BorderStyle = {
   cursor?: Position
   hotspot?: Discovery
   tracer?: Tracer
+  world?: Lab
   relief: boolean
 }
 
@@ -200,6 +203,10 @@ export class Boundaries {
     if (style.tracer) {
       const project = (points: Point[]) => this.path(points, view, tiles, relief)
       return drawSketch(ctx, view, tiles, project, relief, style.tracer)
+    }
+    if (style.world) {
+      const project = (points: Point[]) => this.path(points, view, tiles, relief)
+      return drawWorld(ctx, view, tiles, project, relief, style.world)
     }
     const extras = () =>
       this.overlays.draw(

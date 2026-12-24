@@ -16,6 +16,11 @@ uniform vec3 shadowCrop;
 uniform float demWidth;
 uniform float shadowWidth;
 
+uniform sampler2D worldMap;
+uniform sampler2D worldPalette;
+uniform float worldFront;
+uniform float worldChosen;
+
 varying vec2 vAlbedo;
 varying vec2 vHeight;
 varying vec2 vGrid;
@@ -151,6 +156,65 @@ vec3 seaSurface(vec3 value,vec3 normal,vec3 eye,float h,float facing){
   return water+flash*discLight(h)*daylight;
 }
 
+// Territories of a simulated world. Cells are some 20 km wide, so each
+// pixel weighs the nine around it. The owner with the most weight wins and
+// the lead over the second one measures the distance to the frontier.
+vec3 territories(vec3 colour,float ground){
+  ivec2 size=textureSize(worldMap,0);
+  vec2 at=vEarth*vec2(size)-.5;
+  // From orbit several cells fall on one pixel. Spread the nine out.
+  vec2 change=fwidth(at);
+  float cells=max(change.x*sqrt(max(.0,1.-vNormal.y*vNormal.y)),change.y);
+  float stride=clamp(cells*.9,1.,5.);
+  at/=stride;
+  vec2 centre=floor(at+.5);
+  vec2 f=at-centre;
+  vec2 low=.5*(.5-f)*(.5-f), mid=.75-f*f, high=.5*(.5+f)*(.5+f);
+  float owner[9];
+  float weight[9];
+  float moment=0., total=0.;
+  for(int i=0;i<9;i++){
+    ivec2 d=ivec2(i%3,i/3);
+    ivec2 cell=ivec2(floor((centre+vec2(d)-1.)*stride+.5));
+    cell.x=(cell.x+size.x)%size.x;
+    cell.y=clamp(cell.y,0,size.y-1);
+    vec4 data=floor(texelFetch(worldMap,cell,0)*255.+.5);
+    float w=(d.x==0?low.x:d.x==1?mid.x:high.x)*(d.y==0?low.y:d.y==1?mid.y:high.y);
+    owner[i]=data.r;
+    weight[i]=data.r>0.?w:0.;
+    moment+=weight[i]*(data.g*256.+data.b)/65535.;
+    total+=weight[i];
+  }
+  if(total<=0.)return colour;
+  float first=0., second=0., winner=0.;
+  for(int i=0;i<9;i++){
+    float sum=0.;
+    bool repeated=false;
+    for(int k=0;k<9;k++){
+      if(owner[k]!=owner[i])continue;
+      if(k<i)repeated=true;
+      sum+=weight[k];
+    }
+    if(repeated)continue;
+    if(sum>first){second=first;first=sum;winner=owner[i];}
+    else second=max(second,sum);
+  }
+  float margin=(first-second)/total;
+  float reached=worldFront-moment/total;
+  float inside=smoothstep(0.,.006,reached)*ground;
+  float light=dot(colour,vec3(.25,.62,.13));
+  vec3 tint=texelFetch(worldPalette,ivec2(int(winner+.5),0),0).rgb;
+  float chosen=worldChosen<0.?1.:abs(winner-worldChosen)<.5?1.25:.62;
+  vec3 painted=mix(colour*.55,tint*(.24+1.18*light)*chosen,.74);
+  colour=mix(colour,painted,inside);
+  // The line keeps the same width on the screen at any distance.
+  float far=clamp(cells,0.,1.);
+  float edge=1.-smoothstep(mix(.7,.15,far),mix(2.9,.8,far),margin*stride/max(cells,.0001));
+  colour=mix(colour,vec3(.03,.05,.09),edge*inside*.86);
+  float wave=exp(-max(0.,reached)*70.)*step(0.,reached)*step(worldFront,.999);
+  return colour+vec3(1.,.82,.52)*wave*ground*.62;
+}
+
 void main() {
   vec3 normal=normalize(vNormal);
   vec3 ray=cameraPosition-vWorld;
@@ -277,6 +341,7 @@ void main() {
     stroke*=smoothstep(.00003,.0002,diff)*(1.-smoothstep(.2,.8,diff));
     color=mix(color,vec3(.15,.115,.074),.42*stroke*step(.008,contourHeight));
   }
+  if(worldFront>=0.)color=territories(color,1.-waterMask);
   float illumination=.21+.9*smoothstep(-.34,.83,sunlit);
   illumination=mix(illumination,.29+.73*day,localView*.93);
   illumination=mix(illumination,.25+.75*smoothstep(-.24,.39,sunlit),regional*.76);

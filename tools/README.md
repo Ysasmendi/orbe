@@ -73,6 +73,13 @@ Las pruebas de [historia](../tests/history.test.ts) verifican identificadores, e
 
 Los encargos están en `challenges`, dentro de [trace.ts](../src/trace.ts). El texto plantea la situación sin revelar en qué se apoya la línea. La explicación final sale de `borders.psv` y `chronicles.psv`. Tras añadir un reto, ejecuta `npm run build`, deja abierta la vista previa en el puerto 4173 y crea su imagen con `node tools/challenges.mjs`. La compilación genera las páginas para compartir con [previews.ts](previews.ts).
 
+## Mundos posibles
+
+1. `python tools/worlds.py` lee las capitales y los ríos de Natural Earth. Escribe [capitals.json](capitals.json) y la cuadrícula de ríos `public/worlds/rivers.png`. `CHOSEN` fija la capital cuando la fuente ofrece varias.
+2. `node --experimental-strip-types tools/worlds.ts` busca la ventaja de salida de cada país para que acabe con un tamaño parecido al real. Repite el cálculo con las doce combinaciones de reglas y guarda el resultado en `public/worlds/origins.json`. Usa cuatro núcleos durante unos cuatro minutos. Abre Chromium para leer las imágenes igual que la aplicación. Indica su ruta en `CHROMIUM_PATH` si hace falta.
+
+La simulación está en [simulate.ts](../src/worlds/simulate.ts) y las reglas en [rules.ts](../src/worlds/rules.ts). Si cambias los contornos, los costes o las capitales, repite los dos pasos. `node tools/challenges.mjs --world` renueva la imagen para compartir.
+
 ## Revisar una frontera
 
 Cada fila de [borders.psv](borders.psv) contiene cuatro campos separados por `|`. La pareja utiliza los identificadores de Natural Earth en orden alfabético. Después vienen el código de clasificación, el número opcional del estudio histórico y la nota en español.

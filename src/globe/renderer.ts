@@ -38,6 +38,8 @@ import sky from "./sky.glsl?raw"
 import regionalShader from "./regional.glsl?raw"
 import fragmentShader from "./terrain.frag.glsl?raw"
 import atmosphereShader from "./atmosphere.frag.glsl?raw"
+import { palette } from "../worlds/rules.ts"
+import type { Lab } from "../worlds/lab.ts"
 
 export type Layers = {
   clouds: boolean
@@ -70,6 +72,7 @@ export type RenderState = {
   moving: boolean
   allowDownload: boolean
   refresh: boolean
+  world?: Lab
 }
 export interface Painter {
   lowPower: boolean
@@ -129,6 +132,7 @@ export class GlobeRenderer implements Painter {
   private vapor = new Data3DTexture(vaporVolume(), 64, 64, 64)
   private halo: Mesh<SphereGeometry, ShaderMaterial>
   private visible: Cell[] = []
+  private worldPixels?: Uint8Array
   private shared = {
     overview: { value: 0 },
     worldColor: { value: this.empty },
@@ -152,6 +156,10 @@ export class GlobeRenderer implements Painter {
     contours: { value: false },
     grain: { value: this.grain },
     showClouds: { value: true },
+    worldMap: { value: this.empty },
+    worldPalette: { value: this.empty },
+    worldFront: { value: -1 },
+    worldChosen: { value: -1 },
   }
   readonly tiles: TileCache
 
@@ -338,8 +346,34 @@ export class GlobeRenderer implements Painter {
     return result
   }
 
-  draw({ view, layers, time, moving, allowDownload, refresh }: RenderState) {
+  /** The simulated world is uploaded once. Playing it only moves a number. */
+  private settle(lab?: Lab) {
+    const u = this.shared
+    const pixels = lab?.pixels
+    if (pixels !== this.worldPixels) {
+      u.worldMap.value.dispose()
+      u.worldPalette.value.dispose()
+      u.worldMap.value = u.worldPalette.value = this.empty
+      this.worldPixels = pixels
+      if (lab && pixels) {
+        const colours = new Uint8Array(256 * 4)
+        lab.snapshot().nations.forEach(({ colour }, i) => {
+          const hex = parseInt(palette[colour].slice(1), 16)
+          colours.set([hex >> 16, (hex >> 8) & 255, hex & 255, 255], (i + 1) * 4)
+        })
+        u.worldMap.value = new DataTexture(pixels, lab.width, lab.height)
+        u.worldPalette.value = new DataTexture(colours, 256, 1)
+        u.worldMap.value.needsUpdate = u.worldPalette.value.needsUpdate = true
+      }
+    }
+    const { selected } = lab?.snapshot() ?? {}
+    u.worldFront.value = pixels ? lab!.progress() : -1
+    u.worldChosen.value = selected === undefined ? -1 : selected + 1
+  }
+
+  draw({ view, layers, time, moving, allowDownload, refresh, world }: RenderState) {
     if (!this.tiles.base) return
+    this.settle(world)
     const { width: w, height: h, cx, cy, range, eye, up, back } = view
     const camera = this.camera
     const active = this.lowPower && (moving || layers.cycle)
@@ -380,10 +414,10 @@ export class GlobeRenderer implements Painter {
     u.heightScale.value = layers.relief ? view.verticalScale : 0
     u.soften.value = u.regional.value * smooth(2, 19, u.heightScale.value)
     u.overview.value = overviewWeight(range)
-    const world = this.tiles.base
-    u.worldColor.value = u.overview.value ? this.texture(world.color!, false, true) : this.empty
-    u.worldHeight.value = u.overview.value ? this.texture(world.height, true, true) : this.empty
-    this.tiles.mesh.reset(u.soften.value, world.height.data, u.overview.value)
+    const base = this.tiles.base
+    u.worldColor.value = u.overview.value ? this.texture(base.color!, false, true) : this.empty
+    u.worldHeight.value = u.overview.value ? this.texture(base.height, true, true) : this.empty
+    this.tiles.mesh.reset(u.soften.value, base.height.data, u.overview.value)
     u.lens.value = view.lens
     u.distanceToTarget.value = range
     u.contours.value = layers.contours
@@ -499,6 +533,7 @@ export class GlobeRenderer implements Painter {
   }
 
   destroy() {
+    this.settle()
     this.tiles.dispose()
     this.decoder.dispose()
     this.pool.forEach((m) => m.material.dispose())

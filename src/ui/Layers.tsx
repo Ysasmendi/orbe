@@ -8,6 +8,7 @@ import {
   CircleDotDashed,
   Clock3,
   Crosshair,
+  Earth,
   ExternalLink,
   History,
   Layers2,
@@ -52,6 +53,7 @@ export function LayerDock({
   library,
   trace,
   tracing,
+  worlds,
   open,
 }: {
   state: LayerState
@@ -61,6 +63,7 @@ export function LayerDock({
   library: boolean
   trace: () => void
   tracing: boolean
+  worlds: () => void
   open: boolean
 }) {
   return (
@@ -81,6 +84,10 @@ export function LayerDock({
       <i />
       <button aria-expanded={tracing} aria-label="Traza tu frontera" onClick={trace}>
         <PencilLine size={17} /> Trazar
+      </button>
+      <i />
+      <button aria-label="Mundos posibles" onClick={worlds}>
+        <Earth size={17} /> Mundos
       </button>
     </div>
   )

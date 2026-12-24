@@ -14,6 +14,8 @@ import type { Painter, Layers } from "./renderer.ts"
 
 import type { Expedition } from "./flight.ts"
 import type { Tracer } from "./tracer.ts"
+import type { Lab } from "../worlds/lab.ts"
+import type { Pixels } from "./tiles.ts"
 import type { Discovery } from "../layers.ts"
 
 type Hover =
@@ -27,6 +29,7 @@ type MapEvents = {
   discover: (item: Discovery) => void
   stop: (index: number) => void
   territory: (position?: Position) => void
+  settle: (position?: Position) => void
   hover: (hover?: Hover) => void
   error: (message: string) => void
   interrupt: () => void
@@ -46,10 +49,13 @@ type Pointer = Pixel & {
 export class Globe {
   readonly rig = new CameraRig()
   readonly hardware: boolean
+  /** Global heights, once they have arrived. */
+  readonly relief: Promise<Pixels | undefined>
   touring = false
   expedition?: Expedition
   private tracer?: Tracer
   private unsubscribe?: () => void
+  private lab?: Lab
   private node: HTMLElement
   private painter: Painter
   private borders: Boundaries
@@ -143,7 +149,9 @@ export class Globe {
       },
       { signal },
     )
-    this.painter.tiles.load().catch(() => {
+    const { tiles } = this.painter
+    this.relief = tiles.load().then(() => tiles.base?.height.data)
+    this.relief.catch(() => {
       if (!this.destroyed) this.events.error("No se pudo cargar el relieve de la Tierra.")
     })
     this.frame = requestAnimationFrame(this.tick)
@@ -171,6 +179,16 @@ export class Globe {
     this.node.classList.toggle("tracing", !!tracer)
     this.hideHover()
     this.linesDirty = true
+  }
+
+  /** Colour the globe with a simulated world instead of today's borders. */
+  simulate(lab?: Lab) {
+    this.unsubscribe?.()
+    this.lab = lab
+    const stop = lab && [lab.subscribe(this.redraw), lab.watch(this.redraw)]
+    this.unsubscribe = stop && (() => stop.forEach((f) => f()))
+    this.hideHover()
+    this.redraw()
   }
 
   get reach() {
@@ -218,6 +236,7 @@ export class Globe {
       moving: false,
       refresh: true,
       allowDownload: false,
+      world: this.lab,
     })
     const [map, lines] = this.node.querySelectorAll("canvas")
     const copy = document.createElement("canvas")
@@ -297,6 +316,7 @@ export class Globe {
       this.redraw()
     }
     if (moved) this.lastMove = now
+    this.lab?.tick(Math.min(1000, elapsed))
     const settling = this.lastMove !== 0 && !moved && !this.pointers.size && now - this.lastMove > 120
     if (settling) {
       this.lastMove = 0
@@ -326,6 +346,7 @@ export class Globe {
         refresh: this.dirty || moved,
         allowDownload:
           !rig.flying && (!this.lastMove || rig.reducedMotion || !!following) && !this.pointers.size,
+        world: this.lab,
       })
       this.dirty = false
       if (!this.ready) {
@@ -343,6 +364,7 @@ export class Globe {
         hotspot: this.hotspot,
         relief: terrain,
         tracer: this.tracer,
+        world: this.lab,
       })
       this.linesDirty = reveal > 0 && reveal < 1
     }
@@ -435,6 +457,7 @@ export class Globe {
     const original = this.pointers.get(e.pointerId)
     if (!original) {
       if (this.pointers.size || e.pointerType === "touch" || this.rig.flying || this.expedition) return
+      if (this.lab) return
       if (this.tracer) {
         const place = this.tracer.drawing ? this.locate(point) : undefined
         if (place) this.tracer.measure(this.ground(place))
@@ -550,6 +573,10 @@ export class Globe {
     clearTimeout(this.pickTimeout)
     this.pickTimeout = setTimeout(() => {
       if (this.expedition || this.tracer) return
+      if (this.lab) {
+        this.events.settle(this.locate(point) ?? undefined)
+        return
+      }
       const stop = this.borders.overlays.nearStop(point, p.touch ? 10 : 5)
       if (stop !== undefined) {
         this.events.stop(stop)
@@ -627,6 +654,11 @@ export class Globe {
       ArrowRight: [-1, 0],
       ArrowUp: [0, 1],
       ArrowDown: [0, -1],
+    }
+    if (e.key === "Enter" && this.lab) {
+      e.preventDefault()
+      this.events.settle(this.rig.pose)
+      return
     }
     if (e.key === "Enter" && this.tracer?.drawing) {
       e.preventDefault()

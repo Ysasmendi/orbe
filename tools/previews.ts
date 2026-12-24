@@ -10,6 +10,29 @@ const escape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 const join = (a: string, b: string) => a + (/^h?i(?!e)/i.test(b.normalize("NFD")) ? " e " : " y ") + b
 
+const worldPage = `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un mundo posible · Orbe</title>
+<meta name="description" content="Los países crecen desde sus capitales sobre el relieve real. Donde dos se encuentran nace una frontera.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="Orbe">
+<meta property="og:title" content="¿Y si las fronteras las decidiera el relieve?">
+<meta property="og:description" content="Los países crecen desde sus capitales sobre el relieve real. Donde dos se encuentran nace una frontera.">
+<meta property="og:url" content="${site}mundo.html">
+<meta property="og:image" content="${site}mundo.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script>location.replace("./#mundo" + (location.hash ? "/" + location.hash.slice(1) : ""))</script>
+</head>
+<body style="background:#050914;color:#fcf4e2;font-family:sans-serif">
+<p><a style="color:#efca91" href="./#mundo">Abrir este mundo en Orbe</a></p>
+</body>
+</html>
+`
+
 /** Whatever follows # never reaches a server, so every shared address had
  * the same preview. Write one small page per border that names it and then
  * sends the visitor on to the globe, keeping the drawing in the link. */
@@ -18,6 +41,7 @@ export function previewPages(): Plugin {
     name: "orbe-previews",
     apply: "build",
     generateBundle() {
+      this.emitFile({ type: "asset", fileName: "mundo.html", source: worldPage })
       const atlas = unpack(read("countries"), read("borders"))
       for (const border of Object.values(atlas.borders)) {
         if (!routeOf(border)) continue
