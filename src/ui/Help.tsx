@@ -11,6 +11,7 @@ import {
   Mountain,
   Hand,
   Layers,
+  LayoutGrid,
   Maximize,
   MousePointer2,
   Move3d,
@@ -61,6 +62,11 @@ const gestures = [
     icon: PencilLine,
     title: "Trazar tu propia frontera",
     body: "Abre «Trazar» o pulsa «Trázala tú» en una ficha. Arrastra desde un punto dorado hasta el otro, o toca el mapa para avanzar en línea recta. Con «Mover» el arrastre desplaza el mapa. Dos dedos lo mueven siempre. Con el teclado, lleva el centro del mapa con las flechas y pulsa Intro para añadir un punto. Al comparar verás la línea real, la tierra que cambiaría de país y el motivo del trazado.",
+  },
+  {
+    icon: LayoutGrid,
+    title: "Leer una lámina",
+    body: "En «Láminas» hay seis mapas que cuentan una historia con datos y fuentes. Toca un lugar para abrir su ficha y pasa de uno a otro con las flechas. «Ver en el globo» te lleva hasta allí y «Volver a la lámina» te trae de vuelta. El botón de descarga guarda la lámina entera como póster.",
   },
   {
     icon: Earth,

@@ -14,6 +14,7 @@ import {
   Layers2,
   Link2,
   LoaderCircle,
+  MapPinned,
   Mountain,
   MountainSnow,
   PencilLine,
@@ -54,6 +55,7 @@ export function LayerDock({
   trace,
   tracing,
   worlds,
+  plates,
   open,
 }: {
   state: LayerState
@@ -64,6 +66,7 @@ export function LayerDock({
   trace: () => void
   tracing: boolean
   worlds: () => void
+  plates: () => void
   open: boolean
 }) {
   return (
@@ -80,6 +83,10 @@ export function LayerDock({
       <i />
       <button aria-expanded={library} aria-label="Relatos históricos" onClick={stories}>
         <BookOpen size={17} /> Relatos
+      </button>
+      <i />
+      <button aria-label="Láminas con historias" onClick={plates}>
+        <MapPinned size={17} /> Láminas
       </button>
       <i />
       <button aria-expanded={tracing} aria-label="Traza tu frontera" onClick={trace}>

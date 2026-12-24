@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -8,7 +10,17 @@ import {
   useState,
   useSyncExternalStore,
 } from "react"
-import { Bookmark, Check, CircleHelp, Eye, Maximize, Minimize, SlidersHorizontal } from "lucide-react"
+import {
+  ArrowLeft,
+  Bookmark,
+  Check,
+  CircleHelp,
+  Eye,
+  Maximize,
+  Minimize,
+  SlidersHorizontal,
+  X,
+} from "lucide-react"
 import { categories, fetchAreas, fetchAtlas, types } from "./atlas"
 import type { Areas, Atlas, Category, Selection } from "./atlas"
 import { byChapter, chapters, forMap, fromLink, linkOf } from "./explore"
@@ -50,6 +62,9 @@ import { StoryLibrary, StoryReader } from "./ui/Stories"
 import { overview, readScene, stopFrame } from "./stories/index"
 import { storyLink } from "./stories/model"
 import type { Scene } from "./stories/model"
+import type { PlateSpot } from "./ui/Plates"
+import { plateLink } from "./plates/model"
+import type { Mark, Plate } from "./plates/model"
 import { LayerDock, LayerPanel, Finding, SymbolFor } from "./ui/Layers"
 import { useLayers } from "./ui/useLayers"
 import { collection, groups, groupKeys, planetLink } from "./layers"
@@ -85,6 +100,7 @@ async function loadMaterials(globe: Globe) {
   const red = ({ w, h, rgba }: Pixels) => Uint8Array.from({ length: w * h }, (_, i) => rgba[i * 4])
   return { origins, materials: { w: relief.w, h: relief.h, height: red(relief), river: red(rivers) } }
 }
+const PlateRoom = lazy(() => import("./ui/Plates").then((m) => ({ default: m.PlateRoom })))
 const quiet = () => () => {}
 const nothing = () => false
 
@@ -151,6 +167,8 @@ export default function App() {
   const [site, setSite] = useState<Position>()
   const onSettle = useRef<(place?: Position) => void>(() => {})
   const ownLine = useRef<Point[] | undefined>(undefined)
+  const [plate, setPlate] = useState<PlateSpot>()
+  const [from, setFrom] = useState<{ link: string; mark: Mark }>()
   const sheet = (!!target || !!discovery) && !epoch && !expedition
   const onDiscover = useRef<(item: Discovery) => void>(() => {})
   const close = () => setPanel(undefined)
@@ -222,7 +240,12 @@ export default function App() {
             ? { kind: "border", id: expedition.course.border.pair }
             : forMap(target),
         relief: layers.relief || panoramic,
-        overlay: tracer || lab || expedition || panoramic ? undefined : overlay,
+        overlay:
+          tracer || lab || expedition || panoramic
+            ? undefined
+            : from
+              ? { ...overlay, pin: from.mark }
+              : overlay,
       },
       panoramic
         ? { ...layers, relief: true, clouds: false, contours: false, cycle: false, hour: 15 }
@@ -247,6 +270,7 @@ export default function App() {
     expedition,
     tracer,
     lab,
+    from,
   ])
 
   function notify(text: string) {
@@ -466,6 +490,41 @@ export default function App() {
     if (!globe) return
     lab?.select()
     globe.fly({ ...place, span: Math.max(900, (place.span ?? 1200) * 1.25) }, 0)
+  }
+
+  function showPlate(spot: PlateSpot) {
+    interrupt()
+    close()
+    setFrom(undefined)
+    setHover(undefined)
+    setPlate(spot)
+    setHash(spot.id ? plateLink(spot.id, spot.mark) : "#laminas")
+  }
+  function leavePlate() {
+    setPlate(undefined)
+    // Whatever was open below keeps its own address.
+    if (tracer) setHash(tracer.link())
+    else if (lab) setHash(lab.link())
+    else if (expedition) setHash(expedition.link())
+    else if (epoch) setHash(timeHash(epoch))
+    else if (discovery) setHash(planetLink(discovery))
+    else changeHash(target)
+  }
+  function visitPlace({ id }: Plate, mark: Mark) {
+    const globe = map.current
+    if (!globe) return
+    dismiss()
+    setPlate(undefined)
+    setDisplay("visible")
+    if (globe.hardware) globe.fly(mark, 38)
+    else globe.fly(mark, 0)
+    setFrom({ link: plateLink(id, mark.id), mark })
+  }
+  function sharePlate(link: string) {
+    const [, id, mark] = link.split("/")
+    // The page only exists in a build. It adds a preview to the link.
+    const page = import.meta.env.DEV ? link : "./lamina/" + id + ".html" + (mark ? "#" + mark : "")
+    void writeClipboard(new URL(page, location.href).href, "Enlace a la lámina copiado")
   }
 
   function stopExpedition() {
@@ -771,6 +830,13 @@ export default function App() {
   const followLink = useEffectEvent(() => {
     if (!atlas) return
     const hash = location.hash
+    if (hash === "#laminas") return showPlate({})
+    if (hash.startsWith("#lamina/")) {
+      const [, id, mark] = hash.split("/")
+      return showPlate({ id, mark })
+    }
+    setPlate(undefined)
+    setFrom(undefined)
     const place = panoramas.find((item) => hash === "#relieve/" + item.id)
     if (place) return panorama(place)
     if (panoramic) setDisplay("visible")
@@ -993,6 +1059,7 @@ export default function App() {
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      if (plate) return
       const isDialog =
         panel === "catalog" ||
         panel === "method" ||
@@ -1209,6 +1276,7 @@ export default function App() {
               open("stories")
             }}
             library={panel === "stories"}
+            plates={() => showPlate({})}
           />
         )}
         {panel === "layers" && (
@@ -1455,6 +1523,35 @@ export default function App() {
           <Check size={16} />
           {toast}
         </div>
+      )}
+      {from && !plate && !hidden && (
+        <div className="plate-return glass">
+          <button
+            onClick={() => {
+              const [, id, mark] = from.link.split("/")
+              showPlate({ id, mark })
+            }}
+          >
+            <ArrowLeft size={16} aria-hidden /> Volver a la lámina
+          </button>
+          <IconButton label="Quitar la marca" tip="none" onClick={() => setFrom(undefined)}>
+            <X size={16} />
+          </IconButton>
+        </div>
+      )}
+      {plate && (
+        <Suspense>
+          <PlateRoom
+            spot={plate}
+            go={showPlate}
+            close={leavePlate}
+            visit={visitPlace}
+            share={sharePlate}
+            save={download}
+            notify={notify}
+            toast={toast}
+          />
+        </Suspense>
       )}
     </main>
   )

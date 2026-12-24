@@ -80,6 +80,13 @@ Los encargos están en `challenges`, dentro de [trace.ts](../src/trace.ts). El t
 
 La simulación está en [simulate.ts](../src/worlds/simulate.ts) y las reglas en [rules.ts](../src/worlds/rules.ts). Si cambias los contornos, los costes o las capitales, repite los dos pasos. `node tools/challenges.mjs --world` renueva la imagen para compartir.
 
+## Láminas
+
+Las seis láminas están en [plates.ts](../src/plates/plates.ts). Cada una indica su encuadre, sus lugares, sus cifras y sus fuentes. Los nombres se colocan solos y `side` propone por dónde empezar a buscarles sitio. Las líneas y los puntos que salen del atlas se añaden en [scenery.ts](../src/plates/scenery.ts).
+
+1. `node --experimental-strip-types tools/plates.ts` reconstruye el telón de acero con los estados federados de Natural Earth. La cabecera del archivo indica qué descargar. Escribe `public/plates/telon.json`.
+2. Tras cambiar una lámina, ejecuta `npm run build`, deja abierta la vista previa en el puerto 4173 y renueva las portadas con `node --experimental-strip-types tools/covers.mjs`.
+
 ## Revisar una frontera
 
 Cada fila de [borders.psv](borders.psv) contiene cuatro campos separados por `|`. La pareja utiliza los identificadores de Natural Earth en orden alfabético. Después vienen el código de clasificación, el número opcional del estudio histórico y la nota en español.
