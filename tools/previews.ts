@@ -83,6 +83,23 @@ export function previewPages(): Plugin {
         open: "Open this world in Orbe",
         english: true,
       })
+      emit({
+        file: "expedicion.html",
+        hash: "#expedicion/reto",
+        title: "¿Sabrías decir dónde estás?",
+        text: "Te dejan junto a una frontera sin nombre. Averigua dónde estás y por qué la línea va por ahí.",
+        image: "expedicion.jpg",
+        open: "Abrir el reto en Orbe",
+      })
+      emit({
+        file: "expedition.html",
+        hash: "#expedicion/reto",
+        title: "Could you tell where you are?",
+        text: "You are left beside a border without a name. Work out where you are and why the line runs there.",
+        image: "expedicion.jpg",
+        open: "Open the challenge in Orbe",
+        english: true,
+      })
       // The story itself is in the link, where no server can read it. The
       // preview only says what it is, and that Orbe did not write it.
       emit({
