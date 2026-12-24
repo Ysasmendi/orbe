@@ -1,4 +1,4 @@
-import { mix, R, RAD, wrap } from "../geo.ts"
+import { mix, RAD, wrap } from "../geo.ts"
 import type { Point } from "../geo.ts"
 import { resample } from "../trace.ts"
 import type { Route } from "../trace.ts"
@@ -69,4 +69,3 @@ export function threeLines(route: Route, variant: number) {
   return shuffled(lines, next)
 }
 export type Candidate = ReturnType<typeof threeLines>[number]
-export const degrees = (km: number) => km / (R * RAD)
