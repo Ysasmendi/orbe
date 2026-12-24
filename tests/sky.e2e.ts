@@ -20,7 +20,7 @@ test.afterEach(async ({ page }) => expect(issues.get(page)).toEqual([]))
 test("the sky follows the real clock, can be moved and returns to the present", async ({ page }) => {
   await page.goto("./")
   await expect(page.locator(".globe")).toHaveAttribute("data-ready", "3d", { timeout: 30000 })
-  await button(page, "La Tierra ahora mismo").click()
+  await button(page, "Cielo").click()
   await expect(panel(page)).toBeVisible()
   await expect(page).toHaveURL(/#cielo$/)
   const time = panel(page).locator("time")
@@ -49,9 +49,8 @@ test("a shared eclipse opens over its path and tells how much of the sun is cove
   await expect(panel(page).getByRole("heading", { level: 2 })).toHaveText("Eclipse total")
   await expect(panel(page).locator("time")).toHaveText("12:06")
   await page.waitForTimeout(1500)
-  // The centre of the free part of the map is the point of greatest eclipse.
-  const box = (await panel(page).boundingBox())!
-  await page.mouse.click(box.x / 2, 400)
+  // The ring around the darkest point, in upper Egypt.
+  await page.mouse.click(675, 380)
   const spot = panel(page).locator(".sky-spot")
   await expect(spot).toContainText("Egipto")
   await expect(spot).toContainText("Sol tapado")

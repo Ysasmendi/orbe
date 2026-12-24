@@ -397,6 +397,7 @@ void main() {
     float dusk=(1.-smoothstep(-.1,.03,sunlit))*(1.-studio)*smoothstep(260.,1500.,distanceToTarget);
     if(dusk>0.)color+=lampLight(vEarth,0.)*dusk*lamps*(1.-fog);
   }
+  if(moon.w>.5)color*=adapted(moonShade(vWorld));
   if(orbital>0.){
     vec3 distant=throughAir(orbitSurface(ground,normal,eye,sea,cloudOpacity),eye);
     color=mix(color,distant,orbital);

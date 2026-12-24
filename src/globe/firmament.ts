@@ -151,7 +151,7 @@ export class Firmament {
       })
       .catch(() => {})
     void fetch("./earth/stars.bin", { signal })
-      .then((reply) => (reply.ok ? reply.arrayBuffer() : Promise.reject(new Error("Faltan las estrellas"))))
+      .then((reply) => (reply.ok ? reply.arrayBuffer() : Promise.reject(new Error("stars.bin"))))
       .then((data) => {
         const { position, look } = readStars(data)
         const geometry = new BufferGeometry()

@@ -7,26 +7,28 @@ import type { Position } from "../geo"
 import type { Viewport } from "../globe/camera"
 import type { Layers } from "../globe/renderer"
 import type { Moment, SkyClock } from "../sky/clock"
-import { eclipsePlaces, eclipseText, paceNames, paces, seasonText, skyText as t } from "../sky/text"
+import { eclipsePlaces, eclipseText, paceNames, paces, seasonText, skyText as text } from "../sky/text"
+import { locale, number } from "../i18n"
 import { Close, IconButton, Toggle } from "./common"
 import { useCentre } from "./Worlds"
 
 const DAY = 86400000
+const percent = (share: number) => number(share, { style: "percent" })
 const clock = (ms: number, seconds = false) =>
-  new Date(ms).toLocaleTimeString("es-ES", {
+  new Date(ms).toLocaleTimeString(locale, {
     hour: "2-digit",
     minute: "2-digit",
     second: seconds ? "2-digit" : undefined,
   })
 const longDate = (ms: number) =>
-  new Date(ms).toLocaleDateString("es-ES", {
+  new Date(ms).toLocaleDateString(locale, {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
   })
 const shortDate = (ms: number) =>
-  new Date(ms).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })
+  new Date(ms).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })
 const span = (ms: number) => {
   const minutes = Math.round(ms / 60000)
   return Math.floor(minutes / 60) + " h " + String(minutes % 60).padStart(2, "0") + " min"
@@ -74,14 +76,14 @@ export function SkyPanel({ sky, areas, atlas, centre, layers, setLayer, layout, 
   const polar = rise === undefined || set === undefined
   const current = moments.find((m) => Math.abs(m.time - time) < 3 * 3600000)
   const heading = live
-    ? t.now
+    ? text.now
     : eclipse !== undefined
       ? eclipseText[moments.find((m) => m.time === eclipse)?.kind === "annular" ? "annular" : "total"].title
       : current && seasonText[current.id]
         ? seasonText[current.id].title
-        : t.free
+        : text.free
   const story = live
-    ? t.intro
+    ? text.intro
     : eclipse !== undefined
       ? eclipseText[moments.find((m) => m.time === eclipse)?.kind === "annular" ? "annular" : "total"].text
       : current
@@ -89,13 +91,13 @@ export function SkyPanel({ sky, areas, atlas, centre, layers, setLayer, layout, 
         : undefined
 
   return (
-    <article ref={panel} className="details sky-panel glass" data-window aria-label={t.panel}>
+    <article ref={panel} className="details sky-panel glass" data-window aria-label={text.panel}>
       <div className="sheet-actions">
-        <span className="eyebrow">{t.title}</span>
-        <IconButton label={t.share} className="bare" onClick={share}>
+        <span className="eyebrow">{text.title}</span>
+        <IconButton label={text.share} className="bare" onClick={share}>
           <Link2 size={17} />
         </IconButton>
-        <Close onClick={close} label={t.close} />
+        <Close onClick={close} label={text.close} />
       </div>
       <div className="sheet-body">
         <h2>{heading}</h2>
@@ -103,18 +105,18 @@ export function SkyPanel({ sky, areas, atlas, centre, layers, setLayer, layout, 
         <div className="sky-clock">
           <time dateTime={new Date(time).toISOString()}>{clock(time, live)}</time>
           <button className={"sky-live" + (live ? " on" : "")} aria-pressed={live} onClick={() => go()}>
-            <Radio size={13} /> {live ? t.live : t.goLive}
+            <Radio size={13} /> {live ? text.live : text.goLive}
           </button>
         </div>
         <div className="sky-transport">
           <button
             className="sky-play"
-            aria-label={playing ? t.pause : t.play}
+            aria-label={playing ? text.pause : text.play}
             onClick={() => sky.play(!playing)}
           >
             {playing ? <Pause size={17} /> : <Play size={17} />}
           </button>
-          <div className="relief-levels" role="group" aria-label={t.pace}>
+          <div className="relief-levels" role="group" aria-label={text.pace}>
             {paces.map((value) => (
               <button key={value} aria-pressed={pace === value} onClick={() => sky.play(playing, value)}>
                 {paceNames[value]}
@@ -123,10 +125,10 @@ export function SkyPanel({ sky, areas, atlas, centre, layers, setLayer, layout, 
           </div>
         </div>
         <label className="sky-slider">
-          <span>{t.hour}</span>
+          <span>{text.hour}</span>
           <input
             type="range"
-            aria-label={t.hour}
+            aria-label={text.hour}
             aria-valuetext={clock(time)}
             min={0}
             max={1439}
@@ -135,10 +137,10 @@ export function SkyPanel({ sky, areas, atlas, centre, layers, setLayer, layout, 
           />
         </label>
         <label className="sky-slider">
-          <span>{t.day}</span>
+          <span>{text.day}</span>
           <input
             type="range"
-            aria-label={t.day}
+            aria-label={text.day}
             aria-valuetext={shortDate(time)}
             min={0}
             max={364}
@@ -154,56 +156,56 @@ export function SkyPanel({ sky, areas, atlas, centre, layers, setLayer, layout, 
 
         <dl className="sky-figures">
           <div>
-            <dt>{t.zenith}</dt>
-            <dd>{nameAt(zenith) ?? t.sea}</dd>
+            <dt>{text.zenith}</dt>
+            <dd>{nameAt(zenith) ?? text.sea}</dd>
             <small>
               {coordinate(zenith.lat, "lat")} · {coordinate(zenith.lon, "lon")}
             </small>
           </div>
           <div>
-            <dt>{t.moon}</dt>
-            <dd>{Math.round(sky.moon().share * 100)} %</dd>
+            <dt>{text.moon}</dt>
+            <dd>{percent(sky.moon().share)}</dd>
           </div>
           <div>
-            <dt>{t.daylight}</dt>
+            <dt>{text.daylight}</dt>
             <dd>{polar ? (high ? "24 h" : "0 h") : span(light)}</dd>
-            <small>{spot ? t.chosen : t.here}</small>
+            <small>{spot ? text.chosen : text.here}</small>
           </div>
         </dl>
 
         {spot ? (
-          <section className="sky-spot" aria-label={t.chosen}>
+          <section className="sky-spot" aria-label={text.chosen}>
             <header>
-              <strong>{nameAt(spot) ?? t.sea}</strong>
-              <IconButton label={t.clear} tip="none" className="bare" onClick={() => sky.mark()}>
+              <strong>{nameAt(spot) ?? text.sea}</strong>
+              <IconButton label={text.clear} tip="none" className="bare" onClick={() => sky.mark()}>
                 <X size={15} />
               </IconButton>
             </header>
             {polar ? (
-              <p>{high ? t.always : t.never}</p>
+              <p>{high ? text.always : text.never}</p>
             ) : (
               <p>
-                {t.rise} <b>{clock(rise)}</b> · {t.set} <b>{clock(set)}</b>
+                {text.rise} <b>{clock(rise)}</b> · {text.set} <b>{clock(set)}</b>
               </p>
             )}
             {eclipse !== undefined && (
               <p>
                 {cover ? (
                   <>
-                    {t.covered} <b>{Math.floor(cover.share * 100)} %</b> · {clock(cover.time)}
+                    {text.covered} <b>{percent(Math.floor(cover.share * 100) / 100)}</b> · {clock(cover.time)}
                   </>
                 ) : (
-                  t.noCover
+                  text.noCover
                 )}
               </p>
             )}
-            <small>{t.zone}</small>
+            <small>{text.zone}</small>
           </section>
         ) : (
-          <p className="sky-tip">{t.touch}</p>
+          <p className="sky-tip">{text.touch}</p>
         )}
 
-        <h3 className="eyebrow">{t.eclipses}</h3>
+        <h3 className="eyebrow">{text.eclipses}</h3>
         <ul className="sky-moments">
           {eclipses.map((m) => {
             const key = m.id.slice(8)
@@ -215,7 +217,7 @@ export function SkyPanel({ sky, areas, atlas, centre, layers, setLayer, layout, 
                     <strong>{shortDate(m.time)}</strong>
                     <small>
                       {eclipseText[m.kind as "total" | "annular"].title} ·{" "}
-                      {eclipsePlaces[key] ?? nameAt(m.view) ?? t.sea}
+                      {eclipsePlaces[key] ?? nameAt(m.view) ?? text.sea}
                     </small>
                   </span>
                 </button>
@@ -223,7 +225,7 @@ export function SkyPanel({ sky, areas, atlas, centre, layers, setLayer, layout, 
             )
           })}
         </ul>
-        <h3 className="eyebrow">{t.year}</h3>
+        <h3 className="eyebrow">{text.year}</h3>
         <ul className="sky-moments">
           {seasons.map((m) => (
             <li key={m.id}>
@@ -240,21 +242,21 @@ export function SkyPanel({ sky, areas, atlas, centre, layers, setLayer, layout, 
         <div className="sky-switches">
           <div className="option">
             <Lamp size={16} />
-            <span>{t.lamps}</span>
-            <Toggle label={t.lamps} enabled={layers.lamps} onChange={(v) => setLayer("lamps", v)} />
+            <span>{text.lamps}</span>
+            <Toggle label={text.lamps} enabled={layers.lamps} onChange={(v) => setLayer("lamps", v)} />
           </div>
           <div className="option">
             <Sparkles size={16} />
-            <span>{t.aurora}</span>
+            <span>{text.aurora}</span>
             <Toggle
-              label={t.aurora}
+              label={text.aurora}
               enabled={layers.aurora && !layers.lite}
               disabled={layers.lite}
               onChange={(v) => setLayer("aurora", v)}
             />
           </div>
         </div>
-        <p className="sky-method">{t.method}</p>
+        <p className="sky-method">{text.method}</p>
       </div>
     </article>
   )
