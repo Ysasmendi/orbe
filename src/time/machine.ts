@@ -10,7 +10,7 @@ import type { Beat } from "./beats.ts"
 import { kinds } from "./events.ts"
 import type { Happening } from "./events.ts"
 import type { Ledger, Subject } from "./ledger.ts"
-import { plain } from "./palette.ts"
+import { plain } from "../palette.ts"
 import { paintSheet } from "./sheet.ts"
 import type { Paint, Sheet, Veil } from "./sheet.ts"
 
@@ -265,10 +265,7 @@ export class Machine {
     const last = maps[Math.min(maps.length - 1, maps.findIndex((m) => m.year === to) + 1)].year
     const names = subject && new Set(subject.lineage?.names.map((s) => s.name) ?? [subject.id])
     this.beats = beatsOf(from, last, names && ((event) => event.states.some((s) => names.has(s))))
-    this.at = Math.max(
-      0,
-      epoch ? this.beats.findIndex((b) => b.map === epoch) : 0,
-    )
+    this.at = Math.max(0, epoch ? this.beats.findIndex((b) => b.map === epoch) : 0)
     this.spent = 0
     this.pulse = undefined
     this.report({ ended: false, waiting: false, recent: [] })

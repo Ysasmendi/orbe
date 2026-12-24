@@ -2,7 +2,7 @@ import { epochs } from "../epochs.ts"
 import { lineageById, lineageOf, lineages } from "./lineages.ts"
 import type { Lineage } from "./lineages.ts"
 import { nameOf } from "./names.ts"
-import { palette, plain } from "./palette.ts"
+import { centuries as palette, plain } from "../palette.ts"
 
 type Row = [year: number, area: number, lon?: number, lat?: number, room?: number]
 type Life = { colour: number; region?: 1; at: Row[] }

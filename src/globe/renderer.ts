@@ -48,7 +48,7 @@ import closeShader from "./closeup.glsl?raw"
 import { canopySurface, rockSurface } from "./ground.ts"
 import fragmentShader from "./terrain.frag.glsl?raw"
 import atmosphereShader from "./atmosphere.frag.glsl?raw"
-import { palette } from "../worlds/rules.ts"
+import { territories } from "../palette.ts"
 import type { Lab } from "../worlds/lab.ts"
 import type { Sheet, Veil } from "../time/sheet.ts"
 import { Scenery } from "./scenery.ts"
@@ -456,7 +456,7 @@ export class GlobeRenderer implements Painter {
       if (lab && pixels) {
         const colours = new Uint8Array(256 * 4)
         lab.snapshot().nations.forEach(({ colour }, i) => {
-          const hex = parseInt(palette[colour].slice(1), 16)
+          const hex = parseInt(territories[colour].slice(1), 16)
           colours.set([hex >> 16, (hex >> 8) & 255, hex & 255, 255], (i + 1) * 4)
         })
         this.worldPlates = [new DataTexture(pixels, lab.width, lab.height), new DataTexture(colours, 256, 1)]

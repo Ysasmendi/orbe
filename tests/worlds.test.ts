@@ -5,7 +5,8 @@ import { unpack } from "../src/atlas.ts"
 import { areasOf, calibrate, grow, meets, survey } from "../src/worlds/simulate.ts"
 import type { Ground, Rules } from "../src/worlds/simulate.ts"
 import { prepare, solve } from "../src/worlds/solve.ts"
-import { everyChoice, judge, keyOf, natural, palette, rulesOf, seedsOf } from "../src/worlds/rules.ts"
+import { everyChoice, judge, keyOf, natural, rulesOf, seedsOf } from "../src/worlds/rules.ts"
+import { territories } from "../src/palette.ts"
 import type { Origins } from "../src/worlds/rules.ts"
 import { cleanName, firstPlan, readPlan, writePlan } from "../src/worlds/plan.ts"
 
@@ -128,7 +129,7 @@ test("the shipped starting points are complete and repeat more borders than a fl
   assert.equal(new Set(codes).size, codes.length)
   assert.ok(codes.length > 180 && codes.length < 240)
   for (const [, , lon, lat, colour, km2] of origins.seeds)
-    assert.ok(Math.abs(lon) <= 180 && Math.abs(lat) <= 90 && colour < palette.length && km2 > 0)
+    assert.ok(Math.abs(lon) <= 180 && Math.abs(lat) <= 90 && colour < territories.length && km2 > 0)
   for (const choice of everyChoice) assert.equal(origins.leads[keyOf(choice)].length, codes.length)
   const atlas = unpack(read("atlas/countries"), read("atlas/borders"))
   const fake = new Uint8Array(2048 * 1024)
