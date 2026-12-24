@@ -1,3 +1,4 @@
+import {} from "../i18n.ts"
 import type { Point, Position } from "../geo.ts"
 
 /** What the game wants to see on the globe. It says nothing about how it is

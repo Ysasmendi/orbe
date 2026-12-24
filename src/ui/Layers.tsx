@@ -24,6 +24,7 @@ import {
 } from "lucide-react"
 import { groupKeys, groups } from "../layers"
 import { closestEpoch, yearLabel } from "../epochs"
+import { t } from "../i18n"
 import type { Discovery, Group } from "../layers"
 import { normalize } from "../explore"
 import { coordinate } from "../geo"
@@ -93,8 +94,8 @@ export function LayerDock({
         <Earth size={17} /> Mundos
       </button>
       <i />
-      <button aria-label="Expediciones" onClick={quest}>
-        <Compass size={17} /> Jugar
+      <button aria-label={t("Expediciones", "Expeditions")} onClick={quest}>
+        <Compass size={17} /> {t("Jugar", "Play")}
       </button>
     </div>
   )

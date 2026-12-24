@@ -481,6 +481,10 @@
   top: 22px;
   right: 24px;
 }
+.quest-curtain .eyebrow {
+  justify-content: center;
+  text-align: center;
+}
 .quest-curtain h2 {
   margin: 12px 0;
   font-size: clamp(36px, 5.4vw, 58px);
@@ -928,7 +932,7 @@
     gap: 9px;
   }
   .quest-routes button {
-    min-height: 150px;
+    min-height: 186px;
   }
   /* The notebook and the bar share the lower part of the screen. */
   .quest-hud {

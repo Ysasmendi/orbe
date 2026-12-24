@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts"
 import type { Atlas } from "../atlas.ts"
 import type { Position } from "../geo.ts"
 import { clamp, wrap } from "../geo.ts"
@@ -35,11 +36,11 @@ function veil(text: string, sign: 1 | -1) {
 
 /** The name of the expedition, in one character. */
 export function titleOf(code: number) {
-  if (code === 1) return "Expedición del día"
-  if (code === 2) return "Expedición libre"
-  if (code === 3) return "Cuentas pendientes"
-  if (code === 4) return "Sin retorno"
-  return campaigns[code - 10]?.name ?? "Expedición"
+  if (code === 1) return t("Expedición del día", "Daily expedition")
+  if (code === 2) return t("Expedición libre", "Free expedition")
+  if (code === 3) return t("Cuentas pendientes", "Unfinished business")
+  if (code === 4) return t("Sin retorno", "No return")
+  return campaigns[code - 10]?.name ?? t("Expedición", "Expedition")
 }
 
 export function writeChallenge(code: number, rounds: Round[], marks: Mark[]) {

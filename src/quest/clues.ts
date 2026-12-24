@@ -1,3 +1,4 @@
+import { t, same } from "../i18n.ts"
 import type { Areas, Atlas, Border, Category } from "../atlas.ts"
 import { countryAt, studyUrl } from "../atlas.ts"
 import { angular, clamp, R, RAD, wrap } from "../geo.ts"
@@ -9,14 +10,54 @@ import type { Piece } from "./redact.ts"
 
 export type ClueId = "ground" | "height" | "archive" | "star" | "old" | "sun" | "name" | "balloon"
 export const clues: { id: ClueId; name: string; cost: number; about: string }[] = [
-  { id: "ground", name: "En qué se apoya", cost: 1, about: "Cuánto hay de río, de cresta o de regla" },
-  { id: "height", name: "Altímetro", cost: 1, about: "El perfil de la línea de punta a punta" },
-  { id: "balloon", name: "Subir en globo", cost: 1, about: "Ver más lejos. Se puede repetir" },
-  { id: "archive", name: "Papel tachado", cost: 2, about: "Un episodio real, con los nombres borrados" },
-  { id: "star", name: "Sextante", cost: 2, about: "La latitud, con cinco grados de margen" },
-  { id: "old", name: "Mapa de 1914", cost: 2, about: "Quién gobernaba aquí aquel año" },
-  { id: "sun", name: "Reloj de sol", cost: 3, about: "La longitud, medida con la sombra" },
-  { id: "name", name: "Preguntar un nombre", cost: 4, about: "El de un lugar cercano" },
+  {
+    id: "ground",
+    name: t("En qué se apoya", "What it rests on"),
+    cost: 1,
+    about: t("Cuánto hay de río, de cresta o de regla", "How much is river, ridge or ruler"),
+  },
+  {
+    id: "height",
+    name: t("Altímetro", "Altimeter"),
+    cost: 1,
+    about: t("El perfil de la línea de punta a punta", "The profile of the line from end to end"),
+  },
+  {
+    id: "balloon",
+    name: t("Subir en globo", "Go up in a balloon"),
+    cost: 1,
+    about: t("Ver más lejos. Se puede repetir", "See further. Can be repeated"),
+  },
+  {
+    id: "archive",
+    name: t("Papel tachado", "Crossed-out paper"),
+    cost: 2,
+    about: t("Un episodio real, con los nombres borrados", "A real episode, with the names blotted out"),
+  },
+  {
+    id: "star",
+    name: t("Sextante", "Sextant"),
+    cost: 2,
+    about: t("La latitud, con cinco grados de margen", "The latitude, to within five degrees"),
+  },
+  {
+    id: "old",
+    name: t("Mapa de 1914", "Map of 1914"),
+    cost: 2,
+    about: t("Quién gobernaba aquí aquel año", "Who ruled here that year"),
+  },
+  {
+    id: "sun",
+    name: t("Reloj de sol", "Sundial"),
+    cost: 3,
+    about: t("La longitud, medida con la sombra", "The longitude, measured by shadow"),
+  },
+  {
+    id: "name",
+    name: t("Preguntar un nombre", "Ask for a name"),
+    cost: 4,
+    about: t("El de un lugar cercano", "The name of a place nearby"),
+  },
 ]
 export const costOf = (id: ClueId) => clues.find((c) => c.id === id)!.cost
 
@@ -70,10 +111,10 @@ export function sourcesOf(border: Border, record: RecordEntry | undefined, when?
   const own = when && record?.documents?.[when]
   if (own) list.push({ label: own[0], url: own[1] })
   if (border.study)
-    list.push({ label: "International Boundary Study " + border.study, url: studyUrl(border.study) })
+    list.push({ label: same("International Boundary Study ") + border.study, url: studyUrl(border.study) })
   if (record?.reference) {
     const wiki = record.reference.includes("wikipedia.org")
-    list.push({ label: wiki ? "Wikipedia" : "Referencia", url: record.reference })
+    list.push({ label: wiki ? same("Wikipedia") : t("Referencia", "Reference"), url: record.reference })
   }
   if (!list.length)
     for (const [label, url] of Object.values(record?.documents ?? {}).slice(0, 2)) list.push({ label, url })
@@ -81,7 +122,7 @@ export function sourcesOf(border: Border, record: RecordEntry | undefined, when?
 }
 
 const telling = new Set(
-  "Río Cumbre Lago Cordillera Desierto Meseta Golfo Delta Catarata Valle Depresión".split(" "),
+  same("Río Cumbre Lago Cordillera Desierto Meseta Golfo Delta Catarata Valle Depresión").split(" "),
 )
 /** Something with a name near the visitor, but not half a continent. */
 export function landmark(atlas: Atlas, here: Position) {
@@ -93,7 +134,16 @@ export function landmark(atlas: Atlas, here: Position) {
   }
   return best
 }
-const winds = ["norte", "nordeste", "este", "sudeste", "sur", "sudoeste", "oeste", "noroeste"]
+const winds = [
+  t("norte", "north"),
+  t("nordeste", "north-east"),
+  t("este", "east"),
+  t("sudeste", "south-east"),
+  t("sur", "south"),
+  t("sudoeste", "south-west"),
+  t("oeste", "west"),
+  t("noroeste", "north-west"),
+]
 export function heading(from: Position, to: Position) {
   const x = wrap(to.lon - from.lon) * Math.cos(((from.lat + to.lat) / 2) * RAD)
   const angle = Math.atan2(x, to.lat - from.lat) / RAD

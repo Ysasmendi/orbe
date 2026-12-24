@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts"
 import type { Areas, Atlas, Border } from "../atlas.ts"
 import { categories, countryAt } from "../atlas.ts"
 import { epochByYear } from "../epochs.ts"
@@ -109,11 +110,11 @@ export class Game {
       (mode.kind === "campaign"
         ? campaigns.find((c) => c.id === mode.id)!.name
         : {
-            daily: "Expedición del día",
-            free: "Expedición libre",
-            review: "Cuentas pendientes",
-            endless: "Sin retorno",
-            duel: "Duelo",
+            daily: t("Expedición del día", "Daily expedition"),
+            free: t("Expedición libre", "Free expedition"),
+            review: t("Cuentas pendientes", "Unfinished business"),
+            endless: t("Sin retorno", "No return"),
+            duel: t("Duelo", "Duel"),
           }[mode.kind])
     this.state = this.fresh(run.marks.length)
   }
@@ -275,7 +276,12 @@ export class Game {
     } catch {
       if (ticket !== this.ticket) return
       this.report({ busy: undefined })
-      this.crew.tell("No se pudo abrir esa pista. No has gastado víveres")
+      this.crew.tell(
+        t(
+          "No se pudo abrir esa pista. No has gastado víveres",
+          "That clue could not be opened. You have not spent any supplies",
+        ),
+      )
     }
   }
 
@@ -301,9 +307,10 @@ export class Game {
     if (stage === "globe") this.report({ flag: place })
     else if (stage === "year" && this.snapshot) {
       const name = countryAt(this.snapshot.areas, place)
-      if (!name) return this.crew.tell("Ahí el mapa no dice quién gobierna")
+      if (!name)
+        return this.crew.tell(t("Ahí el mapa no dice quién gobierna", "The map does not say who rules there"))
       if (asked.some((a) => a.name === name)) return
-      if (!supplies) return this.crew.tell("Ya no te quedan preguntas")
+      if (!supplies) return this.crew.tell(t("Ya no te quedan preguntas", "You have no questions left"))
       this.report({ asked: [...asked, { name, place }], supplies: supplies - 1 })
     }
   }
@@ -447,13 +454,16 @@ export class Game {
       width: 3.4,
     }))
     if (stage === "field") return { ...blank, paths: lines }
-    const flags = flag ? [{ place: flag, color: mine, label: revealed ? "Tú" : undefined }] : []
+    const flags = flag ? [{ place: flag, color: mine, label: revealed ? t("Tú", "You") : undefined }] : []
     if (!revealed || !flag) return { ...blank, flags }
     const other = this.rivalMark?.flag
     const goal = (place: Position) => awayFrom(border!, place).at
     return {
       paths: lines,
-      flags: [...flags, ...(other ? [{ place: other, color: rival, label: "Tu rival" }] : [])],
+      flags: [
+        ...flags,
+        ...(other ? [{ place: other, color: rival, label: t("Tu rival", "Your rival") }] : []),
+      ],
       arcs: [
         { from: flag, to: goal(flag), color: mine },
         ...(other ? [{ from: other, to: goal(other), color: rival }] : []),

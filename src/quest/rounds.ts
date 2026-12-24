@@ -1,3 +1,4 @@
+import { t, same } from "../i18n.ts"
 import type { Atlas, Border } from "../atlas.ts"
 import { epochs } from "../epochs.ts"
 import { framePaths, mix, wrap } from "../geo.ts"
@@ -11,20 +12,29 @@ export type Round =
 
 export const kinds: Record<Kind, { name: string; rule: string }> = {
   place: {
-    name: "Frontera sin nombre",
-    rule: "Te dejan junto a una frontera sin rótulos. Lee el terreno, gasta víveres en pistas y clava tu bandera en el globo. Después, averigua por qué la línea va por ahí.",
+    name: t("Frontera sin nombre", "Border without a name"),
+    rule: t(
+      "Te dejan junto a una frontera sin rótulos. Lee el terreno, gasta víveres en pistas y clava tu bandera en el globo. Después, averigua por qué la línea va por ahí.",
+      "You are left beside a border with no labels. Read the land, spend supplies on clues and plant your flag on the globe. Then work out why the line runs there.",
+    ),
   },
   lines: {
-    name: "Tres líneas",
-    rule: "Tres trazados separan dos países, pero solo uno existe. Busca el río, la cresta o la regla que lo sostiene.",
+    name: t("Tres líneas", "Three lines"),
+    rule: t(
+      "Tres trazados separan dos países, pero solo uno existe. Busca el río, la cresta o la regla que lo sostiene.",
+      "Three lines separate two countries, but only one exists. Look for the river, the ridge or the ruler that holds it up.",
+    ),
   },
   year: {
-    name: "Mapa sin fecha",
-    rule: "Estás en otro siglo. Mira cómo se repartía el mundo y mueve el reloj hasta el año del mapa.",
+    name: t("Mapa sin fecha", "Map without a date"),
+    rule: t(
+      "Estás en otro siglo. Mira cómo se repartía el mundo y mueve el reloj hasta el año del mapa.",
+      "You are in another century. See how the world was divided and move the clock to the year of the map.",
+    ),
   },
 }
 
-/** How well known each country is to someone who reads Spanish. This is an
+/** How well known each country is to someone who reads Spanish or English. This is an
  * editorial guess, used only to order the rounds from easy to hard. */
 const famous = new Set(
   "ESP FRA PRT ITA DEU GBR CHE AUT USA MEX CAN BRA ARG CHL PER CHN IND RUS EGY MAR TUR GRC NOR SWE KOR PRK POL BEL NLD NPL".split(
@@ -99,10 +109,10 @@ export function dropPoint(border: Border, variant: number): Position {
       1,
       at.findIndex((d) => d >= goal),
     )
-    const t = (goal - at[i - 1]) / (at[i] - at[i - 1] || 1)
+    const part = (goal - at[i - 1]) / (at[i] - at[i - 1] || 1)
     const [x, y] = points[i - 1],
       [u, v] = points[i]
-    return { lon: wrap(x + wrap(u - x) * t), lat: mix(y, v, t) }
+    return { lon: wrap(x + wrap(u - x) * part), lat: mix(y, v, part) }
   }
   return framePaths(sections.map((s) => s.points))
 }
@@ -112,9 +122,9 @@ export function chance(seed: number) {
   let a = seed >>> 0
   return () => {
     a = (a + 0x6d2b79f5) >>> 0
-    let t = Math.imul(a ^ (a >>> 15), a | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    let n = Math.imul(a ^ (a >>> 15), a | 1)
+    n ^= n + Math.imul(n ^ (n >>> 7), n | 61)
+    return ((n ^ (n >>> 14)) >>> 0) / 4294967296
   }
 }
 export function hash(text: string) {
@@ -162,12 +172,23 @@ export function dailyRounds(atlas: Atlas, day: number): Round[] {
   ]
 }
 
-export const regions = ["Europa", "África", "Asia", "América"] as const
+export const regions = ["europa", "africa", "asia", "america"] as const
 export type Region = (typeof regions)[number]
+export const regionNames: Record<Region, string> = {
+  europa: t("Europa", "Europe"),
+  africa: t("África", "Africa"),
+  asia: same("Asia"),
+  america: t("América", "Americas"),
+}
+// The atlas names its regions in the language of its file.
+const regionWords: Record<Region, RegExp> = {
+  europa: /europ/i,
+  africa: /[áa]frica/i,
+  asia: /asia/i,
+  america: /am[ée]rica/i,
+}
 export const inRegion = ({ a, b }: Border, region: Region) =>
-  region === "América"
-    ? a.region.startsWith("América") || b.region.startsWith("América")
-    : a.region === region || b.region === region
+  regionWords[region].test(a.region) || regionWords[region].test(b.region)
 
 const pick = <T>(list: readonly T[], next: () => number) => list[Math.floor(next() * list.length)]
 /** Prefer what the visitor has not recovered yet. */
@@ -238,108 +259,135 @@ const old = (year: number): Round => ({ kind: "year", year, variant: 0 })
 export const campaigns: Campaign[] = [
   {
     id: "primeros-pasos",
-    name: "Primeros pasos",
+    name: t("Primeros pasos", "First steps"),
     image: "pirineos",
-    text: "Cinco lugares para aprender a leer el terreno.",
+    text: t("Cinco lugares para aprender a leer el terreno.", "Five places to learn how to read the land."),
     level: 1,
     needs: 0,
     rounds: [at("ESP-FRA"), of3("ESP-PRT", 1), at("CHN-NPL"), old(1914), at("MEX-USA", 1)],
   },
   {
     id: "agua",
-    name: "El agua que separa",
+    name: t("El agua que separa", "The water between"),
     image: "mekong",
-    text: "Un río se ve desde lejos y se mueve cuando quiere. Mal vecino, buena frontera.",
+    text: t(
+      "Un río se ve desde lejos y se mueve cuando quiere. Mal vecino, buena frontera.",
+      "You can see a river from afar, and it moves when it likes. A bad neighbour and a good border.",
+    ),
     level: 2,
     needs: 0,
     rounds: [at("DEU-FRA", 1), at("LAO-THA"), of3("ARG-URY", 2), at("BGR-ROU"), at("CHN-RUS", 1)],
   },
   {
     id: "cumbres",
-    name: "Por la cresta",
+    name: t("Por la cresta", "Along the ridge"),
     image: "andes",
-    text: "Donde el agua duda hacia qué lado caer, alguien puso un límite.",
+    text: t(
+      "Donde el agua duda hacia qué lado caer, alguien puso un límite.",
+      "Where water hesitates over which way to fall, somebody set a limit.",
+    ),
     level: 2,
     needs: 2,
     rounds: [at("ARG-CHL", 1), of3("FRA-ITA", 1), at("GEO-RUS"), at("NOR-SWE"), at("CHN-IND", 1)],
   },
   {
     id: "regla",
-    name: "Con regla y sin mapa",
+    name: t("Con regla y sin mapa", "With a ruler and no map"),
     image: "sahara",
-    text: "Rectas trazadas en despachos muy lejanos sobre tierras que nadie había medido.",
+    text: t(
+      "Rectas trazadas en despachos muy lejanos sobre tierras que nadie había medido.",
+      "Straight lines ruled in distant offices over land that nobody had measured.",
+    ),
     level: 2,
     needs: 4,
     rounds: [at("EGY-SDN"), at("CAN-USA", 1), at("IDN-PNG"), of3("DZA-MLI", 2), at("LBY-TCD")],
   },
   {
     id: "relojes",
-    name: "Relojes parados",
+    name: t("Relojes parados", "Stopped clocks"),
     image: "bosforo",
-    text: "Cinco mapas del mundo a los que alguien ha borrado la fecha.",
+    text: t(
+      "Cinco mapas del mundo a los que alguien ha borrado la fecha.",
+      "Five maps of the world whose dates have been rubbed out.",
+    ),
     level: 2,
     needs: 6,
     rounds: [old(1938), old(1989), old(1815), old(1492), old(1900)],
   },
   {
     id: "cicatrices",
-    name: "Cicatrices",
+    name: t("Cicatrices", "Scars"),
     image: "coreas",
-    text: "Líneas que quedaron donde se detuvo una guerra.",
+    text: t("Líneas que quedaron donde se detuvo una guerra.", "Lines left where a war came to a halt."),
     level: 3,
     needs: 8,
     rounds: [at("KOR-PRK"), at("FIN-RUS", 1), old(1945), of3("HND-SLV", 1), at("BOL-PRY")],
   },
   {
     id: "africa",
-    name: "El reparto de África",
+    name: t("El reparto de África", "The partition of Africa"),
     image: "gambia",
-    text: "Dedos de tierra, meridianos y ríos repartidos entre imperios.",
+    text: t(
+      "Dedos de tierra, meridianos y ríos repartidos entre imperios.",
+      "Fingers of land, meridians and rivers shared out between empires.",
+    ),
     level: 3,
     needs: 10,
     rounds: [at("GMB-SEN"), at("NAM-ZMB"), of3("KEN-TZA", 3), old(1960), at("CMR-NGA", 1)],
   },
   {
     id: "selva",
-    name: "Selva adentro",
+    name: t("Selva adentro", "Deep in the forest"),
     image: "borneo",
-    text: "Bajo los árboles, una frontera puede tardar un siglo en encontrarse.",
+    text: t(
+      "Bajo los árboles, una frontera puede tardar un siglo en encontrarse.",
+      "Under the trees, a border can take a century to find.",
+    ),
     level: 3,
     needs: 13,
     rounds: [at("BRA-COL"), of3("ECU-PER", 1), at("IDN-MYS"), at("GUY-VEN"), at("COD-COG")],
   },
   {
     id: "seda",
-    name: "Rutas de la seda",
+    name: t("Rutas de la seda", "Silk roads"),
     image: "aral",
-    text: "Pasos, oasis y valles donde se cruzan más pueblos que caminos.",
+    text: t(
+      "Pasos, oasis y valles donde se cruzan más pueblos que caminos.",
+      "Passes, oases and valleys where more peoples meet than roads.",
+    ),
     level: 4,
     needs: 16,
     rounds: [at("AFG-PAK", 1), of3("KAZ-UZB", 2), at("KGZ-TJK"), old(1279), at("CHN-KAZ")],
   },
   {
-    id: "norte",
-    name: "Luz del norte",
+    id: t("norte", "north"),
+    name: t("Luz del norte", "Northern light"),
     image: "fiordos",
-    text: "Fiordos, taiga y tundra. En verano el sol tampoco ayuda a saber la hora.",
+    text: t(
+      "Fiordos, taiga y tundra. En verano el sol tampoco ayuda a saber la hora.",
+      "Fjords, taiga and tundra. In summer even the sun is no help in telling the time.",
+    ),
     level: 4,
     needs: 19,
     rounds: [at("FIN-SWE"), at("NOR-RUS"), of3("FIN-NOR", 1), old(1000), at("EST-RUS")],
   },
   {
     id: "antiguos",
-    name: "Antes de los mapas",
+    name: t("Antes de los mapas", "Before the maps"),
     image: "nilo",
-    text: "Imperios que nunca vieron su propio contorno.",
+    text: t("Imperios que nunca vieron su propio contorno.", "Empires that never saw their own outline."),
     level: 4,
     needs: 22,
     rounds: [old(-323), old(100), old(700), old(1200), old(-500)],
   },
   {
     id: "incognita",
-    name: "Tierra incógnita",
+    name: t("Tierra incógnita", "Terra incognita"),
     image: "okavango",
-    text: "Pocas pistas, poca altura y ningún nombre conocido. Suerte.",
+    text: t(
+      "Pocas pistas, poca altura y ningún nombre conocido. Suerte.",
+      "Few clues, little height and no familiar names. Good luck.",
+    ),
     level: 5,
     needs: 25,
     rounds: [at("BEN-NER"), of3("CAF-CMR", 1), at("MOZ-SWZ"), at("GUY-SUR"), at("TKM-UZB", 1)],

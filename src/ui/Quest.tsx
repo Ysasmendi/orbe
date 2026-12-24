@@ -1,3 +1,4 @@
+import { t } from "../i18n"
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import type { RefObject } from "react"
 import { ArrowRight, LoaderCircle, RotateCcw, Users } from "lucide-react"
@@ -166,7 +167,13 @@ export default function QuestMode(props: QuestProps) {
           ...(done ? { run, points: total } : {}),
         })
         setFresh(prize.fresh)
-        if (!save(prize.log)) notify("Este navegador no deja guardar el progreso")
+        if (!save(prize.log))
+          notify(
+            t(
+              "Este navegador no deja guardar el progreso",
+              "This browser does not allow progress to be saved",
+            ),
+          )
       }
       active.current = game
       save({ ...current.current, run: { ...run, marks: [...run.marks], rounds: [...run.rounds] } })
@@ -246,7 +253,7 @@ export default function QuestMode(props: QuestProps) {
       setView(run?.mode.kind === "daily" ? launch(run) : start({ kind: "daily", day: today() }))
     else if (section === "reto") {
       if (readChallenge(code ?? "", atlas)) setView({ kind: "duel", code })
-      else notify("El enlace del reto está incompleto")
+      else notify(t("El enlace del reto está incompleto", "The challenge link is incomplete"))
     }
   }, [link, atlas, launch, start, notify])
   useEffect(
@@ -304,7 +311,8 @@ export default function QuestMode(props: QuestProps) {
       else if (view.kind === "atlas" && place) {
         const near = nearestPair(atlas, place, globe.rig.pose.range * 0.012)
         if (near && shelf.tiers.has(near)) props.openBorder(near)
-        else if (near) notify("Esa frontera aún no la has recuperado")
+        else if (near)
+          notify(t("Esa frontera aún no la has recuperado", "You have not recovered that border yet"))
       }
     }
     escape.current = () => (view.kind === "lobby" ? exit() : leave())
@@ -356,9 +364,9 @@ export default function QuestMode(props: QuestProps) {
             const raw = JSON.parse(text)
             if (raw?.version !== 1) throw new Error("Otro formato")
             save(mergeLogs(current.current, readLog(raw)))
-            notify("Copia recuperada")
+            notify(t("Copia recuperada", "Copy restored"))
           } catch {
-            notify("Ese archivo no es una copia de tu atlas")
+            notify(t("Ese archivo no es una copia de tu atlas", "That file is not a copy of your atlas"))
           }
         }}
       />
@@ -367,27 +375,34 @@ export default function QuestMode(props: QuestProps) {
     const duel = readChallenge(view.code, atlas)!
     const total = duel.marks.reduce((sum, m) => sum + m.points, 0)
     return (
-      <Dialog title="Te han retado" onClose={leave} className="quest-duel">
+      <Dialog title={t("Te han retado", "You have been challenged")} onClose={leave} className="quest-duel">
         <div className="dialog-heading">
-          <h2>Te han retado</h2>
-          <Close label="Cerrar el reto" onClick={leave} />
+          <h2>{t("Te han retado", "You have been challenged")}</h2>
+          <Close label={t("Cerrar el reto", "Close the challenge")} onClick={leave} />
         </div>
         <div className="quest-duel-body">
           <p>
-            Alguien ha terminado «{duel.title}» y te deja las mismas {duel.rounds.length}{" "}
-            {duel.rounds.length === 1 ? "etapa" : "etapas"}. Verás su bandera después de clavar la tuya.
+            {t(
+              `Alguien ha terminado «${duel.title}» y te deja ${duel.rounds.length === 1 ? "la misma etapa" : `las mismas ${duel.rounds.length} etapas`}. Verás su bandera después de clavar la tuya.`,
+              `Somebody has finished “${duel.title}” and leaves you the same ${duel.rounds.length === 1 ? "stage" : `${duel.rounds.length} stages`}. You will see their flag after planting yours.`,
+            )}
           </p>
           <div className="quest-total">
             <Users size={20} />
             <strong>{total}</strong>
-            <span>de {duel.rounds.length * 1000} puntos. ¿Lo superas?</span>
+            <span>
+              {t(
+                `de ${duel.rounds.length * 1000} puntos. ¿Lo superas?`,
+                `out of ${duel.rounds.length * 1000} points. Can you beat it?`,
+              )}
+            </span>
           </div>
           <button
             className="quest-go"
             autoFocus
             onClick={() => setView(start({ kind: "duel", code: view.code }))}
           >
-            Aceptar el reto <ArrowRight size={17} />
+            {t("Aceptar el reto", "Accept the challenge")} <ArrowRight size={17} />
           </button>
         </div>
       </Dialog>
@@ -448,32 +463,39 @@ function Curtain({ game, leave }: { game: Game; leave: () => void }) {
       ? campaigns.find((c) => c.id === (run.mode as { id: string }).id)!.image
       : { place: "relieve-europa", lines: "andes", year: "bosforo" }[round.kind]
   return (
-    <section className="quest-curtain" aria-label={"Etapa " + (index + 1)}>
+    <section className="quest-curtain" aria-label={t("Etapa ", "Stage ") + (index + 1)}>
       <img src={"./places/" + image + ".webp"} alt="" />
-      <Close label="Dejar la expedición" onClick={leave} />
+      <Close label={t("Dejar la expedición", "Leave the expedition")} onClick={leave} />
       <div>
         <p className="eyebrow">
-          {game.title} · Etapa {index + 1}
-          {!game.endless && " de " + run.rounds.length}
+          {game.title} · {t("Etapa", "Stage")} {index + 1}
+          {!game.endless && t(" de ", " of ") + run.rounds.length}
           {lives !== undefined &&
-            (lives === 1 ? " · Te queda 1 tienda" : " · Te quedan " + lives + " tiendas")}
+            (lives === 1
+              ? t(" · Te queda 1 tienda", " · 1 tent left")
+              : t(` · Te quedan ${lives} tiendas`, ` · ${lives} tents left`))}
         </p>
         <h2>{name}</h2>
         {round.kind === "lines" && border && <p className="quest-pair">{border.title}</p>}
         <p>{rule}</p>
         {failed ? (
           <button ref={button} className="quest-go" onClick={() => void game.open()}>
-            <RotateCcw size={16} /> No se pudo cargar. Probar otra vez
+            <RotateCcw size={16} />{" "}
+            {t("No se pudo cargar. Probar otra vez", "It could not be loaded. Try again")}
           </button>
         ) : (
           <button ref={button} className="quest-go" disabled={loading} onClick={game.begin}>
             {loading ? (
               <>
-                <LoaderCircle size={17} className="loading-icon" /> Preparando el viaje…
+                <LoaderCircle size={17} className="loading-icon" />{" "}
+                {t("Preparando el viaje…", "Preparing the journey…")}
               </>
             ) : (
               <>
-                {round.kind === "place" ? "Quitarme la venda" : "Empezar"} <ArrowRight size={17} />
+                {round.kind === "place"
+                  ? t("Quitarme la venda", "Take off the blindfold")
+                  : t("Empezar", "Start")}{" "}
+                <ArrowRight size={17} />
               </>
             )}
           </button>

@@ -146,7 +146,7 @@ test("routes, free expeditions and the endless one only use playable stages", ()
     for (const round of c.rounds) assert.ok(valid(round), c.id + " " + JSON.stringify(round))
     assert.ok(c.needs <= i * 3, "it can be opened with the stars before it")
   })
-  for (const region of [undefined, "Europa", "África", "Asia", "América"] as const)
+  for (const region of [undefined, "europa", "africa", "asia", "america"] as const)
     for (const level of [1, 3, 5])
       for (let seed = 0; seed < 25; seed++) {
         const rounds = freeRounds(atlas, seed, { region, level, known: new Set() })

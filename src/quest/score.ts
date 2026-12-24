@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts"
 import { countryAt } from "../atlas.ts"
 import type { Areas, Border } from "../atlas.ts"
 import { angular, R } from "../geo.ts"
@@ -57,7 +58,12 @@ export function yearScore(steps: number, asked: number) {
 }
 
 export type Tier = 0 | 1 | 2 | 3
-export const tiers = ["Sin recuperar", "Bronce", "Plata", "Oro"] as const
+export const tiers = [
+  t("Sin recuperar", "Not recovered"),
+  t("Bronce", "Bronze"),
+  t("Plata", "Silver"),
+  t("Oro", "Gold"),
+] as const
 export const tierOf = (points: number): Tier =>
   points >= 850 ? 3 : points >= 700 ? 2 : points >= 500 ? 1 : 0
 /** A drawn border counts in the same collection. */

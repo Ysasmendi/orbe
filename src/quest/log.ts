@@ -1,7 +1,8 @@
+import { t } from "../i18n.ts"
 import type { Atlas } from "../atlas.ts"
 import { readChallenge } from "./codec.ts"
 import type { Mark } from "./codec.ts"
-import { campaigns, hasLines, inRegion, playable, regions, starsOf, years } from "./rounds.ts"
+import { campaigns, hasLines, inRegion, playable, regionNames, regions, starsOf, years } from "./rounds.ts"
 import type { Region, Round } from "./rounds.ts"
 import { fromTrace, tierOf } from "./score.ts"
 import type { Tier } from "./score.ts"
@@ -202,14 +203,14 @@ export function streak(log: Log, day: number) {
 export const allStars = (log: Log) => campaigns.reduce((sum, c) => sum + starsOf(log.campaigns[c.id] ?? 0), 0)
 
 export const ranks = [
-  { name: "Aprendiz", from: 0 },
-  { name: "Caminante", from: 5 },
-  { name: "Guía", from: 15 },
-  { name: "Navegante", from: 35 },
-  { name: "Cronista", from: 70 },
-  { name: "Atlante", from: 120 },
-  { name: "Leyenda de los mapas", from: 200 },
-  { name: "Memoria del mundo", from: 290 },
+  { name: t("Aprendiz", "Apprentice"), from: 0 },
+  { name: t("Caminante", "Wayfarer"), from: 5 },
+  { name: t("Guía", "Guide"), from: 15 },
+  { name: t("Navegante", "Navigator"), from: 35 },
+  { name: t("Cronista", "Chronicler"), from: 70 },
+  { name: t("Atlante", "Atlas-bearer"), from: 120 },
+  { name: t("Leyenda de los mapas", "Legend of the maps"), from: 200 },
+  { name: t("Memoria del mundo", "Memory of the world"), from: 290 },
 ] as const
 export function rankOf(recovered: number) {
   const i = ranks.filter((r) => recovered >= r.from).length - 1
@@ -229,56 +230,62 @@ export type Feat = {
 export const medals: { id: string; name: string; how: string; won: (f: Feat) => boolean }[] = [
   {
     id: "bandera",
-    name: "Primera bandera",
-    how: "Recupera tu primera frontera.",
+    name: t("Primera bandera", "First flag"),
+    how: t("Recupera tu primera frontera.", "Recover your first border."),
     won: (f) => f.shelf.tiers.size > 0,
   },
   {
     id: "clavada",
-    name: "Aquí mismo",
-    how: "Clava la bandera a menos de 60 km.",
+    name: t("Aquí mismo", "Right here"),
+    how: t("Clava la bandera a menos de 60 km.", "Plant the flag less than 60 km away."),
     won: (f) => (f.last?.km ?? Infinity) <= 60,
   },
   {
     id: "ayunas",
-    name: "En ayunas",
-    how: "Consigue 700 puntos en una frontera sin nombre sin gastar víveres.",
+    name: t("En ayunas", "On an empty stomach"),
+    how: t(
+      "Consigue 700 puntos en una frontera sin nombre sin gastar víveres.",
+      "Score 700 points on a border without a name without spending supplies.",
+    ),
     won: (f) => f.last?.round.kind === "place" && f.last.spent === 0 && f.last.points >= 700,
   },
   {
     id: "relojero",
-    name: "Ojo de relojero",
-    how: "Acierta la fecha exacta de un mapa.",
+    name: t("Ojo de relojero", "A watchmaker’s eye"),
+    how: t("Acierta la fecha exacta de un mapa.", "Get the exact date of a map."),
     won: (f) => f.last?.round.kind === "year" && f.last.points >= 850,
   },
   {
     id: "antiguo",
-    name: "Memoria de pergamino",
-    how: "Consigue 600 puntos en un mapa anterior al año 1000.",
+    name: t("Memoria de pergamino", "Parchment memory"),
+    how: t(
+      "Consigue 600 puntos en un mapa anterior al año 1000.",
+      "Score 600 points on a map from before the year 1000.",
+    ),
     won: (f) => f.last?.round.kind === "year" && f.last.round.year < 1000 && f.last.points >= 600,
   },
   {
     id: "semana",
-    name: "Siete amaneceres",
-    how: "Siete días seguidos de expedición.",
+    name: t("Siete amaneceres", "Seven sunrises"),
+    how: t("Siete días seguidos de expedición.", "Seven days of expeditions in a row."),
     won: (f) => streak(f.log, f.day) >= 7,
   },
   {
     id: "mes",
-    name: "Una luna entera",
-    how: "Veintiocho días seguidos.",
+    name: t("Una luna entera", "A whole moon"),
+    how: t("Veintiocho días seguidos.", "Twenty-eight days in a row."),
     won: (f) => streak(f.log, f.day) >= 28,
   },
   {
     id: "redonda",
-    name: "Jornada redonda",
-    how: "Pasa de 4500 puntos en cinco etapas.",
+    name: t("Jornada redonda", "A perfect day"),
+    how: t("Pasa de 4500 puntos en cinco etapas.", "Score 4500 points or more in five stages."),
     won: (f) => f.run?.rounds.length === 5 && (f.points ?? 0) >= 4500,
   },
   {
     id: "tenaz",
-    name: "Cuenta saldada",
-    how: "Recupera una frontera que se te había escapado.",
+    name: t("Cuenta saldada", "Settled score"),
+    how: t("Recupera una frontera que se te había escapado.", "Recover a border that had got away."),
     won: (f) =>
       f.last?.round.kind !== "year" &&
       !!f.last &&
@@ -288,26 +295,34 @@ export const medals: { id: string; name: string; how: string; won: (f: Feat) => 
   },
   {
     id: "lejos",
-    name: "Sin retorno",
-    how: "Llega a la etapa 15 de Sin retorno.",
+    name: t("Sin retorno", "No return"),
+    how: t("Llega a la etapa 15 de Sin retorno.", "Reach stage 15 of No return."),
     won: (f) => f.log.endless.stages >= 15,
   },
-  { id: "duelo", name: "Buen duelo", how: "Supera a quien te ha retado.", won: (f) => f.log.duels.won > 0 },
+  {
+    id: "duelo",
+    name: t("Buen duelo", "Well fought"),
+    how: t("Supera a quien te ha retado.", "Beat somebody who challenged you."),
+    won: (f) => f.log.duels.won > 0,
+  },
   {
     id: "estrellas",
-    name: "Cielo despejado",
-    how: "Reúne 18 estrellas en las rutas.",
+    name: t("Cielo despejado", "Clear skies"),
+    how: t("Reúne 18 estrellas en las rutas.", "Collect 18 stars on the routes."),
     won: (f) => allStars(f.log) >= 18,
   },
-  ...(["Europa", "África", "Asia", "América"] as const).map((region) => ({
+  ...regions.map((region) => ({
     id: "mitad-" + region,
     name: {
-      Europa: "Del Tajo al Dniéper",
-      África: "Del Atlas al Limpopo",
-      Asia: "Del Éufrates al Mekong",
-      América: "Del Yukón a la Patagonia",
+      europa: t("Del Tajo al Dniéper", "From the Tagus to the Dnieper"),
+      africa: t("Del Atlas al Limpopo", "From the Atlas to the Limpopo"),
+      asia: t("Del Éufrates al Mekong", "From the Euphrates to the Mekong"),
+      america: t("Del Yukón a la Patagonia", "From the Yukon to Patagonia"),
     }[region],
-    how: "Recupera la mitad de las fronteras de " + region + ".",
+    how: t(
+      `Recupera la mitad de las fronteras de ${regionNames[region]}.`,
+      `Recover half of the borders of ${region === "america" ? "the " : ""}${regionNames[region]}.`,
+    ),
     won: (f: Feat) => {
       const [have, all] = f.shelf.perRegion[region] ?? [0, 1]
       return have * 2 >= all
