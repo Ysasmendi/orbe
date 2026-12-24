@@ -73,5 +73,10 @@ function colour(theme: Sheet["theme"], zone: Zone): Tint {
   return tintOf(tones[zone.tone])
 }
 
-export const colours = ({ theme, zones }: Sheet) => zones.map((zone) => colour(theme, zone))
+/** A drop of milk in every colour, so that none of them shouts. */
+export const colours = ({ theme, zones }: Sheet) =>
+  zones.map((zone) => {
+    const tint = colour(theme, zone)
+    return tint[3] ? between(tint, [226, 219, 205, 255], 0.24) : tint
+  })
 export const css = ([r, g, b]: Tint) => `rgb(${r},${g},${b})`
