@@ -12,6 +12,7 @@ import {
 } from "react"
 import {
   ArrowLeft,
+  SunMoon,
   Bookmark,
   Check,
   CircleHelp,
@@ -50,6 +51,9 @@ import { Lab } from "./worlds/lab"
 import { cleanName, firstPlan, readPlan } from "./worlds/plan"
 import type { Plan } from "./worlds/plan"
 import { Foundation, WorldBar, WorldPanel } from "./ui/Worlds"
+import { SkyPanel } from "./ui/Sky"
+import { skyText } from "./sky/text"
+import type { Moment, SkyClock } from "./sky/clock"
 import { Globe } from "./globe/engine"
 import { raster } from "./globe/tiles"
 import type { Pixels } from "./globe/tiles"
@@ -120,6 +124,7 @@ async function loadMaterials(globe: Globe) {
   const red = ({ w, h, rgba }: Pixels) => Uint8Array.from({ length: w * h }, (_, i) => rgba[i * 4])
   return { origins, materials: { w: relief.w, h: relief.h, height: red(relief), river: red(rivers) } }
 }
+const qualityOf = (level: unknown) => ({ lite: level === 0, ultra: level === 2 })
 const PlateRoom = lazy(() => import("./ui/Plates").then((m) => ({ default: m.PlateRoom })))
 const quiet = () => () => {}
 const nothing = () => false
@@ -150,6 +155,7 @@ export default function App() {
       ...initialLayers,
       prominence: reliefLevels.find(({ value }) => value === saved)?.value ?? initialLayers.prominence,
       motion: !matchMedia("(prefers-reduced-motion: reduce)").matches,
+      ...qualityOf(readStored<unknown>("quality", 1)),
     }
   })
   const cycle = layers.cycle
@@ -192,6 +198,8 @@ export default function App() {
   const daylight = useRef<Layers | undefined>(undefined)
   const [attempts, setAttempts] = useState(savedAttempts)
   const [lab, setLab] = useState<Lab>()
+  const [sky, setSky] = useState<SkyClock>()
+  const skyRequest = useRef(0)
   const [site, setSite] = useState<Position>()
   const onSettle = useRef<(place?: Position) => void>(() => {})
   const ownLine = useRef<Point[] | undefined>(undefined)
@@ -228,6 +236,11 @@ export default function App() {
       settle: (place) => onSettle.current(place),
       error: setError,
       interrupt,
+      slow: () => {
+        setLayers((prev) => ({ ...prev, lite: true, ultra: false }))
+        store("quality", 0)
+        notify(skyText.slow)
+      },
     }))
     let mounted = true
     const loadData = async () => {
@@ -274,7 +287,7 @@ export default function App() {
               : forMap(target),
         relief: layers.relief || panoramic,
         overlay:
-          tracer || lab || expedition || panoramic
+          tracer || lab || sky || expedition || panoramic
             ? undefined
             : from
               ? { ...overlay, pin: from.mark }
@@ -285,7 +298,7 @@ export default function App() {
         : tracer || lab
           ? { ...layers, clouds: false }
           : layers,
-      (sheet || !!scene || !!tracer || !!lab || !!welcome) && !hidden,
+      (sheet || !!scene || !!tracer || !!lab || !!sky || !!welcome) && !hidden,
       spin,
     )
   }, [
@@ -303,6 +316,7 @@ export default function App() {
     expedition,
     tracer,
     lab,
+    sky,
     welcome,
     from,
   ])
@@ -487,6 +501,7 @@ export default function App() {
     })
   }, [lab])
   onSettle.current = (place) => {
+    if (sky && !hidden && !panel) return sky.mark(place)
     if (!lab || hidden || panel) return
     const { founding, busy, nations } = lab.snapshot()
     if (busy) return
@@ -526,6 +541,60 @@ export default function App() {
     globe.fly({ ...place, span: Math.max(900, (place.span ?? 1200) * 1.25) }, 0)
   }
 
+  function stopSky() {
+    skyRequest.current++
+    if (!sky) return
+    map.current?.watchSky()
+    setSky(undefined)
+  }
+  // The astronomy arrives the first time that somebody opens the sky.
+  async function startSky(hash = "#cielo") {
+    const globe = map.current
+    if (!globe) return
+    interrupt()
+    stopExpedition()
+    close()
+    world.reset()
+    setHover(undefined)
+    setDisplay("visible")
+    setTarget(undefined)
+    setTrail([])
+    setHash(hash)
+    const request = ++skyRequest.current
+    try {
+      const { SkyClock, readSky } = await import("./sky/clock")
+      if (request !== skyRequest.current) return
+      const { time, view } = readSky(hash)
+      const next = new SkyClock(time)
+      globe.watchSky(next)
+      globe.rig.sheet = true
+      setSky(next)
+      if (view) globe.rig.move({ ...view, tilt: 0, bearing: 0 })
+      else if (globe.rig.pose.range < 12500)
+        globe.rig.move({ ...globe.rig.pose, range: 23500, tilt: 0, bearing: 0 })
+    } catch {
+      if (request !== skyRequest.current) return
+      notify(skyText.failed)
+      changeHash()
+    }
+  }
+  function visitMoment(moment?: Moment) {
+    const globe = map.current
+    if (!sky || !globe) return
+    if (!moment) return sky.now()
+    const eclipse = moment.kind === "total" || moment.kind === "annular"
+    sky.mark(undefined)
+    // Start before the peak so that the shadow can be seen crossing the map.
+    sky.set(moment.time - (eclipse && !globe.rig.reducedMotion ? 50 * 60000 : 0))
+    sky.play(!globe.rig.reducedMotion, moment.pace)
+    globe.rig.move({ ...moment.view, tilt: 0, bearing: 0 })
+  }
+  function shareSky() {
+    if (!sky || !map.current) return
+    const link = sky.link(map.current.rig.pose)
+    setHash(link)
+    void writeClipboard(new URL(link, location.href).href, skyText.copied)
+  }
   function showPlate(spot: PlateSpot) {
     interrupt()
     close()
@@ -569,6 +638,7 @@ export default function App() {
     stopPilot()
     stopTrace()
     stopWorld()
+    stopSky()
     const globe = map.current
     if (globe?.expedition) {
       globe.expedition = undefined
@@ -691,6 +761,7 @@ export default function App() {
     stopPilot()
     stopTrace()
     stopWorld()
+    stopSky()
     close()
     world.reset()
     setShown(types)
@@ -944,6 +1015,7 @@ export default function App() {
     if (panoramic) setDisplay("visible")
     setShown(types)
     map.current?.rig.reset()
+    map.current?.relight()
   }
 
   function panorama(place: Panorama) {
@@ -1036,6 +1108,7 @@ export default function App() {
       return
     }
     if (hash.startsWith("#traza/") && startTrace(key, values)) return
+    if (hash === "#cielo" || hash.startsWith("#cielo/")) return void startSky(hash)
     if (hash === "#mundo" || hash.startsWith("#mundo/")) return startWorld(readPlan(hash, known))
     if (hash.startsWith("#capa/") && groupKeys.includes(key as Group) && values) {
       collection(key as Group)
@@ -1256,6 +1329,10 @@ export default function App() {
   function changeLayer<K extends keyof Layers>(key: K, value: Layers[K]) {
     if (key === "prominence") store("prominence", value)
     if (key === "hour") {
+      if (sky) {
+        stopSky()
+        changeHash()
+      }
       setCycle(false)
       if (target?.kind === "chapter" && location.hash.startsWith(linkOf(target) + "/")) changeHash(target)
     }
@@ -1294,7 +1371,7 @@ export default function App() {
         else if (tracer) leaveTrace()
         else if (site) setSite(undefined)
         else if (lab?.snapshot().founding) lab.setFounding(false)
-        else if (lab) dismiss()
+        else if (lab || sky) dismiss()
         else if (expedition) finishFlight()
         else if (scene && epoch) time(epoch)
         else if (epoch) leaveTime()
@@ -1307,6 +1384,11 @@ export default function App() {
       if (lab && k === " " && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault()
         lab.play()
+        return
+      }
+      if (sky && k === " " && !(e.target instanceof HTMLButtonElement)) {
+        e.preventDefault()
+        sky.play(!sky.snapshot().playing)
         return
       }
       if (expedition && k === " " && !(e.target instanceof HTMLButtonElement)) {
@@ -1360,6 +1442,7 @@ export default function App() {
         (sheet || traced ? " has-detail" : "") +
         (tracer ? " trace-mode" : "") +
         (lab ? " realm-mode" : "") +
+        (sky ? " sky-mode" : "") +
         (epoch ? " history-mode" : "") +
         (scene ? " story-mode" : "") +
         (expedition ? " on-flight" : "") +
@@ -1436,6 +1519,14 @@ export default function App() {
               notify={notify}
             />
             <IconButton
+              label={skyText.title}
+              className="round glass sky-btn"
+              aria-pressed={!!sky}
+              onClick={() => (sky ? dismiss() : void startSky())}
+            >
+              <SunMoon size={19} />
+            </IconButton>
+            <IconButton
               label="Guardados"
               className="round glass saved-btn"
               onClick={() => openCatalog({ tab: "guardados" })}
@@ -1467,6 +1558,11 @@ export default function App() {
           <Settings
             {...{ layers, hardware, spin, enabled, setEnabled, hide, cycle, setCycle, sunset }}
             range={pose.range}
+            sky={() => void startSky()}
+            setQuality={(level) => {
+              store("quality", level)
+              setLayers((prev) => ({ ...prev, ...qualityOf(level) }))
+            }}
             onClose={close}
             setLayer={changeLayer}
             setSpin={(v) => {
@@ -1476,7 +1572,7 @@ export default function App() {
             }}
           />
         )}
-        {!sheet && !expedition && !tracer && !lab && !air && (
+        {!sheet && !expedition && !tracer && !lab && !air && !sky && (
           <LayerDock
             state={world}
             open={panel === "layers"}
@@ -1593,6 +1689,19 @@ export default function App() {
               <WorldBar lab={lab} home={() => lab.change(firstPlan)} />
             )}
           </>
+        ) : sky ? (
+          <SkyPanel
+            sky={sky}
+            areas={map.current?.reach ?? []}
+            atlas={atlas}
+            centre={pose}
+            layers={layers}
+            setLayer={changeLayer}
+            layout={frameStory}
+            go={visitMoment}
+            share={shareSky}
+            close={dismiss}
+          />
         ) : expedition && atlas ? (
           <Flight
             key={expedition.course.border.pair}
@@ -1694,7 +1803,7 @@ export default function App() {
         <NavControls {...{ globe, home, pose, setPose, hardware }} />
         <Footer
           {...{ pose, hide, random }}
-          selected={sheet || !!epoch || !!expedition || !!tracer || !!lab}
+          selected={sheet || !!epoch || !!expedition || !!tracer || !!lab || !!sky}
           onlineIssue={localOnly}
           explore={() => openCatalog()}
           help={() => open("help")}

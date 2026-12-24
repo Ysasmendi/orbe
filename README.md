@@ -26,6 +26,20 @@ El buscador reconoce países, códigos, parejas de vecinos, accidentes geográfi
 
 [![El Everest al amanecer con la frontera entre China y Nepal](docs/amanecer.jpg)](https://orbe.jaimedelatorre.com/#viaje/everest/amanecer)
 
+## La Tierra ahora mismo
+
+Pulsa el sol de la esquina o abre [**Cielo**](https://orbe.jaimedelatorre.com/#cielo). El globo se ilumina como lo está haciendo el Sol en este instante. En la mitad oscura brillan las ciudades.
+
+[![Europa y África al anochecer con las luces de las ciudades, el aire iluminado y las estrellas](docs/cielo.jpg)](https://orbe.jaimedelatorre.com/#cielo)
+
+- **Reproducir** hace girar la Tierra bajo el Sol a tres velocidades. También puedes elegir la hora y el día del año.
+- **Próximos eclipses de Sol** te lleva a la sombra de la Luna. La línea dorada une los lugares donde el eclipse es central. Prueba el [2 de agosto de 2027](https://orbe.jaimedelatorre.com/#cielo/2027-08-02T10:06Z/25.50,33.20,16000).
+- **Las estaciones** muestra los equinoccios y solsticios, con la noche polar y el sol de medianoche.
+- Toca un lugar para saber a qué hora sale y se pone el Sol, y qué parte tapa un eclipse. Las horas son las de tu dispositivo.
+- El enlace guarda el instante y el encuadre.
+
+El Sol, la Luna y 13.910 estrellas están en su sitio, con la Vía Láctea detrás. Las nubes son un mapa fijo en movimiento, no el tiempo de hoy. Las auroras siguen la zona habitual en torno a los polos magnéticos y no son un pronóstico. El aire se dibuja unas seis veces más grueso para que se vea.
+
 ## Pilota tú
 
 En **Explorar → [Pilota tú](https://orbe.jaimedelatorre.com/#volar)** hay nueve vuelos a ras de suelo: el Cervino, la Brecha de Roldán, los Arribes del Duero, el cañón de Santa Elena, Iguazú, Wadi Rum, el Fitz Roy, las cataratas Victoria y el Everest. Un planeador sigue la ruta por su cuenta. Arrastra el paisaje o usa las flechas y tomas los mandos. Si te acercas demasiado al suelo, el avión sube solo. Al pasar por cada lugar aparece una nota con su fecha y su fuente, y al final un resumen con el perfil recorrido y las fronteras cruzadas.
@@ -199,8 +213,9 @@ La clasificación combina interpretación histórica con estimaciones sobre la f
 
 - El motor usa WebGL 2, Three.js y una malla esférica con casquetes polares. A escala continental reserva más vértices para las zonas montañosas y simula la luz sobre las laderas según su orientación, la curvatura del terreno y las cumbres que se interponen entre cada punto y el sol. La nieve y la vegetación son interpretaciones cartográficas. Si WebGL 2 no está disponible, se usa una proyección interactiva sobre Canvas sin desplazamiento del terreno.
 - Las **curvas de nivel** marrones unen puntos de la misma altitud. En WebGL, el intervalo cambia entre 100, 250 y 500 metros con el zoom. Las teselas de detalle comparten muestras de elevación en sus bordes. El motor decodifica cada altura antes de interpolarla para que el redondeo de los canales de color no produzca curvas falsas.
-- La base local combina ETOPO 2022 a 60 segundos de arco, colores de NASA Blue Marble y cartografía física de Natural Earth. **Calidad Ultra** aumenta la densidad de la malla, la resolución de imagen y el muestreo de sombras y nubes según las capacidades del dispositivo.
-- El reloj solar simula un equinoccio en el meridiano central. Puedes elegir la hora o reproducir el día completo. La luz, la bruma, las nubes volumétricas y los reflejos en el agua son simulaciones. El tiempo meteorológico y las imágenes de satélite no son en directo.
+- La base local combina ETOPO 2022 a 60 segundos de arco, colores de NASA Blue Marble y cartografía física de Natural Earth. En **Ajustes del mapa → Calidad**, **Ultra** aumenta la densidad de la malla, la resolución de imagen y el muestreo de sombras y nubes según las capacidades del dispositivo. **Ligera** simplifica el aire, las nubes y el océano. Orbe la activa por su cuenta si nota que el giro va a tirones.
+- Las luces nocturnas son la mediana de cinco composiciones mensuales del satélite VIIRS, de septiembre de 2024 a marzo de 2025. Muestran luz, no población.
+- Fuera de **Cielo**, el reloj solar simula un equinoccio en el meridiano central. Puedes elegir la hora o reproducir el día completo. La luz, la bruma, las nubes volumétricas y los reflejos en el agua son simulaciones. El tiempo meteorológico y las imágenes de satélite no son en directo.
 - Al acercarte, el navegador puede solicitar elevación a Mapzen Terrain Tiles en AWS, cobertura de suelo a ESA WorldCover a través de Terrascope y textura de Sentinel-2 a EOxCloudless 2016. Una máscara limita el uso de las imágenes a superficies naturales. La cobertura, su precisión y la resolución varían por zona. Pueden quedar trazas de actividad humana. Puedes quitar la **Textura satelital**. Hay teselas de detalle incluidas para una selección de vuelos. Si falla la red, se conserva la mejor vista local disponible.
 - En el Everest, el Teide, el Aneto, el Aconcagua, el Mont Blanc, el Kilimanjaro, el Fuji y los paisajes de los vuelos pilotados se añade una toma local de **Sentinel-2 de 2023, 2024 o 2025**, calculada a partir de las bandas de 10 m para conservar la textura en nieve y roca. Consulta las fechas de adquisición exactas en las fuentes. Los enlaces de un viaje admiten `/amanecer` y `/atardecer` al final.
 - Desactiva **Detalle en línea** para impedir nuevas solicitudes de cartografía a terceros. Los lugares guardados, tus trazados, el nivel de relieve y el volumen se conservan en el almacenamiento local de ese navegador. No hay cuentas, geolocalización ni analítica.

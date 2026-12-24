@@ -16,6 +16,10 @@ test.beforeEach(async ({ page }) => {
 test("a visitor chooses a flight, takes the controls, hands them back and leaves", async ({ page }) => {
   const errors: string[] = []
   page.on("pageerror", (e) => errors.push(e.message))
+  // A shader that does not compile only shows up here.
+  page.on("console", (m) => {
+    if (m.type() === "error" && !m.text().startsWith("Failed to load resource")) errors.push(m.text())
+  })
   await page.goto("./")
   await expect(page.locator(".globe")).toHaveAttribute("data-loaded", "true", { timeout: 25000 })
   await button(page, "Explorar").click()

@@ -60,7 +60,7 @@ export class CanvasRenderer implements Painter {
     this.ctx.canvas.height = Math.round(h * this.ratio)
   }
 
-  draw({ view, layers, moving, time, allowDownload, world }: RenderState) {
+  draw({ view, layers, moving, time, allowDownload, world, heavens, studio }: RenderState) {
     const base = this.tiles.base?.color
     if (!base) return
     const cells = view.range < 6500 ? visibleCells(view) : []
@@ -104,7 +104,10 @@ export class CanvasRenderer implements Painter {
     const f = view.opticalFocal * ratio
     const local = 1 - smooth(500, 6600, range)
     const edge = eye[0] ** 2 + eye[1] ** 2 + eye[2] ** 2 - R * R
-    const sun = back.map((val, i) => (0.78 * val + 0.62 * up[i] - 0.65 * right[i]) / 1.19)
+    const sun = heavens.sun
+    const night = this.tiles.night
+    if (night) night.data ??= readImage(night.bitmap, 2048)
+    const lamps = layers.lamps && !studio ? night?.data : undefined
     const settled = world?.pixels
     const front = world ? world.progress() * 65535 : 0
     const tints = world?.snapshot().nations.map(({ colour }) => {
@@ -159,7 +162,13 @@ export class CanvasRenderer implements Painter {
         }
         const facing = Math.sqrt(det / len) / R
         const lum = x * sun[0] + y * sun[1] + z * sun[2]
-        const light = (0.36 + 0.74 * smooth(-0.42, 1, lum)) * (1 - local) + local
+        const day = 0.2 + 0.86 * smooth(-0.14, 0.42, lum)
+        const light = (studio ? Math.max(0.6, day) : day) * (1 - local) + local
+        const dusk = lamps ? (1 - smooth(-0.1, 0.03, lum)) * (1 - local) : 0
+        const lamp =
+          dusk && lamps
+            ? lamps.rgba[4 * (Math.floor(lat * lamps.h) * lamps.w + Math.floor(lon * lamps.w))] * dusk
+            : 0
         const haze = (1 - facing) ** 5 * (1 - local)
         const cloud =
           c && layers.clouds
@@ -181,7 +190,8 @@ export class CanvasRenderer implements Painter {
         for (let t = 0; t < 3; t++) {
           let color = sample(image, sx, sy, t) * shadeFactor * (1 - cloud) + 255 * cloud
           if (tint) color = color * 0.45 + tint[t] * 0.45
-          output.data[index + t] = color * light + haze * (t === 0 ? 78 : t === 1 ? 150 : 230)
+          output.data[index + t] =
+            color * light + haze * light * (t === 0 ? 78 : t === 1 ? 150 : 230) + lamp * [1.5, 1, 0.5][t]
         }
         output.data[index + 3] = 255
       }

@@ -1,4 +1,5 @@
 varying vec3 vPosition;
+uniform float orbital;
 
 vec3 cloudLayer(vec3 sky,vec3 dir,vec3 up,float elevation,float h,float mu){
   // March a shallow layer above the visible horizon, with oblique rays
@@ -50,10 +51,41 @@ vec4 localSky(vec3 dir){
   return vec4(sky,opacity);
 }
 
+// The ring of air around the disc, with the faint green airglow above the
+// night side.
+vec4 limb(vec3 dir){
+  vec3 origin=cameraPosition/6371.0088;
+  float b=dot(origin,dir), c=dot(origin,origin);
+  float closest=sqrt(max(0.,c-b*b));
+  float inside=b*b-c+AIR_TOP*AIR_TOP;
+  if(inside<=0.)return vec4(0.);
+  float half_=sqrt(inside);
+  float from=max(0.,-b-half_), to=-b+half_;
+  // Rays that hit the ground are covered by the terrain. End at the sphere
+  // so that no light leaks from the far side while tiles are loading.
+  float hit=b*b-c+1.;
+  if(hit>0.)to=-b-sqrt(hit);
+  vec3 through;
+  vec3 light=scatter(origin,dir,from,to,fine<.5?8.:fine<1.5?14.:20.,through);
+  vec3 side=normalize(origin-dir*b);
+  light*=adapted(moonShade(side*6371.0088));
+  float dark=1.-smoothstep(-.24,.02,dot(side,sun));
+  float band=exp(-pow((closest-1.021)/.0042,2.));
+  light+=dark*(vec3(.05,.115,.062)*band+vec3(.012,.026,.06)*exp(-max(0.,closest-1.)/.011));
+  light=expose(light*1.12);
+  float cover=max(1.-dot(through,vec3(.2,.5,.3)),min(1.,max(light.r,max(light.g,light.b))));
+  cover*=smoothstep(AIR_TOP,AIR_TOP-.008,closest);
+  return vec4(light/max(cover,.001),cover);
+}
+
 void main(){
   vec3 dir=normalize(vPosition-cameraPosition);
   if(localView>=.999){
     gl_FragColor=localSky(dir);
+    return;
+  }
+  if(orbital>=1.){
+    gl_FragColor=limb(dir);
     return;
   }
   float distanceToCenter=length(cross(cameraPosition,dir));
@@ -72,5 +104,6 @@ void main(){
   blue*=daylight;
   vec4 glow=vec4(blue,min(1.,light*daylight));
   if(localView>0.)glow=mix(glow,localSky(dir),localView);
+  if(orbital>0.)glow=mix(glow,limb(dir),orbital);
   gl_FragColor=glow;
 }
