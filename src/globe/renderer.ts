@@ -519,7 +519,7 @@ export class GlobeRenderer implements Painter {
     u.nightMap.value = night ? this.texture(night, false, true) : this.empty
     u.lamps.value = night && layers.lamps ? 1 : 0
     u.highQuality.value = layers.ultra && !coarse && !this.lowPower
-    u.fine.value = this.lowPower || layers.lite || coarse ? 0 : u.highQuality.value ? 2 : 1
+    u.fine.value = this.lowPower || layers.lite || coarse || detail < 0.5 ? 0 : u.highQuality.value ? 2 : 1
     this.firmament.update(view, heavens, {
       pixel: this.sharpness,
       aurora: layers.aurora && u.fine.value > 0 && u.orbital.value > 0 && !studio,

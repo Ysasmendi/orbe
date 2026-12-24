@@ -1,7 +1,7 @@
 import { angular, fromWorld, R, RAD, toWorld } from "../geo.ts"
 import type { Position } from "../geo.ts"
 import type { Projection } from "./camera.ts"
-import { download, planet } from "../device.ts"
+import { download, planet, roomForDetail } from "../device.ts"
 import { ancestor, tileId } from "./quadtree.ts"
 import { RegionalMesh, heightSample } from "./relief.ts"
 import { terrainElevation } from "./terrain.ts"
@@ -277,6 +277,10 @@ export class TileCache {
     if (signal.aborted) return
     this.base = { id: "base", color, height, remote: false }
     this.invalidate()
+    void roomForDetail.then(() => this.refine(color, signal))
+  }
+
+  private refine(color: Raster, signal: AbortSignal) {
     if (this.supportsLargeTexture()) {
       raster(planet("globe"), signal, false, "low")
         .then((fine) => {

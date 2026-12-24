@@ -27,7 +27,7 @@ import { categories, fetchAreas, fetchAtlas, types } from "./atlas"
 import type { Areas, Atlas, Category, Selection } from "./atlas"
 import { byChapter, chapters, forMap, fromLink, linkOf } from "./explore"
 import type { Destination } from "./explore"
-import { planetArrived } from "./device"
+import { linesArrived, planetArrived } from "./device"
 import { HOME, R, angular, clamp, coordinate, wrap } from "./geo"
 import { panoramas, reliefLevels } from "./globe/camera"
 import type { Pose, Viewport, Panorama } from "./globe/camera"
@@ -270,6 +270,7 @@ export default function App() {
         // otherwise share the bandwidth and delay the first view.
         await planetArrived
         const data = await fetchAtlas()
+        linesArrived()
         if (!mounted) return
         setAtlas(data)
         let areas: Areas = []
