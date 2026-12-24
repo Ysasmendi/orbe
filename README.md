@@ -137,6 +137,10 @@ npm run preview
 
 Sirve el contenido de `dist/` por HTTP o HTTPS. Los recursos usan rutas relativas y los destinos viven en el fragmento de la URL. La compilación añade en `traza/` una página pequeña por frontera para que los retos compartidos tengan título e imagen propios. `mundo.html` hace lo mismo con los mundos simulados. Funciona también en un subdirectorio, sin reescrituras de rutas. Ejemplos de entrada son `/#viaje/everest`, `/#frontera/ESP-FRA`, `/#pais/CHL` y `/#paisaje/q208081`.
 
+### Dos idiomas
+
+`index.html` está en español y `en.html`, que se genera al compilar, en inglés. Cada texto se escribe en los dos idiomas a la vez con `t("Cerrar", "Close")`, de `src/i18n.ts`. Los nombres que no cambian van con `same("Orbe")`. Los textos largos viven en dos archivos con la misma estructura, `algo.es.ts` y `algo.en.ts`, o en `datos.json` y `en/datos.json`, para descargar solo el idioma que se usa. `npm test` señala el archivo y la línea de cualquier texto que se quede en un solo idioma y comprueba que las cifras coinciden.
+
 ### Controles
 
 En un **trackpad**, desliza dos dedos en horizontal para girar y en vertical para acercar o alejar. También puedes pellizcar para ajustar el zoom sobre el punto señalado. Mantén **Mayús** y desliza dos dedos en vertical para cambiar la inclinación. Con Mayús y arrastre puedes combinar ambos ángulos.
