@@ -221,6 +221,10 @@ export class TileCache {
     return this.requests.size > 0 || this.pending.length > 0
   }
 
+  /** How long without a new tile before a sharp picture is drawn anyway. A
+   * slow frame holds back the tiles too, so it must not count as a pause. */
+  patience = 1600
+
   get previewing() {
     return this.streaming && this.preview
   }
@@ -233,7 +237,7 @@ export class TileCache {
     this.settle = setTimeout(() => {
       this.preview = false
       if (this.streaming && !this.life.signal.aborted) this.invalidate()
-    }, 1600)
+    }, this.patience)
   }
 
   private focus(place: Summit | undefined, allowDownload: boolean) {
