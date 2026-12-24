@@ -14,6 +14,10 @@ import { GlobeRenderer, initialLayers } from "./renderer.ts"
 import type { Painter, Layers } from "./renderer.ts"
 
 import type { Expedition } from "./flight.ts"
+import { seatOf } from "./pilot.ts"
+import type { Pilot } from "./pilot.ts"
+import { Signs } from "./signs.ts"
+import type { Named } from "./signs.ts"
 import type { Tracer } from "./tracer.ts"
 import type { Lab } from "../worlds/lab.ts"
 import type { Sketch } from "../quest/sketch.ts"
@@ -63,6 +67,8 @@ export class Globe {
   readonly relief: Promise<Pixels | undefined>
   touring = false
   expedition?: Expedition
+  private pilot?: Pilot
+  private signs?: Signs
   private tracer?: Tracer
   private unsubscribe?: () => void
   private lab?: Lab
@@ -193,7 +199,7 @@ export class Globe {
       hour: solarHour(this.light().sun, lon),
       surface: this.painter.tiles.material(this.rig.pose),
       height: this.painter.tiles.elevation(this.rig.pose),
-      moving: !!(this.expedition?.playing || this.touring || this.rig.flying),
+      moving: !!(this.pilot || this.expedition?.playing || this.touring || this.rig.flying),
     }
   }
 
@@ -226,6 +232,42 @@ export class Globe {
     if (!quest !== !this.quest) this.hideHover()
     this.quest = quest
     this.linesDirty = true
+  }
+
+  /** Put someone at the controls, or bring the camera back into orbit. */
+  takeOff(pilot?: Pilot, places: Named[] = []) {
+    const last = this.pilot
+    this.pilot = pilot
+    this.signs = pilot && new Signs(pilot, places)
+    this.clearInput()
+    this.hideHover()
+    this.rig.seat = undefined
+    if (pilot) {
+      pilot.steady = this.rig.reducedMotion
+      this.rig.move(pilot.approach())
+    } else if (last?.seated) {
+      this.rig.cancel()
+      this.rig.follow(last.pose())
+      this.lastMove = performance.now()
+    }
+    this.node.classList.toggle("piloting", !!pilot)
+    this.redraw()
+  }
+
+  countryAt = (p: Position) => countryAt(this.areas, p)
+
+  // The orbit first carries the camera to the start. Then the pilot sits.
+  private fly3d(dt: number) {
+    const { rig, pilot } = this
+    if (!pilot || (!pilot.seated && rig.flying)) return
+    if (!pilot.seated) {
+      pilot.board(seatOf(rig.projection.eye, rig.pose, rig.projection.fov, this.layers.prominence))
+      rig.seat = pilot.seat
+    }
+    pilot.portrait = rig.height > rig.width
+    const moved = pilot.tick(dt)
+    if (moved) rig.follow(pilot.pose())
+    return moved
   }
 
   /** Put the marks of a visitor's story on the globe. */
@@ -355,6 +397,7 @@ export class Globe {
       refresh: true,
       allowDownload: false,
       world: this.lab,
+      cast: this.cast(),
       heavens: this.light(),
       studio: this.studio,
     })
@@ -417,8 +460,9 @@ export class Globe {
     if (this.dirty && rig.pose.range < 150) rig.refresh()
     rig.setTerrainElevation(terrain ? painter.tiles.elevation(rig.pose) : 0)
     const wasFlying = !!rig.flying
-    const motion = rig.tick(now, dt)
-    const following = !wasFlying && this.expedition?.tick(dt)
+    const piloted = this.fly3d(dt)
+    const motion = !this.pilot?.seated && rig.tick(now, dt)
+    const following = piloted || (!wasFlying && this.expedition?.tick(dt))
     const moved = motion || !!following
     // A very slow orbit for unattended stops. Tile loading still runs at
     // full detail. Respect reduced motion and skip software GPU drivers.
@@ -471,8 +515,11 @@ export class Globe {
         moving: !!(this.lastMove || rig.flying) && (painter.lowPower || !rig.reducedMotion || !!following),
         refresh: this.dirty || moved,
         allowDownload:
-          !rig.flying && (!this.lastMove || rig.reducedMotion || !!following) && !this.pointers.size,
+          !rig.flying &&
+          (!this.lastMove || rig.reducedMotion || !!following) &&
+          (!this.pointers.size || !!this.pilot),
         world: this.lab,
+        cast: this.cast(),
         heavens: this.light(),
         studio: this.studio,
       })
@@ -485,7 +532,10 @@ export class Globe {
     // The real line is unrolled over a couple of seconds after comparing.
     const reveal = this.tracer?.progress(now) ?? 0
     const appearing = !!this.board && this.board.progress(now) < 1
-    if (this.linesDirty || moved || appearing || (reveal > 0 && reveal < 1)) {
+    if (this.pilot?.seated) {
+      if (this.linesDirty || moved) this.borders.sign(this.signs!, view, this.pilot, this.ground)
+      this.linesDirty = false
+    } else if (this.linesDirty || moved || appearing || (reveal > 0 && reveal < 1)) {
       this.borders.draw(this.atlas, this.areas, view, painter.tiles, {
         ...this.style,
         hover: this.hover,
@@ -516,6 +566,15 @@ export class Globe {
     }
   }
 
+  private cast() {
+    if (!this.pilot?.seated) return
+    return {
+      craft: this.pilot.craft(),
+      borders: this.atlas?.sections ?? [],
+      walls: this.style.enabled,
+    }
+  }
+
   private point(e: MouseEvent): Pixel {
     const box = this.node.getBoundingClientRect()
     return { x: e.clientX - box.left, y: e.clientY - box.top }
@@ -534,6 +593,7 @@ export class Globe {
   private down = (e: PointerEvent) => {
     if (e.button < 0 || e.button > 2) return
     if (e.button === 1) e.preventDefault()
+    if (this.pilot) return this.grip(e)
     this.expedition?.interrupt()
     this.events.interrupt()
     this.hideHover()
@@ -570,12 +630,39 @@ export class Globe {
     }
   }
 
+  // One finger or the main button is the stick. Any other turns the head.
+  private grip(e: PointerEvent) {
+    if (!this.pilot?.seated) return
+    const pt = this.point(e)
+    this.node.setPointerCapture(e.pointerId)
+    this.pointers.set(e.pointerId, {
+      ...pt,
+      id: e.pointerId,
+      start: pt,
+      started: performance.now(),
+      orbit: e.button !== 0 || e.shiftKey || e.ctrlKey || this.pointers.size > 0,
+      touch: e.pointerType === "touch",
+      moved: false,
+    })
+  }
+  private steer(p: Pointer, point: Pixel) {
+    const { pilot } = this
+    if (p.orbit) pilot?.glance((point.x - p.x) * 0.3, (p.y - point.y) * 0.22)
+    else {
+      const reach = Math.min(170, this.rig.width * 0.22)
+      const axis = (d: number) => (Math.sign(d) * Math.max(0, Math.abs(d) - 5)) / reach
+      pilot?.steer("pointer", axis(point.x - p.start.x), axis(p.start.y - point.y))
+    }
+    Object.assign(p, point)
+  }
+
   private startPair() {
     const [a, b] = this.pointers.values()
     this.pair = this.pointers.size === 2 ? new TouchPair(a, b) : undefined
   }
 
   private clearInput = () => {
+    this.pilot?.release()
     this.stopTap()
     this.gesture = this.pair = undefined
     this.pointers.clear()
@@ -590,6 +677,7 @@ export class Globe {
   private move = (e: PointerEvent) => {
     const point = this.point(e)
     const original = this.pointers.get(e.pointerId)
+    if (this.pilot) return original && this.steer(original, point)
     if (!original) {
       if (this.pointers.size || e.pointerType === "touch" || this.rig.flying || this.expedition) return
       if (this.lab || this.quest || this.sky) return
@@ -683,6 +771,11 @@ export class Globe {
     const ended = this.pointers.get(e.pointerId)
     if (!ended) return
     this.pointers.delete(e.pointerId)
+    if (this.pilot) {
+      if (ended.orbit) this.pilot.settle()
+      else this.pilot.steer("pointer", 0, 0)
+      return
+    }
     if (ended.pen) this.board?.end()
     if (ended.grip) this.board?.drop()
     this.startPair()
@@ -696,7 +789,7 @@ export class Globe {
     if (!p) return
     this.cancel(e)
     const now = performance.now()
-    if (this.pointers.size || p.orbit) return
+    if (this.pilot || this.pointers.size || p.orbit) return
     if (this.board && !p.moved) {
       const at = this.point(e)
       const touched = this.board.near(at, p.touch ? 9 : 0)
@@ -779,6 +872,7 @@ export class Globe {
 
   private wheel = (e: WheelEvent) => {
     e.preventDefault()
+    if (this.pilot) return this.pilot.accelerate(Math.exp(-clamp(e.deltaY, -120, 120) * 0.0016))
     if (this.gesture || this.pointers.size) return
     const action = this.trackpad.read(e, this.rig.height)
     if (!action) return
@@ -790,6 +884,7 @@ export class Globe {
   // Touchscreen contacts are handled above and must not be applied twice.
   private webkitGesture = (event: Event) => {
     event.preventDefault()
+    if (this.pilot) return
     if (event.type === "gestureend" || this.pointers.size) {
       this.gesture = undefined
       return
@@ -813,7 +908,7 @@ export class Globe {
   }
 
   private key = (e: KeyboardEvent) => {
-    if (e.ctrlKey || e.altKey || e.metaKey) return
+    if (e.ctrlKey || e.altKey || e.metaKey || this.pilot) return
     const distance = Math.min(this.rig.width, this.rig.height) * 0.14
     const direction: Record<string, [number, number]> = {
       ArrowLeft: [1, 0],
@@ -855,16 +950,19 @@ export class Globe {
   }
 
   turn(bearing: number, tilt: number) {
+    if (this.pilot) return
     this.manual()
     this.rig.turnBy(bearing, tilt)
   }
 
   orient(tilt: number, bearing: number) {
+    if (this.pilot) return
     this.manual()
     this.rig.orient(tilt, bearing)
   }
 
   zoom(factor: number, point?: Pixel) {
+    if (this.pilot) return
     this.manual()
     this.rig.zoomBy(factor, point)
   }

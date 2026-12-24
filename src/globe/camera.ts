@@ -7,10 +7,14 @@ export type Pixel = { x: number; y: number }
 // The remaining viewport can change while a story is open, e.g. when
 // the reader is folded or a mobile timeline gains a second row.
 export type Viewport = Pixel & { width: number; height: number }
+/** Where the pilot's eyes are. Altitude is in kilometres above the sea. */
+export type Seat = Position & { altitude: number; bearing: number; pitch: number; roll: number; fov: number }
 export type ScreenPoint = Pixel & { visible: boolean; facing: number }
 export const MIN_RANGE = 10
 export const MAX_TILT = 81
 export const FOV = 30
+/** Reach of a pilot's view for detail, shadows and haze, in kilometres. */
+export const REACH = 14
 export const defaultTilt = (range: number) =>
   18 * (1 - smooth(15, 1400, range)) + 29 * (1 - smooth(4200, 8500, range))
 
@@ -80,6 +84,9 @@ export class Projection {
   }
   range = 0
   prominence = 1
+  fov = FOV
+  /** The view is from a seat in the air, not from an orbit around a target. */
+  seated = false
   get verticalScale() {
     return reliefScale(this.range, this.prominence)
   }
@@ -92,6 +99,8 @@ export class Projection {
   update(pose: Pose, width: number, height: number, dx: number, dy: number, elevation: number) {
     const { lon, lat, bearing, tilt, range } = pose
     this.origin = { lon, lat }
+    this.seated = false
+    this.fov = FOV
     this.width = width
     this.height = height
     this.cx = width / 2 + dx
@@ -119,6 +128,46 @@ export class Projection {
       this.back[i] = u[i] * Math.cos(a) - along * Math.sin(a)
       this.eye[i] = u[i] * (R + elevation) + this.back[i] * range * this.lens
     }
+  }
+
+  // Level of detail, shadows and haze are all tuned by the distance to a
+  // target. A pilot has none, so place it at a fixed reach straight ahead.
+  sit(seat: Seat, width: number, height: number) {
+    const { lon, lat, bearing, pitch, roll, fov } = seat
+    this.seated = true
+    this.fov = fov
+    this.lens = 1
+    this.range = REACH
+    this.targetZ = 0
+    this.width = width
+    this.height = height
+    this.cx = width / 2
+    this.cy = height / 2
+    this.focal = height / 2 / Math.tan((fov * RAD) / 2)
+    this.planeScale = Math.hypot(this.focal, this.cx, this.cy)
+    const u = unit(lon, lat)
+    const east = unit(lon + 90, 0),
+      north = unit(lon, lat + 90)
+    const b = bearing * RAD,
+      a = pitch * RAD,
+      c = roll * RAD
+    const r = R + seat.altitude * this.verticalScale
+    for (let i = 0; i < 3; i++) {
+      const along = north[i] * Math.cos(b) + east[i] * Math.sin(b)
+      const side = east[i] * Math.cos(b) - north[i] * Math.sin(b)
+      const over = u[i] * Math.cos(a) - along * Math.sin(a)
+      this.back[i] = -along * Math.cos(a) - u[i] * Math.sin(a)
+      this.right[i] = side * Math.cos(c) - over * Math.sin(c)
+      this.up[i] = over * Math.cos(c) + side * Math.sin(c)
+      this.eye[i] = u[i] * r
+    }
+    const ahead = (REACH * 0.55) / R
+    const [x, y, z] = u.map((v, i) => {
+      const along = north[i] * Math.cos(b) + east[i] * Math.sin(b)
+      return v * Math.cos(ahead) + along * Math.sin(ahead)
+    })
+    this.origin = geographic(x, y, z)
+    this.normal = [x, y, z]
   }
 
   project(lon: number, lat: number, km = 0): ScreenPoint {
@@ -256,6 +305,8 @@ export class CameraRig {
   autoSpin = false
   sheet = false
   readingArea?: Viewport
+  /** While someone is at the controls, this places the camera. */
+  seat?: () => Seat
   sampleGround?: (p: Position) => number
   /** How far the camera may go from a place while somebody looks for it. */
   leash?: Position & { km: number; range: number }
@@ -305,6 +356,10 @@ export class CameraRig {
   }
 
   refresh() {
+    if (this.seat) {
+      this.projection.sit(this.seat(), this.width, this.height)
+      return
+    }
     if (this.leash && !this.flying) this.restrain(this.leash)
     const effective = { ...this.pose }
     const update = () =>

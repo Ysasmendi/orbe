@@ -12,14 +12,20 @@ type Collections = {
   profiles: Record<string, number[][]>
 }
 const pending: Partial<Record<keyof Collections, Promise<unknown>>> = {}
+async function load(path: string): Promise<unknown> {
+  const response = await fetch(path)
+  if (!response.ok) throw new Error(path)
+  return response.json()
+}
 export function fetchBook<K extends keyof Collections>(key: K): Promise<Collections[K]> {
   if (!pending[key]) {
-    pending[key] = fetch(
-      key === "chronicles" ? localized("./atlas/chronicles.json") : "./atlas/" + key + ".json",
-    )
-      .then((r) => {
-        if (!r.ok) throw new Error(key)
-        return r.json()
+    const spanish = "./atlas/" + key + ".json"
+    const path = key === "chronicles" ? localized(spanish) : spanish
+    pending[key] = load(path)
+      // A chronicle in Spanish is better than none.
+      .catch((err) => {
+        if (path === spanish) throw err
+        return load(spanish)
       })
       .catch((err) => {
         delete pending[key]
