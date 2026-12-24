@@ -1,0 +1,56 @@
+name: Pruebas
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  rapidas:
+    name: Datos y cálculos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  navegador:
+    name: Navegador (${{ matrix.parte }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      # Una imagen por software tarda más. Se repite una vez lo que falle.
+      - run: npm run test:e2e -- --fully-parallel --shard=${{ matrix.parte }}/4 --retries=1
+        env:
+          LC_ALL: C.UTF-8
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: capturas-${{ matrix.parte }}
+          path: test-results
+          retention-days: 7

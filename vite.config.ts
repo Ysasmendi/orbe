@@ -1,10 +1,11 @@
 import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
+import { languages } from "./tools/languages.ts"
 import { previewPages } from "./tools/previews.ts"
 
 export default defineConfig({
   base: "./",
-  plugins: [react(), previewPages()],
+  plugins: [react(), previewPages(), languages()],
   build: {
     target: "es2022",
     rolldownOptions: {
