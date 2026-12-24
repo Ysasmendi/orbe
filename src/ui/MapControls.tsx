@@ -1,5 +1,6 @@
 import {
   Aperture,
+  Download,
   Eclipse,
   Focus,
   Moon,
@@ -298,6 +299,7 @@ export function Settings({
   enabled,
   setEnabled,
   hide,
+  offline,
   onClose,
   sky,
   setQuality,
@@ -314,6 +316,7 @@ export function Settings({
   enabled: boolean
   setEnabled: (v: boolean) => void
   hide: () => void
+  offline: () => void
   onClose: () => void
   sky: () => void
   setQuality: (level: number) => void
@@ -479,6 +482,10 @@ export function Settings({
               "This browser is using the view without WebGL. The 3D relief needs graphics acceleration.",
             )}
       </p>
+      <button className="settings-hide" onClick={offline}>
+        <Download size={16} />
+        {t("Instalar y usar sin conexión", "Install and use offline")}
+      </button>
       <button
         className="settings-hide"
         aria-label={t("Ocultar controles", "Hide controls")}

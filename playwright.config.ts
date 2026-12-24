@@ -14,6 +14,9 @@ export default defineConfig({
     viewport: { width: 1180, height: 760 },
     reducedMotion: "reduce",
     locale: "es-ES",
+    // The stored copy would hide the requests that tests intercept. It has
+    // its own test in offline.e2e.ts.
+    serviceWorkers: "block",
     // A returning visitor. The first visit has its own test.
     storageState: {
       cookies: [],

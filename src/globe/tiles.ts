@@ -1,7 +1,7 @@
 import { angular, fromWorld, R, RAD, toWorld } from "../geo.ts"
 import type { Position } from "../geo.ts"
 import type { Projection } from "./camera.ts"
-import { download, planet } from "../device.ts"
+import { download, planet, roomForDetail } from "../device.ts"
 import { ancestor, tileId } from "./quadtree.ts"
 import { RegionalMesh, heightSample } from "./relief.ts"
 import { terrainElevation } from "./terrain.ts"
@@ -81,6 +81,8 @@ export function trimTileCache(
     release(tile)
   }
 }
+
+export const demUrl = (id: string) => "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/" + id + ".png"
 
 // EOxCloudless 2016, CC BY 4.0. WMTS addresses rows before columns.
 // The unsuffixed layer is intentional. Later vintages have different terms.
@@ -275,6 +277,10 @@ export class TileCache {
     if (signal.aborted) return
     this.base = { id: "base", color, height, remote: false }
     this.invalidate()
+    void roomForDetail.then(() => this.refine(color, signal))
+  }
+
+  private refine(color: Raster, signal: AbortSignal) {
     if (this.supportsLargeTexture()) {
       raster(planet("globe"), signal, false, "low")
         .then((fine) => {
@@ -440,11 +446,7 @@ export class TileCache {
           : type === "cover"
             ? raster(bundled ?? coverUrl(id.slice(6)), signal, true).then((cover) => ({ cover, id }))
             : type === "dem"
-              ? raster(
-                  bundled ?? "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/" + id + ".png",
-                  signal,
-                  true,
-                ).then((height) => {
+              ? raster(bundled ?? demUrl(id), signal, true).then((height) => {
                   if (!bundled && hasVoid(height.data!, Number(id.split("/")[0]))) {
                     height.bitmap.close()
                     throw new VoidTile()

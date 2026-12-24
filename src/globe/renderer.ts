@@ -92,6 +92,8 @@ export type RenderState = {
   time: number
   moving: boolean
   allowDownload: boolean
+  /** Share of the full resolution, below 1 while a modest device moves. */
+  detail?: number
   refresh: boolean
   world?: Painted
   /** Territories of the past, one flat texture for each date. */
@@ -150,6 +152,7 @@ export class GlobeRenderer implements Painter {
   readonly lowPower: boolean
   private ratio = 1
   private coarse = false
+  private density = 0
   private sharpness = 1
   private pool: Mesh<BufferGeometry, ShaderMaterial>[] = []
   private textures = new Map<Raster, Texture>()
@@ -284,6 +287,7 @@ export class GlobeRenderer implements Painter {
     // At fractional densities Three floors the canvas but rounds the
     // viewport. Size both in whole device pixels so the last row/column
     // of terrain is never cropped against the border canvas.
+    this.density = density
     const pixels = (length: number) => Math.max(1, Math.floor(length * density))
     this.renderer.setSize(pixels(w), pixels(h), false)
     // Stars keep their size on the screen at any density.
@@ -503,6 +507,7 @@ export class GlobeRenderer implements Painter {
     layers,
     time,
     moving,
+    detail = 1,
     allowDownload,
     refresh,
     world,
@@ -536,10 +541,11 @@ export class GlobeRenderer implements Painter {
     // Keep the full set of requested tiles even when we temporarily reduce
     // the render buffer. Otherwise changing resolution restarts the queue.
     const coarse = active || (this.lowPower && this.tiles.previewing)
-    if (coarse !== this.coarse) {
+    const liveDensity = Math.min(this.ratio, Math.max(0.36, Math.min(0.72, Math.sqrt(201000 / (w * h)))))
+    const density = coarse ? liveDensity : Math.max(Math.min(this.ratio, 0.6), this.ratio * detail)
+    if (coarse !== this.coarse || density !== this.density) {
       this.coarse = coarse
-      const liveDensity = Math.min(this.ratio, Math.max(0.36, Math.min(0.72, Math.sqrt(201000 / (w * h)))))
-      this.sizeBuffer(w, h, coarse ? liveDensity : this.ratio)
+      this.sizeBuffer(w, h, density)
       refresh = true
     }
     const u = this.shared
@@ -554,12 +560,12 @@ export class GlobeRenderer implements Painter {
     u.nightMap.value = night ? this.texture(night, false, true) : this.empty
     u.lamps.value = night && layers.lamps ? 1 : 0
     u.highQuality.value = layers.ultra && !coarse && !this.lowPower
-    u.fine.value = this.lowPower || layers.lite || coarse ? 0 : u.highQuality.value ? 2 : 1
+    u.fine.value = this.lowPower || layers.lite || coarse || detail < 0.5 ? 0 : u.highQuality.value ? 2 : 1
     this.firmament.update(view, heavens, {
       pixel: this.sharpness,
       aurora: layers.aurora && u.fine.value > 0 && u.orbital.value > 0 && !studio,
     })
-    u.interactive.value = coarse || (moving && range > 1600 && !u.highQuality.value)
+    u.interactive.value = coarse || detail < 0.7 || (moving && range > 1600 && !u.highQuality.value)
     u.weather.value = this.tiles.clouds ? this.texture(this.tiles.clouds, false, true) : this.empty
     u.cloudOpacity.value = this.tiles.clouds && layers.clouds ? smooth(1300, 10700, range) : 0
     u.showClouds.value = layers.clouds
@@ -600,6 +606,8 @@ export class GlobeRenderer implements Painter {
     const summit = this.tiles.summit
     u.summitMap.value = summit ? this.texture(summit.raster) : this.empty
     this.tiles.showingOptical = satellite.size > 0 || !!(summit && vegetation.size)
+    // A device that struggles also moves a lighter mesh.
+    const lean = detail < 0.7
     const shadows = !coarse && terrain.size > 0 && range < 1300
     if (
       shadows &&
@@ -629,9 +637,10 @@ export class GlobeRenderer implements Painter {
       patch.renderOrder = cell.depth ?? 0
       const regional = !fine && !isBase && layers.relief && range >= 550
       let index: number
-      if (regional) index = regionalGrid(surface.height.data!, z, layers.ultra, this.lowPower, coarse)
+      if (regional) index = regionalGrid(surface.height.data!, z, layers.ultra, this.lowPower, coarse || lean)
       else if (cap) index = this.lowPower && range > 2200 ? 1 : 2
       else if (coarse) index = fine ? 1 : 0
+      else if (lean) index = fine ? (detail < 0.5 ? 1 : 2) : 1
       else if (!fine) index = this.lowPower || z < 4 ? 1 : 2
       else if (this.lowPower) index = 2
       else index = layers.ultra && z >= 8 ? 4 : 3

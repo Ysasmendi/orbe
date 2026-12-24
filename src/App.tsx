@@ -27,12 +27,11 @@ import { categories, fetchAreas, fetchAtlas, types } from "./atlas"
 import type { Areas, Atlas, Category, Selection } from "./atlas"
 import { byChapter, chapters, forMap, fromLink, linkOf } from "./explore"
 import type { Destination } from "./explore"
-import { planetArrived } from "./device"
-import { HOME, clamp, wrap } from "./geo"
+import { linesArrived, planetArrived } from "./device"
+import { HOME, R, angular, clamp, coordinate, wrap } from "./geo"
 import { panoramas, reliefLevels } from "./globe/camera"
 import type { Pose, Viewport, Panorama } from "./globe/camera"
 import { sunBearing } from "./globe/lighting"
-import { Flight } from "./ui/Flight"
 import { Course, Expedition } from "./globe/flight"
 import { Pilot, SPEEDS, readSpot } from "./globe/pilot"
 import type { Spot } from "./globe/pilot"
@@ -40,26 +39,23 @@ import { fetchProse, routeById, trackOf } from "./flights"
 import type { Note } from "./flights"
 import { borderTrack, heading } from "./flights/track"
 import { fetchBook } from "./records"
-import { Cockpit, FlightLibrary } from "./ui/Pilot"
 import type { Stop } from "./records"
 import { Tracer } from "./globe/tracer"
 import { nameSpots, readTrace, routeOf, writeTrace } from "./trace"
 import { mapcard, postcard, worldcard } from "./postcard"
-import { TraceBoard, TraceLibrary, TraceResult } from "./ui/Trace"
 import type { Attempts } from "./ui/Trace"
 import { Lab } from "./worlds/lab"
 import { cleanName, firstPlan, readPlan } from "./worlds/plan"
 import type { Plan } from "./worlds/plan"
-import { Foundation, WorldBar, WorldPanel } from "./ui/Worlds"
 import { readVeil, Veil } from "./invisible/veil"
 import type { Start } from "./invisible/veil"
 import { origins } from "./invisible/stories"
 import { themeNames } from "./invisible/names"
-import { loadProse, VeilBar, VeilPanel } from "./ui/Invisible"
-import { SkyPanel } from "./ui/Sky"
+import { loadProse } from "./invisible/prose"
 import { skyText } from "./sky/text"
 import type { Moment, SkyClock } from "./sky/clock"
 import { Globe } from "./globe/engine"
+import { Pacer } from "./globe/pace"
 import { raster } from "./globe/tiles"
 import type { Pixels } from "./globe/tiles"
 import type { Origins } from "./worlds/rules"
@@ -71,7 +67,9 @@ import { NavControls } from "./ui/CameraControls"
 import { SearchBox, Catalog, tabs } from "./ui/Explore"
 import type { CatalogStart, Tab } from "./ui/Explore"
 import { Details } from "./ui/Details"
-import { Help } from "./ui/Help"
+import { later } from "./ui/later"
+import { useOffline } from "./offline/store"
+import { keepAwake, moveWithThumb } from "./touch"
 import { FirstVisit } from "./ui/FirstVisit"
 import { Music } from "./ui/Music"
 import { atRest } from "./score"
@@ -85,7 +83,6 @@ import { Director, filmLink } from "./films/director"
 import { chapterAbout, filmAbout, readFilm } from "./films/index"
 import { compile } from "./films/timeline"
 import type { Film } from "./films/model"
-import { FilmLibrary, FilmPlayer } from "./ui/Films"
 import { overview, readScene, stopFrame } from "./stories/index"
 import { storyLink } from "./stories/model"
 import type { Scene } from "./stories/model"
@@ -103,6 +100,22 @@ import type { Stage } from "./studio/stage"
 import type { Discovery, Group } from "./layers"
 import type { Point, Position } from "./geo"
 
+const Help = later(() => import("./ui/Help").then((m) => m.Help))
+const Flight = later(() => import("./ui/Flight").then((m) => m.Flight))
+const FlightLibrary = later(() => import("./ui/Pilot").then((m) => m.FlightLibrary))
+const Cockpit = later(() => import("./ui/Pilot").then((m) => m.Cockpit))
+const TraceLibrary = later(() => import("./ui/Trace").then((m) => m.TraceLibrary))
+const TraceBoard = later(() => import("./ui/Trace").then((m) => m.TraceBoard))
+const TraceResult = later(() => import("./ui/Trace").then((m) => m.TraceResult))
+const WorldPanel = later(() => import("./ui/Worlds").then((m) => m.WorldPanel))
+const WorldBar = later(() => import("./ui/Worlds").then((m) => m.WorldBar))
+const Foundation = later(() => import("./ui/Worlds").then((m) => m.Foundation))
+const SkyPanel = later(() => import("./ui/Sky").then((m) => m.SkyPanel))
+const VeilPanel = later(() => import("./ui/Invisible").then((m) => m.VeilPanel))
+const VeilBar = later(() => import("./ui/Invisible").then((m) => m.VeilBar))
+const FilmLibrary = later(() => import("./ui/Films").then((m) => m.FilmLibrary))
+const FilmPlayer = later(() => import("./ui/Films").then((m) => m.FilmPlayer))
+const OfflinePanel = later(() => import("./ui/Offline").then((m) => m.OfflinePanel))
 const QuestMode = lazy(() => import("./ui/Quest"))
 const Studio = lazy(() => import("./studio/Studio"))
 type WindowName =
@@ -116,6 +129,7 @@ type WindowName =
   | "method"
   | "stories"
   | "trace"
+  | "offline"
   | "films"
   | "pilot"
 type Hover = Parameters<ConstructorParameters<typeof Globe>[3]["hover"]>[0]
@@ -152,6 +166,7 @@ const nothing = () => false
 
 export default function App() {
   const view = useRef<HTMLDivElement>(null)
+  const room = useRef<HTMLElement>(null)
   const map = useRef<Globe | undefined>(undefined)
   const [pose, setPose] = useState<Pose>(startPose)
   const [hardware, setHardware] = useState(true)
@@ -283,6 +298,7 @@ export default function App() {
         notify(skyText.slow)
       },
     }))
+    globe.pacer = new Pacer(readStored("pace", 0), (level) => store("pace", level))
     let mounted = true
     const loadData = async () => {
       try {
@@ -290,6 +306,7 @@ export default function App() {
         // otherwise share the bandwidth and delay the first view.
         await planetArrived
         const data = await fetchAtlas()
+        linesArrived()
         if (!mounted) return
         setAtlas(data)
         let areas: Areas = []
@@ -1255,6 +1272,20 @@ export default function App() {
     }
   }, [tour, target, panel])
 
+  useEffect(
+    () =>
+      moveWithThumb(room.current!, (snap) => {
+        if (map.current) map.current.rig.peeking = snap === "peek"
+      }),
+    [],
+  )
+  const watching = tour || !!expedition || !!scene || !!air
+  useEffect(() => (watching ? keepAwake() : undefined), [watching])
+  // Dialogs fill a phone. Drawing behind them only spends battery.
+  useEffect(() => {
+    if (map.current) map.current.covered = !!(plate || panel) && matchMedia("(max-width: 729px)").matches
+  }, [panel, plate])
+
   function dismiss() {
     stopExpedition()
     close()
@@ -1292,6 +1323,23 @@ export default function App() {
     }
     setHash("#relieve/" + place.id)
   }
+
+  // Say it once when the connection goes, and once when a version arrives.
+  const { online, update, supported } = useOffline()
+  const wasOnline = useRef(online)
+  useEffect(() => {
+    if (online === wasOnline.current) return
+    wasOnline.current = online
+    if (online) notify(t("Vuelve a haber conexión", "Back online"))
+    else if (supported)
+      notify(
+        t("Sin conexión. Orbe sigue con lo guardado", "Offline. Orbe carries on with what it has stored"),
+      )
+  }, [online])
+  useEffect(() => {
+    if (update)
+      notify(t("Hay una versión nueva en «Llévate Orbe»", "New version ready in “Take Orbe with you”"))
+  }, [update])
 
   function reopenFilm(link: string, play = false) {
     const found = readFilm(link)
@@ -1401,6 +1449,13 @@ export default function App() {
       setPanel("trace")
       return
     }
+    if (hash === "#sin-conexion") {
+      dismiss()
+      setDisplay("visible")
+      setHash(hash)
+      setPanel("offline")
+      return
+    }
     if (hash.startsWith("#traza/") && startTrace(key, values)) return
     if (hash === "#invisible" || hash.startsWith("#invisible/")) return startVeil(readVeil(hash))
     if (hash === "#expedicion" || hash.startsWith("#expedicion/")) return startQuest(hash)
@@ -1479,6 +1534,7 @@ export default function App() {
       panel === "stories" ||
       panel === "films" ||
       panel === "trace" ||
+      panel === "offline" ||
       panel === "pilot"
     )
       return
@@ -1499,6 +1555,22 @@ export default function App() {
     }
     setCatalog(start)
     setPanel("catalog")
+  }
+
+  /** The nearest named place, for the area the visitor is looking at. */
+  function whereabouts() {
+    const at = map.current?.rig.pose
+    if (!atlas || !at) return
+    let name = `${coordinate(at.lat, "lat")}, ${coordinate(at.lon, "lon")}`
+    let nearest = (at.range * 0.5) / R
+    for (const place of Object.values(atlas.landscapes)) {
+      const distance = angular(at, place)
+      if (distance < nearest && place.span < at.range * 4) {
+        nearest = distance
+        name = place.name
+      }
+    }
+    return { lat: at.lat, lon: at.lon, range: at.range, name }
   }
 
   function startWelcome() {
@@ -1655,6 +1727,7 @@ export default function App() {
         panel === "stories" ||
         panel === "films" ||
         panel === "trace" ||
+        panel === "offline" ||
         panel === "pilot"
       if (tracer && !isDialog && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault()
@@ -1763,6 +1836,7 @@ export default function App() {
 
   return (
     <main
+      ref={room}
       className={
         "app" +
         (sheet || traced ? " has-detail" : "") +
@@ -1910,6 +1984,7 @@ export default function App() {
           <Settings
             {...{ layers, hardware, spin, enabled, setEnabled, hide, cycle, setCycle, sunset }}
             range={pose.range}
+            offline={() => setPanel("offline")}
             sky={() => void startSky()}
             setQuality={(level) => {
               store("quality", level)
@@ -2305,6 +2380,22 @@ export default function App() {
             open={launch}
             start={catalog}
             panorama={hardware ? panorama : undefined}
+          />
+        )}
+        {panel === "offline" && (
+          <OfflinePanel
+            close={() => {
+              if (location.hash === "#sin-conexion") changeHash()
+              close()
+            }}
+            here={whereabouts()}
+            natural={layers.natural}
+            onlineDetail={layers.detail}
+            go={(place) => {
+              close()
+              changeHash()
+              map.current?.fly(place)
+            }}
           />
         )}
         {(panel === "method" || panel === "help") && <Help method={panel === "method"} close={close} />}

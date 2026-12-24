@@ -54,8 +54,8 @@ const gestures = [
     icon: Hand,
     title: t("Pantalla táctil", "Touchscreen"),
     body: t(
-      "Separa o junta dos dedos para cambiar el zoom. Gíralos para cambiar de rumbo o deslízalos juntos hacia arriba o hacia abajo para inclinar la vista.",
-      "Spread or pinch two fingers to zoom. Twist them to change heading, or slide them up or down together to tilt the view.",
+      "Separa o junta dos dedos para cambiar el zoom. Gíralos para cambiar de rumbo o deslízalos juntos hacia arriba o hacia abajo para inclinar la vista. Con un solo dedo, toca dos veces, deja el dedo puesto y deslízalo para acercarte o alejarte. Un toque con dos dedos aleja. Tira de la parte de arriba de una ficha para agrandarla, plegarla o cerrarla.",
+      "Spread or pinch two fingers to zoom. Twist them to change heading, or slide them up or down together to tilt the view. With one finger, tap twice, keep it down and slide to zoom in or out. A tap with two fingers zooms out. Pull the top of a panel to enlarge it, fold it or close it.",
     ),
   },
   {
