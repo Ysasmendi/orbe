@@ -10,16 +10,18 @@ test.beforeEach(async ({ page }) => {
     if (msg.type() === "error") errors.push(msg.text())
   })
   await page.addInitScript(() => {
+    const recordings: string[] = []
     const network = window.fetch
     window.fetch = async (input, init) => {
       const url = new URL(input instanceof Request ? input.url : input, location.href)
       if (url.origin !== location.origin) return new Response(null, { status: 503 })
+      if (url.pathname.startsWith("/films/voice/")) recordings.push(url.pathname)
       return network(input, init)
     }
     // Use real MP3 decoding even on machines without a system voice.
     const heard: boolean[] = []
     const narration: HTMLAudioElement[] = []
-    Object.assign(window, { heard, narration })
+    Object.assign(window, { heard, narration, recordings })
     window.addEventListener("orbe:voz", (e) => heard.push((e as CustomEvent).detail.hablando))
     window.Audio = class extends window.Audio {
       constructor(src?: string) {
@@ -41,9 +43,21 @@ const film = (page: Page, title: string) => page.getByRole("region", { name: "Do
 const words = (page: Page) => page.locator(".film-text p")
 const track = (page: Page) =>
   page.evaluate(() => {
-    const list = (window as unknown as { narration: HTMLAudioElement[] }).narration
-    const a = list.find((el) => el.src.includes("/films/voice/"))
-    return a ? { src: a.src, time: a.currentTime, paused: a.paused, duration: a.duration } : undefined
+    const { narration, recordings } = window as unknown as {
+      narration: HTMLAudioElement[]
+      recordings: string[]
+    }
+    const a = narration.find((el) => el.src.startsWith("blob:"))
+    return a
+      ? {
+          src: recordings.at(-1),
+          time: a.currentTime,
+          paused: a.paused,
+          duration: a.duration,
+          requests: recordings.length,
+          seekable: a.seekable.length ? a.seekable.end(0) : 0,
+        }
+      : undefined
   })
 const heard = (page: Page) => page.evaluate(() => (window as unknown as { heard: boolean[] }).heard)
 async function start(page: Page, address: string) {
@@ -119,6 +133,8 @@ test("the card of a border offers its film and the film leads back to the map", 
   await button(page, "Ver el documental").click()
   await expect(page.locator(".film-head span")).toHaveText(/^4\. /)
   await expect(page.locator(".film")).toHaveClass(/rolling/)
+  // Wait for the chapter to start before testing the global shortcut.
+  await expect.poll(async () => (await track(page))?.time ?? 0).toBeGreaterThan(158)
   await page.keyboard.press("Space")
   await expect(page.locator(".film")).not.toHaveClass(/rolling/)
   await button(page, "Salir del documental").click()
@@ -141,12 +157,21 @@ test.describe("on a phone, in English and without speech synthesis", () => {
     expect(text!.y + text!.height).toBeLessThanOrEqual(controls!.y)
     expect(controls!.x).toBeGreaterThanOrEqual(0)
     expect(controls!.x + controls!.width).toBeLessThanOrEqual(390)
+    // The deployed host can return an ordinary 200 without Accept-Ranges.
+    await page.route("**/films/voice/en/*.mp3", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "audio/mpeg",
+        path: "dist/films/voice/en/un-pais-dentro-de-otro.mp3",
+      }),
+    )
     await button(page, "Play documentary").click()
     await expect(page.locator(".film-head strong")).toHaveText("One country inside another")
     await expect
       .poll(async () => (await track(page))?.src)
       .toContain("/films/voice/en/un-pais-dentro-de-otro.mp3")
     await expect.poll(async () => (await track(page))?.time ?? 0).toBeGreaterThan(84)
+    expect((await track(page))?.seekable).toBeGreaterThan(280)
     await expect(words(page)).not.toContainText("The plots", { timeout: 30_000 })
     // Controls fade during playback. A tap on the globe pauses the film
     // and brings them back, as on a real phone.
@@ -166,6 +191,7 @@ test.describe("on a phone, in English and without speech synthesis", () => {
     await page.touchscreen.tap(225, 214)
     await expect(button(page, "Play documentary")).toBeVisible()
     expect((await track(page))?.paused).toBe(true)
+    expect((await track(page))?.requests).toBe(1)
   })
 })
 
