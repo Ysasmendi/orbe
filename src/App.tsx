@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -8,11 +10,23 @@ import {
   useState,
   useSyncExternalStore,
 } from "react"
-import { Bookmark, Check, CircleHelp, Eye, Maximize, Minimize, SlidersHorizontal } from "lucide-react"
+import {
+  ArrowLeft,
+  Bookmark,
+  Check,
+  CircleHelp,
+  Eye,
+  Maximize,
+  Minimize,
+  SlidersHorizontal,
+  X,
+} from "lucide-react"
+import { localized, t } from "./i18n"
 import { categories, fetchAreas, fetchAtlas, types } from "./atlas"
 import type { Areas, Atlas, Category, Selection } from "./atlas"
 import { byChapter, chapters, forMap, fromLink, linkOf } from "./explore"
 import type { Destination } from "./explore"
+import { planetArrived } from "./device"
 import { HOME, clamp, wrap } from "./geo"
 import { panoramas, reliefLevels } from "./globe/camera"
 import type { Pose, Viewport, Panorama } from "./globe/camera"
@@ -26,7 +40,6 @@ import type { Note } from "./flights"
 import { borderTrack, heading } from "./flights/track"
 import { fetchBook } from "./records"
 import { Cockpit, FlightLibrary } from "./ui/Pilot"
-import { t } from "./i18n"
 import type { Stop } from "./records"
 import { Tracer } from "./globe/tracer"
 import { nameSpots, readTrace, routeOf, writeTrace } from "./trace"
@@ -50,6 +63,7 @@ import { SearchBox, Catalog, tabs } from "./ui/Explore"
 import type { CatalogStart, Tab } from "./ui/Explore"
 import { Details } from "./ui/Details"
 import { Help } from "./ui/Help"
+import { FirstVisit } from "./ui/FirstVisit"
 import { Music } from "./ui/Music"
 import { atRest } from "./score"
 
@@ -58,6 +72,9 @@ import { StoryLibrary, StoryReader } from "./ui/Stories"
 import { overview, readScene, stopFrame } from "./stories/index"
 import { storyLink } from "./stories/model"
 import type { Scene } from "./stories/model"
+import type { PlateSpot } from "./ui/Plates"
+import { plateLink } from "./plates/model"
+import type { Mark, Plate } from "./plates/model"
 import { LayerDock, LayerPanel, Finding, SymbolFor } from "./ui/Layers"
 import { useLayers } from "./ui/useLayers"
 import { collection, groups, groupKeys, planetLink } from "./layers"
@@ -103,6 +120,7 @@ async function loadMaterials(globe: Globe) {
   const red = ({ w, h, rgba }: Pixels) => Uint8Array.from({ length: w * h }, (_, i) => rgba[i * 4])
   return { origins, materials: { w: relief.w, h: relief.h, height: red(relief), river: red(rivers) } }
 }
+const PlateRoom = lazy(() => import("./ui/Plates").then((m) => ({ default: m.PlateRoom })))
 const quiet = () => () => {}
 const nothing = () => false
 
@@ -140,6 +158,11 @@ export default function App() {
     setLayers((prev) => ({ ...prev, cycle: v }))
   }
   const [spin, setSpin] = useState(false)
+  // The first minute hides every control and shows the lines step by step.
+  const [welcome, setWelcome] = useState<{ lines: boolean; pair?: string } | undefined>(() =>
+    location.hash || readStored("visited", false) ? undefined : { lines: true },
+  )
+  const welcomePick = useRef<((s?: Selection) => void) | undefined>(undefined)
   const [tour, setTour] = useState(false)
   const [display, setDisplay] = useState<"visible" | "hidden" | "panorama">("visible")
   const hidden = display !== "visible"
@@ -172,6 +195,8 @@ export default function App() {
   const [site, setSite] = useState<Position>()
   const onSettle = useRef<(place?: Position) => void>(() => {})
   const ownLine = useRef<Point[] | undefined>(undefined)
+  const [plate, setPlate] = useState<PlateSpot>()
+  const [from, setFrom] = useState<{ link: string; mark: Mark }>()
   const sheet = (!!target || !!discovery) && !epoch && !expedition
   const onDiscover = useRef<(item: Discovery) => void>(() => {})
   const close = () => setPanel(undefined)
@@ -207,6 +232,9 @@ export default function App() {
     let mounted = true
     const loadData = async () => {
       try {
+        // The planet comes first. On a slow line the borders would
+        // otherwise share the bandwidth and delay the first view.
+        await planetArrived
         const data = await fetchAtlas()
         if (!mounted) return
         setAtlas(data)
@@ -234,23 +262,30 @@ export default function App() {
   useEffect(() => {
     map.current?.styleMap(
       {
-        enabled: enabled && !panoramic,
+        enabled: enabled && !panoramic && welcome?.lines !== false,
         shown,
         byOrigin,
         selection: epoch
           ? undefined
           : expedition
             ? { kind: "border", id: expedition.course.border.pair }
-            : forMap(target),
+            : welcome?.pair
+              ? { kind: "border", id: welcome.pair }
+              : forMap(target),
         relief: layers.relief || panoramic,
-        overlay: tracer || lab || expedition || panoramic ? undefined : overlay,
+        overlay:
+          tracer || lab || expedition || panoramic
+            ? undefined
+            : from
+              ? { ...overlay, pin: from.mark }
+              : overlay,
       },
       panoramic
         ? { ...layers, relief: true, clouds: false, contours: false, cycle: false, hour: 15 }
         : tracer || lab
           ? { ...layers, clouds: false }
           : layers,
-      (sheet || !!scene || !!tracer || !!lab) && !hidden,
+      (sheet || !!scene || !!tracer || !!lab || !!welcome) && !hidden,
       spin,
     )
   }, [
@@ -268,6 +303,8 @@ export default function App() {
     expedition,
     tracer,
     lab,
+    welcome,
+    from,
   ])
 
   function notify(text: string) {
@@ -487,6 +524,44 @@ export default function App() {
     if (!globe) return
     lab?.select()
     globe.fly({ ...place, span: Math.max(900, (place.span ?? 1200) * 1.25) }, 0)
+  }
+
+  function showPlate(spot: PlateSpot) {
+    interrupt()
+    close()
+    setFrom(undefined)
+    setHover(undefined)
+    setPlate(spot)
+    setHash(spot.id ? plateLink(spot.id, spot.mark) : "#laminas")
+  }
+  function leavePlate() {
+    setPlate(undefined)
+    // Whatever was open below keeps its own address.
+    if (tracer) setHash(tracer.link())
+    else if (lab) setHash(lab.link())
+    else if (expedition) setHash(expedition.link())
+    else if (epoch) setHash(timeHash(epoch))
+    else if (discovery) setHash(planetLink(discovery))
+    else changeHash(target)
+  }
+  function visitPlace({ id }: Plate, mark: Mark) {
+    const globe = map.current
+    if (!globe) return
+    dismiss()
+    setPlate(undefined)
+    setDisplay("visible")
+    if (globe.hardware) globe.fly(mark, 38)
+    else globe.fly(mark, 0)
+    setFrom({ link: plateLink(id, mark.id), mark })
+  }
+  function sharePlate(link: string) {
+    const [, id, mark] = link.split("/")
+    // The page only exists in a build. It adds a preview to the link.
+    const page = import.meta.env.DEV ? link : localized("./lamina/" + id + ".html") + (mark ? "#" + mark : "")
+    void writeClipboard(
+      new URL(page, location.href).href,
+      t("Enlace a la lámina copiado", "Link to the plate copied"),
+    )
   }
 
   function stopExpedition() {
@@ -781,7 +856,7 @@ export default function App() {
   // Keep the focus and the comparison in links copied from the address bar
   // as well as in those copied with the share button.
   useEffect(() => {
-    if (epoch) setHash(timeHash(epoch))
+    if (epoch && !welcome) setHash(timeHash(epoch))
   }, [epoch, scene, world.compare, world.spot])
   // Update address-bar links after manual camera changes as well. Limit
   // history writes while panning and leave a new deep link untouched.
@@ -901,6 +976,7 @@ export default function App() {
     if (!hidden && !panel) find(item)
   }
   onPick.current = (s) => {
+    if (welcome) return welcomePick.current?.(s)
     if (hidden || panel || tracer || !atlas) return
     if (s) visit(s)
     else if (!epoch) dismiss()
@@ -909,9 +985,21 @@ export default function App() {
   const followLink = useEffectEvent(() => {
     if (!atlas) return
     const hash = location.hash
+    if (hash === "#laminas") return showPlate({})
+    if (hash.startsWith("#lamina/")) {
+      const [, id, mark] = hash.split("/")
+      return showPlate({ id, mark })
+    }
+    setPlate(undefined)
+    setFrom(undefined)
     const place = panoramas.find((item) => hash === "#relieve/" + item.id)
     if (place) return panorama(place)
     if (panoramic) setDisplay("visible")
+    if (hash === "#bienvenida") {
+      startWelcome()
+      return setHash(hash)
+    }
+    setWelcome(undefined)
     if (hash === "#relatos") {
       interrupt()
       stopExpedition()
@@ -1037,6 +1125,25 @@ export default function App() {
     setPanel("catalog")
   }
 
+  function startWelcome() {
+    dismiss()
+    setDisplay("visible")
+    setShown(types)
+    setByOrigin(false)
+    setEnabled(true)
+    setHover(undefined)
+    setWelcome({ lines: true })
+    map.current?.rig.reset()
+  }
+  function leaveWelcome(link?: string) {
+    store("visited", true)
+    setWelcome(undefined)
+    world.reset()
+    if (location.hash === "#bienvenida") changeHash()
+    if (link) launch(link)
+    else map.current?.rig.reset()
+  }
+
   /** Open anything by its address, even the one already in the address bar. */
   function launch(link: string) {
     close()
@@ -1157,6 +1264,7 @@ export default function App() {
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      if (plate) return
       const isDialog =
         panel === "catalog" ||
         panel === "method" ||
@@ -1171,6 +1279,14 @@ export default function App() {
       }
       if (e.metaKey || e.ctrlKey || e.altKey || isDialog) return
       const k = e.key.toLowerCase()
+      if (welcome) {
+        if (k === "escape") leaveWelcome()
+        else if (e.key.startsWith("Arrow") && e.target !== view.current) {
+          e.preventDefault()
+          view.current?.dispatchEvent(new KeyboardEvent("keydown", { key: e.key, shiftKey: e.shiftKey }))
+        }
+        return
+      }
       if (k === "escape") {
         if (hidden) hide()
         else if (panel) close()
@@ -1249,6 +1365,7 @@ export default function App() {
         (expedition ? " on-flight" : "") +
         (air ? " on-pilot" : "") +
         (hidden ? " cinema" : "") +
+        (welcome ? " welcoming" : "") +
         (layers.motion ? " moving" : "") +
         (panel === "search" ? " searching" : "") +
         (pose.range < 12500 ? " local" : "") +
@@ -1291,7 +1408,7 @@ export default function App() {
           EOxCloudless · Sentinel-2 2016{edition && " · Copernicus " + edition}
         </a>
       )}
-      <div className="interface" inert={hidden}>
+      <div className="interface" inert={hidden || !!welcome}>
         <header>
           <button className="brand" aria-label="Orbe, vista inicial" onClick={home}>
             <img src="./orbe.svg" alt="" />
@@ -1315,7 +1432,7 @@ export default function App() {
               togglePanel={() => open("music")}
               close={close}
               action={toggleMusic}
-              where={() => map.current?.soundscape() ?? atRest}
+              where={() => ({ ...(map.current?.soundscape() ?? atRest), year: epoch?.year })}
               notify={notify}
             />
             <IconButton
@@ -1640,6 +1757,21 @@ export default function App() {
         )}
         {(panel === "method" || panel === "help") && <Help method={panel === "method"} close={close} />}
       </div>
+      {welcome && (
+        <FirstVisit
+          atlas={loaded ? atlas : undefined}
+          {...{ globe, pose }}
+          pick={welcomePick}
+          lines={(lines, pair) => setWelcome({ lines, pair })}
+          time={(year) => {
+            world.setEpoch(year ? epochByYear.get(year) : undefined)
+            setWelcome({ lines: !year })
+          }}
+          layout={frameStory}
+          music={() => toggleMusic.current()}
+          leave={leaveWelcome}
+        />
+      )}
       {hidden && (
         <IconButton className="reveal round glass" tip="left" label="Mostrar controles" onClick={hide}>
           <Eye />
@@ -1650,6 +1782,39 @@ export default function App() {
           <Check size={16} />
           {toast}
         </div>
+      )}
+      {from && !plate && !hidden && (
+        <div className="plate-return glass">
+          <button
+            onClick={() => {
+              const [, id, mark] = from.link.split("/")
+              showPlate({ id, mark })
+            }}
+          >
+            <ArrowLeft size={16} aria-hidden /> {t("Volver a la lámina", "Back to the plate")}
+          </button>
+          <IconButton
+            label={t("Quitar la marca", "Remove the mark")}
+            tip="none"
+            onClick={() => setFrom(undefined)}
+          >
+            <X size={16} />
+          </IconButton>
+        </div>
+      )}
+      {plate && (
+        <Suspense>
+          <PlateRoom
+            spot={plate}
+            go={showPlate}
+            close={leavePlate}
+            visit={visitPlace}
+            share={sharePlate}
+            save={download}
+            notify={notify}
+            toast={toast}
+          />
+        </Suspense>
       )}
     </main>
   )
