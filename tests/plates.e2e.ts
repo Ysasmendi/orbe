@@ -33,7 +33,8 @@ async function start(page: Page, hash = "") {
 
 test("opens a plate from the gallery and reads its places", async ({ page }) => {
   await start(page)
-  await page.getByRole("button", { name: "Láminas con historias" }).click()
+  await page.getByRole("button", { name: "Explorar", exact: true }).click()
+  await page.getByRole("button", { name: "Láminas con historia", exact: true }).click()
   await expect(room(page).getByRole("listitem")).toHaveCount(6)
   await room(page)
     .getByRole("button", { name: /La plata que dio/ })
@@ -119,4 +120,19 @@ test("fits a phone and lists every place under the map", async ({ page }) => {
   await expect(map(page)).toBeInViewport()
   const wide = await room(page).evaluate((e) => e.scrollWidth - e.clientWidth)
   expect(wide).toBeLessThanOrEqual(0)
+})
+
+test("speaks English, also in the poster and the shared page", async ({ page }) => {
+  await page.goto("./lamina/en/telon.html#berlin")
+  await expect(page).toHaveURL(/en\.html#lamina\/telon\/berlin$/)
+  await expect(room(page).getByRole("heading", { name: "The curtain that split Europe in two" })).toBeVisible(
+    {
+      timeout: 25_000,
+    },
+  )
+  await expect(room(page).getByRole("region", { name: "Berlin" })).toContainText("On 13 August 1961")
+  await expect(map(page)).toBeVisible()
+  const download = page.waitForEvent("download")
+  await button(page, "Download poster").click()
+  expect((await download).suggestedFilename()).toBe("orbe-plate-telon.png")
 })

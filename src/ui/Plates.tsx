@@ -95,7 +95,13 @@ function Gallery({ go, close }: Pick<Props, "go" | "close">) {
         {plates.map((p) => (
           <li key={p.id}>
             <button onClick={() => go({ id: p.id })}>
-              <img src={localized("./plates/" + p.id + ".jpg")} alt="" loading="lazy" width={1200} height={622} />
+              <img
+                src={localized("./plates/" + p.id + ".jpg")}
+                alt=""
+                loading="lazy"
+                width={1200}
+                height={622}
+              />
               <span className="plate-topic">{p.topic}</span>
               <strong>
                 {p.title[0]} <em>{p.title[1]}</em>
@@ -195,10 +201,14 @@ function Sheet({ plate, spot, go, close, visit, share, save, notify }: Props & {
         <div className="plate-map" role="status">
           {failed ? (
             <p>
-              {t("No se pudo cargar la lámina.", "The plate could not be loaded.")}{" "}<button onClick={() => setAttempt(attempt + 1)}>{t("Reintentar", "Try again")}</button>
+              {t("No se pudo cargar la lámina.", "The plate could not be loaded.")}{" "}
+              <button onClick={() => setAttempt(attempt + 1)}>{t("Reintentar", "Try again")}</button>
             </p>
           ) : (
-            <LoaderCircle className="loading-icon" aria-label={t("Preparando la lámina", "Preparing the plate")} />
+            <LoaderCircle
+              className="loading-icon"
+              aria-label={t("Preparando la lámina", "Preparing the plate")}
+            />
           )}
         </div>
       )}
@@ -532,7 +542,12 @@ function Chart({ plate, scenery, layers, active, pick }: ChartProps) {
         <IconButton label={t("Acercar", "Zoom in")} tip="left" onClick={() => zoomAt(1.6)}>
           <Plus size={17} />
         </IconButton>
-        <IconButton label={t("Alejar", "Zoom out")} tip="left" disabled={view.zoom === 1} onClick={() => zoomAt(1 / 1.6)}>
+        <IconButton
+          label={t("Alejar", "Zoom out")}
+          tip="left"
+          disabled={view.zoom === 1}
+          onClick={() => zoomAt(1 / 1.6)}
+        >
           <Minus size={17} />
         </IconButton>
       </div>

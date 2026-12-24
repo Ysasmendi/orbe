@@ -235,7 +235,10 @@ const walls: Ground = {
       lon: -108.2,
       side: "ne",
       span: 2300,
-      sources: ["https://en.wikipedia.org/wiki/Mexico%E2%80%93United_States_border_wall", "https://en.wikipedia.org/wiki/Operation_Gatekeeper"],
+      sources: [
+        "https://en.wikipedia.org/wiki/Mexico%E2%80%93United_States_border_wall",
+        "https://en.wikipedia.org/wiki/Operation_Gatekeeper",
+      ],
       link: "#frontera/MEX-USA",
     },
     {

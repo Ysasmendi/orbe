@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs"
 import type { Plugin } from "vite"
 import { unpack } from "../src/atlas.ts"
 import { byChapter } from "../src/explore.ts"
-import { plates } from "../src/plates/plates.ts"
+import { words as english } from "../src/plates/words.en.ts"
+import { words as spanish } from "../src/plates/words.es.ts"
 import { challengeOf, routeOf } from "../src/trace.ts"
 
 const site = "https://orbe.jaimedelatorre.com/"
@@ -21,18 +22,20 @@ type Page = {
   text: string
   image: string
   open: string
+  english?: boolean
 }
-const page = ({ file, hash, title, heading = title, text, image, open }: Page) => {
-  const target = (file.includes("/") ? "../" : "./") + hash
+const page = ({ file, hash, title, heading = title, text, image, open, english }: Page) => {
+  const target =
+    (file.replace(/[^/]+/g, "").replaceAll("/", "../") || "./") + (english ? "en.html" : "") + hash
   return `<!doctype html>
-<html lang="es">
+<html lang="${english ? "en" : "es"}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(heading)} · Orbe</title>
 <meta name="description" content="${escape(text)}">
 <meta property="og:type" content="website">
-<meta property="og:locale" content="es_ES">
+<meta property="og:locale" content="${english ? "en_GB" : "es_ES"}">
 <meta property="og:site_name" content="Orbe">
 <meta property="og:title" content="${escape(title)}">
 <meta property="og:description" content="${escape(text)}">
@@ -66,15 +69,20 @@ export function previewPages(): Plugin {
         image: "mundo.jpg",
         open: "Abrir este mundo en Orbe",
       })
-      for (const { id, title, lead } of plates)
-        emit({
-          file: "lamina/" + id + ".html",
-          hash: "#lamina/" + id,
-          title: title.join(" "),
-          text: lead,
-          image: "plates/" + id + ".jpg",
-          open: "Abrir la lámina en Orbe",
-        })
+      for (const [words, en] of [
+        [spanish, ""],
+        [english, "en/"],
+      ] as const)
+        for (const [id, { title, lead }] of Object.entries(words))
+          emit({
+            file: "lamina/" + en + id + ".html",
+            hash: "#lamina/" + id,
+            title: title.join(" "),
+            text: lead,
+            image: "plates/" + en + id + ".jpg",
+            open: en ? "Open the plate in Orbe" : "Abrir la lámina en Orbe",
+            english: !!en,
+          })
       const atlas = unpack(read("countries"), read("borders"))
       for (const border of Object.values(atlas.borders)) {
         if (!routeOf(border)) continue

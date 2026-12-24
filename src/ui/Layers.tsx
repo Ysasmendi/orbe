@@ -8,16 +8,13 @@ import {
   CircleDotDashed,
   Clock3,
   Crosshair,
-  Earth,
   ExternalLink,
   History,
   Layers2,
   Link2,
   LoaderCircle,
-  MapPinned,
   Mountain,
   MountainSnow,
-  PencilLine,
   Search,
   Swords,
   Waypoints,
@@ -46,16 +43,13 @@ export function SymbolFor({ group }: { group: Group }) {
 type Open = (item: Discovery) => void
 type Change = (year: number) => void
 
+/** Only what changes the map in view. New features go in src/features/. */
 export function LayerDock({
   state,
   layers,
   time,
   stories,
   library,
-  trace,
-  tracing,
-  worlds,
-  plates,
   open,
 }: {
   state: LayerState
@@ -63,10 +57,6 @@ export function LayerDock({
   time: () => void
   stories: () => void
   library: boolean
-  trace: () => void
-  tracing: boolean
-  worlds: () => void
-  plates: () => void
   open: boolean
 }) {
   return (
@@ -83,18 +73,6 @@ export function LayerDock({
       <i />
       <button aria-expanded={library} aria-label="Relatos históricos" onClick={stories}>
         <BookOpen size={17} /> Relatos
-      </button>
-      <i />
-      <button aria-label="Láminas con historias" onClick={plates}>
-        <MapPinned size={17} /> Láminas
-      </button>
-      <i />
-      <button aria-expanded={tracing} aria-label="Traza tu frontera" onClick={trace}>
-        <PencilLine size={17} /> Trazar
-      </button>
-      <i />
-      <button aria-label="Mundos posibles" onClick={worlds}>
-        <Earth size={17} /> Mundos
       </button>
     </div>
   )

@@ -85,7 +85,7 @@ La simulación está en [simulate.ts](../src/worlds/simulate.ts) y las reglas en
 Las seis láminas están en [plates.ts](../src/plates/plates.ts). Cada una indica su encuadre, sus lugares, sus cifras y sus fuentes. Los nombres se colocan solos y `side` propone por dónde empezar a buscarles sitio. Las líneas y los puntos que salen del atlas se añaden en [scenery.ts](../src/plates/scenery.ts).
 
 1. `node --experimental-strip-types tools/plates.ts` reconstruye el telón de acero con los estados federados de Natural Earth. La cabecera del archivo indica qué descargar. Escribe `public/plates/telon.json`.
-2. Tras cambiar una lámina, ejecuta `npm run build`, deja abierta la vista previa en el puerto 4173 y renueva las portadas con `node --experimental-strip-types tools/covers.mjs`.
+2. Tras cambiar una lámina, ejecuta `npm run build`, deja abierta la vista previa en el puerto 4173 y renueva las portadas con `node --experimental-strip-types tools/plate-covers.mjs`. Los textos van en [words.es.ts](../src/plates/words.es.ts) y [words.en.ts](../src/plates/words.en.ts), con la misma estructura.
 
 ## Revisar una frontera
 
