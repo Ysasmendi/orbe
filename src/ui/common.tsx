@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react"
 import type { ButtonHTMLAttributes, ReactNode } from "react"
 import { X } from "lucide-react"
+import { t } from "../i18n"
 import { categories } from "../atlas"
 import type { Category } from "../atlas"
 
@@ -60,18 +61,22 @@ export function Stroke({ type, small = false }: { type: Category; small?: boolea
 
 export function Coloring({ byOrigin, change }: { byOrigin: boolean; change: (origin: boolean) => void }) {
   return (
-    <div className="mode-selector" role="group" aria-label="Color de las fronteras">
+    <div
+      className="mode-selector"
+      role="group"
+      aria-label={t("Color de las fronteras", "Colour of the borders")}
+    >
       <button aria-pressed={!byOrigin} onClick={() => change(false)}>
-        Trazado
+        {t("Trazado", "Line")}
       </button>
       <button aria-pressed={byOrigin} onClick={() => change(true)}>
-        Origen
+        {t("Origen", "Origin")}
       </button>
     </div>
   )
 }
 
-export function Close({ onClick, label = "Cerrar" }: { onClick: () => void; label?: string }) {
+export function Close({ onClick, label = t("Cerrar", "Close") }: { onClick: () => void; label?: string }) {
   return (
     <IconButton label={label} tip="none" className="bare" onClick={onClick}>
       <X />

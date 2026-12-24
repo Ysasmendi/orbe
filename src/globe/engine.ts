@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts"
 import { countryAt, types } from "../atlas.ts"
 import type { Areas, Atlas, Segment, Selection } from "../atlas.ts"
 import { clamp, smooth, wrap } from "../geo.ts"
@@ -150,7 +151,7 @@ export class Globe {
       "webglcontextlost",
       (e) => {
         e.preventDefault()
-        this.events.error("Se ha interrumpido la vista 3D.")
+        this.events.error(t("Se ha interrumpido la vista 3D.", "The 3D view was interrupted."))
       },
       { signal },
     )
@@ -173,7 +174,10 @@ export class Globe {
     const { tiles } = this.painter
     this.relief = tiles.load().then(() => tiles.base?.height.data)
     this.relief.catch(() => {
-      if (!this.destroyed) this.events.error("No se pudo cargar el relieve de la Tierra.")
+      if (!this.destroyed)
+        this.events.error(
+          t("No se pudo cargar el relieve de la Tierra.", "The Earth’s relief could not be loaded."),
+        )
     })
     this.frame = requestAnimationFrame(this.tick)
   }

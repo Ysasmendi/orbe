@@ -9,6 +9,7 @@ import {
   PencilLine,
   Plane,
 } from "lucide-react"
+import { t } from "../i18n"
 import { yearLabel } from "../epochs"
 import { closestEpoch } from "../layers"
 import type { Border } from "../atlas"
@@ -60,20 +61,21 @@ export function Records({ border, time, fly, trace, event }: { border: Border } 
     <>
       <button className="takeoff" onClick={() => fly()}>
         <Plane size={16} />
-        Recorrer frontera
+        {t("Recorrer frontera", "Fly the border")}
         <ChevronRight size={17} />
       </button>
       {trace && (
         <button className="trace-start" onClick={trace}>
           <PencilLine size={16} />
-          Trázala tú
+          {t("Trázala tú", "Draw it yourself")}
           <ChevronRight size={17} />
         </button>
       )}
       <details className="chronicle" key={border.pair + (event ?? "")} open={event ? true : undefined}>
         <summary>
           <History size={17} />
-          Historia de la frontera{record && <b>{record.events.length}</b>}
+          {t("Historia de la frontera", "History of the border")}
+          {record && <b>{record.events.length}</b>}
           <ChevronDown size={16} />
         </summary>
         {record ? (
@@ -89,8 +91,13 @@ export function Records({ border, time, fly, trace, event }: { border: Border } 
                     <strong>{when}</strong>
                     {epoch && (
                       <button
-                        title={"Ver mapa de " + yearLabel(epoch.year)}
-                        aria-label={"Ver mapa de " + yearLabel(epoch.year) + " para " + when}
+                        title={t("Ver mapa de ", "See the map of ") + yearLabel(epoch.year)}
+                        aria-label={
+                          t("Ver mapa de ", "See the map of ") +
+                          yearLabel(epoch.year) +
+                          t(" para ", " for ") +
+                          when
+                        }
                         onClick={() => time(epoch.year)}
                       >
                         <Clock3 size={12} />
@@ -103,7 +110,7 @@ export function Records({ border, time, fly, trace, event }: { border: Border } 
                   {place && (
                     <button
                       className="stop-jump"
-                      aria-label={"Volar a " + place.name}
+                      aria-label={t("Volar a ", "Fly to ") + place.name}
                       onClick={() => fly(place)}
                     >
                       <MapPin size={13} />
@@ -128,14 +135,14 @@ export function Records({ border, time, fly, trace, event }: { border: Border } 
           </ol>
         ) : failed ? (
           <button className="layer-link" onClick={retry}>
-            Reintentar carga del archivo
+            {t("Reintentar carga del archivo", "Try loading the archive again")}
           </button>
         ) : (
-          <p>Cargando la cronología…</p>
+          <p>{t("Cargando la cronología…", "Loading the timeline…")}</p>
         )}
         {record?.reference && (
           <a target="_blank" rel="noopener noreferrer" className="layer-link" href={record.reference}>
-            Lectura complementaria
+            {t("Lectura complementaria", "Further reading")}
             <ExternalLink size={13} />
           </a>
         )}

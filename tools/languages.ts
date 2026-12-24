@@ -29,19 +29,33 @@ export const pageTexts: [es: string, en: string][] = [
   ],
 ]
 
-export function englishPage(html: string) {
+/** The long English texts have to be ready before the application starts.
+ * Module scripts run in the order in which the page lists them. */
+const entry = "/src/en/index.ts"
+export function englishPage(html: string, script = entry) {
   for (const [es, en] of pageTexts) {
     if (!html.includes(es)) throw new Error("tools/languages.ts: index.html no longer says «" + es + "»")
     html = html.replaceAll(es, en)
   }
-  return html
+  const first = html.search(/<script type="module"/)
+  if (first < 0) throw new Error("tools/languages.ts: index.html has no module script")
+  return (
+    html.slice(0, first) +
+    `<script type="module" crossorigin src="${script}"></script>\n    ` +
+    html.slice(first)
+  )
 }
 
 /** Serves en.html while developing and writes it in a build. Both pages
  * load the same scripts, and the lang attribute picks the texts. */
 export function languages(): Plugin {
+  let texts = ""
   return {
     name: "orbe-languages",
+    buildStart() {
+      if (this.environment?.mode === "build")
+        texts = this.emitFile({ type: "chunk", id: "src/en/index.ts", name: "english" })
+    },
     transformIndexHtml: (html, { originalUrl }) =>
       originalUrl && /^\/en\.html/.test(originalUrl) ? englishPage(html) : html,
     generateBundle: {
@@ -49,7 +63,11 @@ export function languages(): Plugin {
       handler(_, bundle) {
         const page = bundle["index.html"]
         if (page?.type !== "asset") return
-        this.emitFile({ type: "asset", fileName: "en.html", source: englishPage(String(page.source)) })
+        this.emitFile({
+          type: "asset",
+          fileName: "en.html",
+          source: englishPage(String(page.source), "./" + this.getFileName(texts)),
+        })
       },
     },
   }

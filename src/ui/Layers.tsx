@@ -19,7 +19,8 @@ import {
   Swords,
   Waypoints,
 } from "lucide-react"
-import { groupKeys, groups } from "../layers"
+import { locale, t } from "../i18n"
+import { groupKeys, groups, unnamed } from "../layers"
 import { closestEpoch, yearLabel } from "../epochs"
 import type { Discovery, Group } from "../layers"
 import { normalize } from "../explore"
@@ -61,18 +62,27 @@ export function LayerDock({
 }) {
   return (
     <div data-window className="layer-dock glass">
-      <button aria-expanded={open} aria-label="Capas del atlas" onClick={layers}>
+      <button aria-expanded={open} aria-label={t("Capas del atlas", "Atlas layers")} onClick={layers}>
         {state.loading ? <LoaderCircle size={16} className="loading-icon" /> : <Layers2 size={17} />}
-        Capas{state.visible.length > 0 && <b>{state.visible.length}</b>}
+        {t("Capas", "Layers")}
+        {state.visible.length > 0 && <b>{state.visible.length}</b>}
       </button>
       <i />
-      <button aria-pressed={!!state.epoch} aria-label="Viajar en el tiempo" onClick={time}>
+      <button
+        aria-pressed={!!state.epoch}
+        aria-label={t("Viajar en el tiempo", "Travel through time")}
+        onClick={time}
+      >
         <History size={17} />
-        Historia
+        {t("Historia", "History")}
       </button>
       <i />
-      <button aria-expanded={library} aria-label="Relatos históricos" onClick={stories}>
-        <BookOpen size={17} /> Relatos
+      <button
+        aria-expanded={library}
+        aria-label={t("Relatos históricos", "Stories from history")}
+        onClick={stories}
+      >
+        <BookOpen size={17} /> {t("Relatos", "Stories")}
       </button>
     </div>
   )
@@ -92,8 +102,7 @@ function Listing({ items, open, group }: { items: Discovery[]; open: Open; group
     return group === "fault"
       ? [...filtered].sort(
           (a, b) =>
-            Number(a.title === "Falla sin nombre") - Number(b.title === "Falla sin nombre") ||
-            b.trace!.length - a.trace!.length,
+            Number(a.title === unnamed) - Number(b.title === unnamed) || b.trace!.length - a.trace!.length,
         )
       : filtered
   }, [query, items, group])
@@ -103,10 +112,10 @@ function Listing({ items, open, group }: { items: Discovery[]; open: Open; group
       <label className="layer-search">
         <Search size={16} />
         <input
-          aria-label="Buscar en la capa"
+          aria-label={t("Buscar en la capa", "Search this layer")}
           value={query}
           type="search"
-          placeholder="Buscar en esta capa…"
+          placeholder={t("Buscar en esta capa…", "Search this layer…")}
           onChange={(e) => {
             setQuery(e.currentTarget.value)
             setCount(36)
@@ -115,7 +124,8 @@ function Listing({ items, open, group }: { items: Discovery[]; open: Open; group
       </label>
       <div className="layer-list" key={query}>
         <div className="eyebrow">
-          {list.length.toLocaleString("es-ES")} {list.length === 1 ? "resultado" : "resultados"}
+          {list.length.toLocaleString(locale)}{" "}
+          {list.length === 1 ? t("resultado", "result") : t("resultados", "results")}
         </div>
         {list.slice(0, count).map((d) => (
           <button key={d.id} onClick={() => open(d)}>
@@ -128,10 +138,12 @@ function Listing({ items, open, group }: { items: Discovery[]; open: Open; group
             <ChevronRight size={14} />
           </button>
         ))}
-        {!list.length && <p>Prueba con otro nombre, región o fecha.</p>}
+        {!list.length && (
+          <p>{t("Prueba con otro nombre, región o fecha.", "Try another name, region or date.")}</p>
+        )}
         {count < list.length && (
           <button className="more" onClick={() => setCount((n) => n + 48)}>
-            Ver más resultados
+            {t("Ver más resultados", "See more results")}
           </button>
         )}
       </div>
@@ -154,38 +166,47 @@ export function LayerPanel({
 }) {
   const { visible, browse, showGroup, catalogues } = state
   return (
-    <aside aria-label="Capas del atlas" data-window className="world-panel glass">
+    <aside aria-label={t("Capas del atlas", "Atlas layers")} data-window className="world-panel glass">
       <div className="pop-title">
         {browse ? (
-          <IconButton tip="none" label="Todas las capas" className="bare" onClick={() => showGroup()}>
+          <IconButton
+            tip="none"
+            label={t("Todas las capas", "All layers")}
+            className="bare"
+            onClick={() => showGroup()}
+          >
             <ArrowLeft size={17} />
           </IconButton>
         ) : (
           <Layers2 size={17} />
         )}
-        {browse ? groups[browse].label : "Capas del atlas"}
-        <Close onClick={close} label="Cerrar capas" />
+        {browse ? groups[browse].label : t("Capas del atlas", "Atlas layers")}
+        <Close onClick={close} label={t("Cerrar capas", "Close layers")} />
       </div>
       {browse ? (
         catalogues[browse] ? (
           <Listing items={catalogues[browse]!} open={open} group={browse} />
         ) : (
-          <p role="status">Cargando la capa…</p>
+          <p role="status">{t("Cargando la capa…", "Loading the layer…")}</p>
         )
       ) : (
         <>
           {!state.epoch?.year && (
             <div className="layer-row plain">
-              <span>Fronteras actuales</span>
-              <Toggle label="Fronteras actuales" enabled={enabled} onChange={changeBorders} />
+              <span>{t("Fronteras actuales", "Today’s borders")}</span>
+              <Toggle
+                label={t("Fronteras actuales", "Today’s borders")}
+                enabled={enabled}
+                onChange={changeBorders}
+              />
             </div>
           )}
-          <div className="eyebrow">Historia y naturaleza</div>
+          <div className="eyebrow">{t("Historia y naturaleza", "History and nature")}</div>
           {groupKeys.map((key) => (
             <div className="layer-row" key={key}>
               <button
                 onClick={() => showGroup(key)}
-                aria-label={"Explorar " + groups[key].label.toLowerCase()}
+                aria-label={t("Explorar ", "Explore ") + groups[key].label.toLowerCase()}
               >
                 <SymbolFor group={key} />
                 {groups[key].label}
@@ -199,11 +220,14 @@ export function LayerPanel({
             </div>
           ))}
           <p>
-            Combina las capas con los interruptores. Pulsa un nombre para buscar lugares y volar hasta ellos.
+            {t(
+              "Combina las capas con los interruptores. Pulsa un nombre para buscar lugares y volar hasta ellos.",
+              "Combine layers with the switches. Select a name to search for places and fly to them.",
+            )}
           </p>
           {visible.length > 0 && (
             <button className="clear-all" onClick={state.clear}>
-              Quitar capas temáticas
+              {t("Quitar capas temáticas", "Clear these layers")}
             </button>
           )}
         </>
@@ -229,36 +253,41 @@ export function Finding({
 }) {
   const { group, title, region, badge, note, facts, url, lat, lon, year } = item
   const label = {
-    battle: "Batalla",
-    active: "Volcán",
-    extinct: "Volcán",
-    quake: "Sismo",
-    fault: "Falla",
-    impact: "Impacto",
+    battle: t("Batalla", "Battle"),
+    active: t("Volcán", "Volcano"),
+    extinct: t("Volcán", "Volcano"),
+    quake: t("Sismo", "Earthquake"),
+    fault: t("Falla", "Fault"),
+    impact: t("Impacto", "Impact"),
   }
   const date = year ? closestEpoch(year) : undefined
   const value = {
-    battle: "Fecha",
-    active: "Elevación",
-    extinct: "Cota de referencia",
-    quake: "Magnitud",
-    impact: "Diámetro",
-    fault: "Movimiento",
+    battle: t("Fecha", "Date"),
+    active: t("Elevación", "Elevation"),
+    extinct: t("Cota de referencia", "Reference height"),
+    quake: t("Magnitud", "Magnitude"),
+    impact: t("Diámetro", "Diameter"),
+    fault: t("Movimiento", "Movement"),
   }
   return (
-    <article className="details glass finding" data-window aria-label="Ficha de la capa">
+    <article className="details glass finding" data-window aria-label={t("Ficha de la capa", "Layer panel")}>
       <div className="sheet-actions">
-        <IconButton label="Volver a la capa" tip="none" className="bare back" onClick={layers}>
+        <IconButton
+          label={t("Volver a la capa", "Back to the layer")}
+          tip="none"
+          className="bare back"
+          onClick={layers}
+        >
           <ArrowLeft size={16} />
         </IconButton>
         <span className="eyebrow">{label[group]}</span>
-        <IconButton label="Centrar vista" className="bare" onClick={center}>
+        <IconButton label={t("Centrar vista", "Centre the view")} className="bare" onClick={center}>
           <Crosshair size={16} />
         </IconButton>
-        <IconButton label="Copiar enlace" className="bare" onClick={copy}>
+        <IconButton label={t("Copiar enlace", "Copy link")} className="bare" onClick={copy}>
           <Link2 size={16} />
         </IconButton>
-        <Close onClick={close} label="Cerrar ficha" />
+        <Close onClick={close} label={t("Cerrar ficha", "Close panel")} />
       </div>
       <div className="sheet-body">
         <h2>{title}</h2>
@@ -282,7 +311,7 @@ export function Finding({
         {date && (
           <button className="year-link" onClick={() => time(date.year)}>
             <Clock3 size={15} />
-            Ver mapa de {yearLabel(date.year)}
+            {t("Ver mapa de", "See the map of")} {yearLabel(date.year)}
             <ChevronRight size={15} />
           </button>
         )}
@@ -294,7 +323,7 @@ export function Finding({
           <ExternalLink size={13} />
         </a>
         <button className="layer-link" onClick={layers}>
-          Explorar la capa
+          {t("Explorar la capa", "Explore the layer")}
           <ArrowUpRight size={15} />
         </button>
       </div>

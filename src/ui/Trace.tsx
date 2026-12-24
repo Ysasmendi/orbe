@@ -19,6 +19,7 @@ import {
   Users,
   Waypoints,
 } from "lucide-react"
+import { locale, t } from "../i18n"
 import { categories, percent } from "../atlas"
 import type { Atlas, Border, Category } from "../atlas"
 import { angular, R } from "../geo"
@@ -33,30 +34,48 @@ import { useRecord } from "./Records"
 
 export type Attempts = Record<string, { best: number; line: string }>
 
-const rounded = new Intl.NumberFormat("es-ES", { maximumSignificantDigits: 2 })
-const metres = new Intl.NumberFormat("es-ES")
+const rounded = new Intl.NumberFormat(locale, { maximumSignificantDigits: 2 })
+const metres = new Intl.NumberFormat(locale)
 const about = (value: number, unit: string) => "≈ " + rounded.format(value) + " " + unit
 
 const criteria: Record<Criterion, string> = {
-  straight: "Una línea casi recta",
-  crest: "Buscas las alturas",
-  valley: "Sigues los valles",
-  mixed: "Combinas alturas, valles y rectas",
+  straight: t("Una línea casi recta", "An almost straight line"),
+  crest: t("Buscas las alturas", "You look for high ground"),
+  valley: t("Sigues los valles", "You follow the valleys"),
+  mixed: t("Combinas alturas, valles y rectas", "You mix high ground, valleys and straight lines"),
 }
 const reasons: Record<Category, string> = {
-  water: "Ahí la frontera real se apoya en un río o un lago.",
-  ridge: "Ahí la frontera real sigue el relieve.",
-  straight: "Ahí la frontera real es una línea trazada con regla.",
-  colonial: "Ahí la frontera real conserva un límite de la época colonial.",
-  history: "Ahí la frontera real conserva un límite antiguo.",
-  pact: "Ahí la frontera real depende de un acuerdo político.",
-  conflict: "Ahí la frontera real quedó marcada por un conflicto.",
+  water: t(
+    "Ahí la frontera real se apoya en un río o un lago.",
+    "There, the real border rests on a river or a lake.",
+  ),
+  ridge: t("Ahí la frontera real sigue el relieve.", "There, the real border follows the terrain."),
+  straight: t(
+    "Ahí la frontera real es una línea trazada con regla.",
+    "There, the real border is a line drawn with a ruler.",
+  ),
+  colonial: t(
+    "Ahí la frontera real conserva un límite de la época colonial.",
+    "There, the real border keeps a boundary from colonial times.",
+  ),
+  history: t(
+    "Ahí la frontera real conserva un límite antiguo.",
+    "There, the real border keeps a much older boundary.",
+  ),
+  pact: t(
+    "Ahí la frontera real depende de un acuerdo político.",
+    "There, the real border comes from a political agreement.",
+  ),
+  conflict: t(
+    "Ahí la frontera real quedó marcada por un conflicto.",
+    "There, the real border was shaped by a conflict.",
+  ),
 }
 function verdict(share: number) {
-  if (share >= 0.9) return "Casi la misma línea"
-  if (share >= 0.6) return "Os separáis en pocos sitios"
-  if (share >= 0.3) return "Coincidís solo a ratos"
-  return "Has dibujado otra frontera"
+  if (share >= 0.9) return t("Casi la misma línea", "Almost the same line")
+  if (share >= 0.6) return t("Os separáis en pocos sitios", "You part ways in only a few places")
+  if (share >= 0.3) return t("Coincidís solo a ratos", "You agree only now and then")
+  return t("Has dibujado otra frontera", "You have drawn a different border")
 }
 
 function composition(route: Route) {
@@ -86,20 +105,22 @@ export function TraceLibrary({
       </small>
     ) : null
   return (
-    <Dialog title="Traza tu frontera" onClose={close} className="trace-library">
+    <Dialog title={t("Traza tu frontera", "Draw your border")} onClose={close} className="trace-library">
       <div className="dialog-heading">
-        <h2>Traza tu frontera</h2>
-        <Close label="Cerrar los retos" onClick={close} />
+        <h2>{t("Traza tu frontera", "Draw your border")}</h2>
+        <Close label={t("Cerrar los retos", "Close challenges")} onClick={close} />
       </div>
       <div className="trace-shelf">
         <p>
-          Orbe borra la línea y te deja el relieve. Une los dos extremos por donde tú la pondrías. Después
-          verás la frontera real, la tierra que cambiaría de país y por qué va por otro sitio.
+          {t(
+            "Orbe borra la línea y te deja el relieve. Une los dos extremos por donde tú la pondrías. Después verás la frontera real, la tierra que cambiaría de país y por qué va por otro sitio.",
+            "Orbe rubs out the line and leaves you the terrain. Join the two ends wherever you would put the border. Then you will see the real one, the land that would change hands and why it runs somewhere else.",
+          )}
         </p>
         <button className="trace-today" onClick={() => go(today.pair)}>
           <CalendarDays size={20} />
           <span>
-            <small>El trazado de hoy</small>
+            <small>{t("El trazado de hoy", "Today’s border")}</small>
             <strong>{today.title}</strong>
           </span>
           {score(today.pair)}
@@ -117,7 +138,12 @@ export function TraceLibrary({
           ))}
         </div>
         <div className="trace-more">
-          <p>También puedes abrir la ficha de otra frontera y pulsar «Trázala tú».</p>
+          <p>
+            {t(
+              "También puedes abrir la ficha de otra frontera y pulsar «Trázala tú».",
+              "You can also open any other border’s panel and select “Draw it yourself”.",
+            )}
+          </p>
           <button
             onClick={() => {
               const fresh = challenges.filter((c) => !Object.hasOwn(attempts, c.pair))
@@ -125,7 +151,7 @@ export function TraceLibrary({
               go(list[Math.floor(Math.random() * list.length)].pair)
             }}
           >
-            <Shuffle size={16} /> Elegir por mí
+            <Shuffle size={16} /> {t("Elegir por mí", "Choose for me")}
           </button>
         </div>
       </div>
@@ -197,20 +223,27 @@ export function TraceBoard({
   const { panel, bar } = useFreeArea(layout, tracer)
   const brief =
     challengeOf(border.pair)?.brief ??
-    "Aquí termina un territorio y empieza el otro, pero falta la línea. Mira el relieve y decide qué la sostendría."
+    t(
+      "Aquí termina un territorio y empieza el otro, pero falta la línea. Mira el relieve y decide qué la sostendría.",
+      "One territory ends here and another begins, but the line is missing. Look at the terrain and decide what could hold it.",
+    )
   return (
     <>
-      <aside ref={panel} className="trace-brief glass" data-window aria-label="Encargo">
-        <div className="eyebrow">Traza tu frontera</div>
+      <aside ref={panel} className="trace-brief glass" data-window aria-label={t("Encargo", "Your brief")}>
+        <div className="eyebrow">{t("Traza tu frontera", "Draw your border")}</div>
         <h2>{border.title}</h2>
         <p>{brief}</p>
         {rival && (
           <p className="trace-rival">
-            <Users size={14} /> Alguien ya la ha dibujado. Verás su línea al terminar la tuya.
+            <Users size={14} />{" "}
+            {t(
+              "Alguien ya la ha dibujado. Verás su línea al terminar la tuya.",
+              "Someone has already drawn this one. You will see their line when you finish yours.",
+            )}
           </p>
         )}
         {hint ? (
-          <ul className="trace-hint" aria-label="Pista">
+          <ul className="trace-hint" aria-label={t("Pista", "Hint")}>
             {composition(route).map(({ type, share }) => (
               <li key={type}>
                 <Stroke type={type} small /> {categories[type].label} <b>{percent(share)}</b>
@@ -219,42 +252,59 @@ export function TraceBoard({
           </ul>
         ) : (
           <button className="stop-jump" onClick={() => setHint(true)}>
-            <Lightbulb size={13} /> ¿En qué se apoya la real?
+            <Lightbulb size={13} /> {t("¿En qué se apoya la real?", "What does the real one follow?")}
           </button>
         )}
       </aside>
-      <section ref={bar} className="trace-bar glass" aria-label="Dibujo de la frontera">
+      <section
+        ref={bar}
+        className="trace-bar glass"
+        aria-label={t("Dibujo de la frontera", "Border drawing")}
+      >
         <div className="trace-status">
           <PencilLine size={17} />
           <span role="status">
             {closed
-              ? "Línea completa"
+              ? t("Línea completa", "Line complete")
               : strokes
-                ? "Sigue hasta el otro punto dorado"
-                : "Empieza en un punto dorado y arrastra"}
+                ? t("Sigue hasta el otro punto dorado", "Carry on to the other gold dot")
+                : t("Empieza en un punto dorado y arrastra", "Start at a gold dot and drag")}
           </span>
           {km > 0 && <b>{about(km, "km")}</b>}
           {height !== undefined && !closed && (
-            <span className="trace-height" title="Altitud aproximada bajo el puntero">
+            <span
+              className="trace-height"
+              title={t("Altitud aproximada bajo el puntero", "Approximate height under the pointer")}
+            >
               <Mountain size={14} />≈ {metres.format(Math.round(height * 100) * 10)} m
             </span>
           )}
-          <Close label="Dejar de trazar" onClick={close} />
+          <Close label={t("Dejar de trazar", "Stop drawing")} onClick={close} />
         </div>
         <div className="trace-tools">
-          <div className="mode-selector" role="group" aria-label="Qué hace el arrastre">
+          <div
+            className="mode-selector"
+            role="group"
+            aria-label={t("Qué hace el arrastre", "What dragging does")}
+          >
             <button aria-pressed={pen} onClick={() => tracer.setPen(true)}>
-              <PencilLine size={14} /> Dibujar
+              <PencilLine size={14} /> {t("Dibujar", "Draw")}
             </button>
             <button aria-pressed={!pen} onClick={() => tracer.setPen(false)}>
-              <Hand size={14} /> Mover
+              <Hand size={14} /> {t("Mover", "Move")}
             </button>
           </div>
-          <IconButton label="Deshacer" tip="top" className="bare" disabled={!strokes} onClick={tracer.undo}>
+          <IconButton
+            label={t("Deshacer", "Undo")}
+            tip="top"
+            className="bare"
+            disabled={!strokes}
+            onClick={tracer.undo}
+          >
             <Undo2 size={18} />
           </IconButton>
           <IconButton
-            label="Borrar todo"
+            label={t("Borrar todo", "Clear all")}
             tip="top"
             className="bare"
             disabled={!strokes}
@@ -264,12 +314,14 @@ export function TraceBoard({
           </IconButton>
           {closed ? (
             <button className="trace-go" disabled={!ready} onClick={compare}>
-              {ready ? "Comparar con la real" : "Cargando países…"}
+              {ready
+                ? t("Comparar con la real", "Compare with the real one")
+                : t("Cargando países…", "Loading countries…")}
               <ChevronRight size={16} />
             </button>
           ) : (
             <button className="trace-finish" onClick={tracer.finish}>
-              <Spline size={15} /> Terminar en recta
+              <Spline size={15} /> {t("Terminar en recta", "Finish with a straight line")}
             </button>
           )}
         </div>
@@ -323,15 +375,22 @@ function Heights({ mine, real, color }: { mine: number[]; real: number[]; color:
       <table>
         <thead>
           <tr>
-            <th scope="col">{at === undefined ? "Altitud" : "En ese punto"}</th>
-            <th scope="col">{at === undefined ? "media" : ""}</th>
-            <th scope="col">{at === undefined ? "máxima" : ""}</th>
+            <th scope="col">
+              {at === undefined ? t("Altitud", "Height") : t("En ese punto", "At this point")}
+            </th>
+            <th scope="col">{at === undefined ? t("media", "average") : ""}</th>
+            <th scope="col">{at === undefined ? t("máxima", "highest") : ""}</th>
           </tr>
         </thead>
         <tbody>
           {[
-            { name: "Tu línea", values: mine, style: { color: "#fff8e8" } as CSSProperties, mine: true },
-            { name: "La real", values: real, style: { color }, mine: false },
+            {
+              name: t("Tu línea", "Your line"),
+              values: mine,
+              style: { color: "#fff8e8" } as CSSProperties,
+              mine: true,
+            },
+            { name: t("La real", "The real one"), values: real, style: { color }, mine: false },
           ].map((line) => (
             <tr key={line.name}>
               <th scope="row">
@@ -411,15 +470,15 @@ export function TraceResult({
       ref={panel}
       className="details trace-result glass"
       data-window
-      aria-label="Resultado del trazado"
+      aria-label={t("Resultado del trazado", "Result of your drawing")}
     >
       <div className="sheet-actions">
-        <span className="eyebrow">Tu frontera</span>
-        <IconButton label="Volver a dibujar" className="bare" onClick={again}>
+        <span className="eyebrow">{t("Tu frontera", "Your border")}</span>
+        <IconButton label={t("Volver a dibujar", "Draw again")} className="bare" onClick={again}>
           <RotateCcw size={16} />
         </IconButton>
         <IconButton
-          label="Guardar imagen"
+          label={t("Guardar imagen", "Save image")}
           className="bare"
           disabled={saving}
           onClick={async () => {
@@ -430,7 +489,7 @@ export function TraceResult({
         >
           {saving ? <LoaderCircle size={16} className="loading-icon" /> : <ImageDown size={17} />}
         </IconButton>
-        <Close onClick={close} label="Cerrar resultado" />
+        <Close onClick={close} label={t("Cerrar resultado", "Close result")} />
       </div>
       <div className="sheet-body">
         <h2 className="pair">{border.title}</h2>
@@ -438,22 +497,26 @@ export function TraceResult({
         <div className="trace-match">
           <strong>{percent(match)}</strong>
           <span>
-            de la frontera real pasa a menos de {rounded.format(toleranceOf(route))} km de tu línea.
+            {t("de la frontera real pasa a menos de", "of the real border runs within")}{" "}
+            {rounded.format(toleranceOf(route))} {t("km de tu línea.", "km of your line.")}
           </span>
         </div>
         {state.rivalShare !== undefined && (
           <p className="trace-versus">
             <span className="sample short dashed" style={{ color: rivalColor }} />
-            La línea de quien te envió el reto coincide en un {percent(state.rivalShare)}.
+            {t(
+              `La línea de quien te envió el reto coincide en un ${percent(state.rivalShare)}.`,
+              `The line drawn by your challenger matches ${percent(state.rivalShare)} of it.`,
+            )}
           </p>
         )}
         <button className="takeoff" onClick={share}>
           <Users size={16} />
-          Retar a alguien
+          {t("Retar a alguien", "Challenge someone")}
           <ChevronRight size={17} />
         </button>
 
-        <h3 className="eyebrow">Tierra que cambiaría de país</h3>
+        <h3 className="eyebrow">{t("Tierra que cambiaría de país", "Land that would change hands")}</h3>
         <ul className="trace-gains">
           {gains.map(({ code, km2 }, i) => {
             const places = moved.filter((m) => m.to === code).slice(0, 3)
@@ -461,21 +524,31 @@ export function TraceResult({
               <li key={code}>
                 <i style={{ background: gainColors[i] }} />
                 <div>
-                  <span>{country(code).name} ganaría</span>
-                  <strong>{km2 < 1 ? "menos de 1 km²" : about(km2, "km²")}</strong>
-                  {places.length > 0 && <small>Con {places.map((m) => m.place.name).join(", ")}.</small>}
+                  <span>
+                    {country(code).name} {t("ganaría", "would gain")}
+                  </span>
+                  <strong>{km2 < 1 ? t("menos de 1 km²", "less than 1 km²") : about(km2, "km²")}</strong>
+                  {places.length > 0 && (
+                    <small>
+                      {t("Con", "Including")} {places.map((m) => m.place.name).join(", ")}.
+                    </small>
+                  )}
                 </div>
               </li>
             )
           })}
         </ul>
 
-        <h3 className="eyebrow">Por qué va por ahí</h3>
+        <h3 className="eyebrow">{t("Por qué va por ahí", "Why it runs there")}</h3>
         <p className="prose">{border.note}</p>
         {match < 0.995 && (
           <div className="trace-far">
             <p>
-              Donde más os separáis hay {about(far.km, "km")} entre las dos líneas. {reasons[far.type]}
+              {t(
+                `Donde más os separáis hay ${about(far.km, "km")} entre las dos líneas.`,
+                `Where you differ most, the two lines are ${about(far.km, "km")} apart.`,
+              )}{" "}
+              {reasons[far.type]}
             </p>
             {story && (
               <p className="trace-story">
@@ -484,17 +557,17 @@ export function TraceResult({
             )}
             <button className="stop-jump" onClick={() => locate(far.place, far.km)}>
               <MapPin size={13} />
-              {story ? "Ver " + story.name : "Ver ese lugar"}
+              {story ? t("Ver ", "See ") + story.name : t("Ver ese lugar", "See that place")}
               <ChevronRight size={12} />
             </button>
           </div>
         )}
 
-        <h3 className="eyebrow">Tu criterio y el real</h3>
+        <h3 className="eyebrow">{t("Tu criterio y el real", "Your reasoning and the real one")}</h3>
         <dl className="trace-criteria">
-          <dt>Tú</dt>
+          <dt>{t("Tú", "You")}</dt>
           <dd>{criteria[criterion(mine)]}.</dd>
-          <dt>Real</dt>
+          <dt>{t("Real", "Real")}</dt>
           <dd>
             {kinds
               .slice(0, 2)
@@ -504,16 +577,24 @@ export function TraceResult({
         </dl>
         <Heights mine={mine.heights} real={real.heights} color={categories[kinds[0].type].color} />
         <p className="trace-note">
-          Cálculos aproximados sobre los contornos actuales del atlas. El mar y los demás países no cuentan.
-          Tu criterio se deduce de la altura del suelo a ambos lados de la línea.
-          {route.partial && " Los enclaves y los sectores separados de esta frontera no se comparan."}
+          {t(
+            "Cálculos aproximados sobre los contornos actuales del atlas. El mar y los demás países no cuentan. Tu criterio se deduce de la altura del suelo a ambos lados de la línea.",
+            "Approximate calculations based on the atlas’s current outlines. The sea and other countries do not count. Your reasoning is inferred from the height of the ground on either side of the line.",
+          )}
+          {route.partial &&
+            t(
+              " Los enclaves y los sectores separados de esta frontera no se comparan.",
+              " Enclaves and separate sectors of this border are not compared.",
+            )}
         </p>
         <div className="trace-next">
           <button onClick={openBorder}>
-            <Waypoints size={16} /> Abrir la ficha de la frontera <ChevronRight size={15} />
+            <Waypoints size={16} /> {t("Abrir la ficha de la frontera", "Open the border’s panel")}{" "}
+            <ChevronRight size={15} />
           </button>
           <button onClick={library}>
-            <PencilLine size={16} /> Elegir otro reto <ChevronRight size={15} />
+            <PencilLine size={16} /> {t("Elegir otro reto", "Choose another challenge")}{" "}
+            <ChevronRight size={15} />
           </button>
         </div>
       </div>
