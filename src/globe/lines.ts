@@ -15,6 +15,8 @@ import type { Signs } from "./signs.ts"
 import type { Tracer } from "./tracer.ts"
 import { drawWorld } from "./worldmap.ts"
 import type { Lab } from "../worlds/lab.ts"
+import { drawVeil } from "./veil.ts"
+import { Veil } from "../invisible/veil.ts"
 import { drawQuest } from "./questmap.ts"
 import type { Sketch } from "../quest/sketch.ts"
 import { drawFilm } from "../films/paint.ts"
@@ -36,7 +38,7 @@ export type BorderStyle = {
   cursor?: Position
   hotspot?: Discovery
   tracer?: Tracer
-  world?: Lab
+  world?: Lab | Veil
   quest?: Sketch
   film?: Scenery
   sky?: SkyClock
@@ -231,7 +233,9 @@ export class Boundaries {
     }
     if (style.world) {
       const project = (points: Point[]) => this.path(points, view, tiles, relief)
-      return drawWorld(ctx, view, tiles, project, relief, style.world)
+      const { world } = style
+      if (world instanceof Veil) return drawVeil(ctx, view, tiles, project, relief, world)
+      return drawWorld(ctx, view, tiles, project, relief, world)
     }
     const extras = () =>
       this.overlays.draw(
