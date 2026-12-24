@@ -100,7 +100,7 @@ const gestures = [
   {
     icon: Music,
     title: "Escuchar el paisaje",
-    body: "Música inicia la banda sonora. Pulsa el título para elegir una de las seis piezas o arrastra la barra para avanzar. La instrumentación varía con la vista y durante los vuelos. Activa Ambiente para oír viento, agua y algún trueno, incluso con la música pausada. Pulsa MP3 para descargar una interpretación de la pieza elegida.",
+    body: "Música inicia la Partitura viva, que se compone mientras viajas. La melodía dibuja el relieve de tu pantalla, la longitud elige el tono, la luz y la altura lo aclaran o lo oscurecen, y en los mapas históricos solo tocan los instrumentos que ya existían, según fechas aproximadas. Ambiente añade viento, olas, ríos, lluvia o grillos según el lugar. Con Grabar mi viaje te llevas lo que has oído. Pulsa el título para escuchar una de las seis piezas de Orbe.",
   },
   {
     icon: Layers,

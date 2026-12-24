@@ -1,3 +1,4 @@
+import { statSync } from "node:fs"
 import { test, expect } from "@playwright/test"
 import type { Page } from "@playwright/test"
 import { CameraRig } from "../src/globe/camera.ts"
@@ -294,6 +295,41 @@ test("the orchestra starts on demand and the output responds to playback control
   await start(page)
   expect(mp3).toHaveLength(0)
   await button(page, "Música").click()
+  // The living score starts by itself, together with the ambience.
+  await expect(page.getByRole("heading", { name: "Partitura viva" })).toBeVisible()
+  await expect.poll(peak).toBeGreaterThan(0.005)
+  await expect(page.locator(".skyline rect.sounding")).toHaveCount(1)
+  await expect(button(page, "Sonido ambiente")).toHaveAttribute("aria-pressed", "true")
+  if (process.env.ORBE_CAPTURES) await page.screenshot({ path: info.outputPath("living.jpg"), quality: 90 })
+  await button(page, "Grabar mi viaje").click()
+  await page.waitForTimeout(1200)
+  const [trip] = await Promise.all([
+    page.waitForEvent("download"),
+    button(page, "Terminar y guardar").click(),
+  ])
+  expect(trip.suggestedFilename()).toMatch(/^Mi viaje · Orbe\.(m4a|webm|ogg)$/)
+  expect(statSync(await trip.path()).size).toBeGreaterThan(2000)
+  // A narrator lowers everything, and the volume comes back afterwards.
+  const loudest = async () => {
+    let best = 0
+    for (let i = 0; i < 24; i++) {
+      best = Math.max(best, await peak())
+      await page.waitForTimeout(100)
+    }
+    return best
+  }
+  const voice = async (hablando: boolean) => {
+    await page.evaluate((hablando) => {
+      window.dispatchEvent(new CustomEvent("orbe:voz", { detail: { hablando } }))
+    }, hablando)
+    await page.waitForTimeout(900)
+  }
+  const before = await loudest()
+  await voice(true)
+  expect(await loudest()).toBeLessThan(before * 0.6)
+  await voice(false)
+  await expect.poll(peak).toBeGreaterThan(before * 0.4)
+  await page.getByLabel("Elegir pieza").selectOption("0")
   await expect(page.getByRole("heading", { name: "La primera luz" })).toBeVisible()
   const download = page.getByRole("link", { name: /Descargar la grabación/ })
   await expect(download).toHaveAttribute("href", "./music/la-primera-luz.mp3")
@@ -317,6 +353,7 @@ test("the orchestra starts on demand and the output responds to playback control
   await expect.poll(peak).toBeGreaterThan(0.005)
   await page.keyboard.press("m")
   await expect.poll(peak).toBe(0)
+  await expect(button(page, "Sonido ambiente")).toHaveAttribute("aria-pressed", "false")
   await button(page, "Sonido ambiente").click()
   await expect(button(page, "Sonido ambiente")).toHaveAttribute("aria-pressed", "true")
   await expect.poll(peak).toBeGreaterThan(0.0007)

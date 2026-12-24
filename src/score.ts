@@ -212,29 +212,71 @@ export type SoundLocation = {
   moving: boolean
   hour?: number
   surface?: "water" | "land" | "snow"
+  lon?: number
+  bearing?: number
+  /** Year on the historical map, if there is one. */
+  year?: number
+  /** Heights in km from the left to the right of the view. */
+  profile?: number[]
+  /** Share of sea around the centre, and which side it is on (-1 to 1). */
+  sea?: number
+  shore?: number
+  offshore?: boolean
+  river?: number
+  bank?: number
+  green?: number
+  dry?: number
+  volcano?: number
 }
 export const atRest: SoundLocation = { range: 22000, lat: 24, height: 0, moving: false }
-export function landscapeSound({ range, lat, height, moving, hour = 15, surface }: SoundLocation) {
+export function landscapeSound(place: SoundLocation) {
+  const { range, lat, height, moving, hour = 15, surface, offshore } = place
   const orbit = smooth(900, 9200, range)
   const near = 1 - orbit
-  const water = (surface ? Number(surface === "water") : 1 - smooth(0, 0.05, height)) * near
+  const wet = surface
+    ? Number(surface === "water")
+    : offshore === undefined
+      ? 1 - smooth(0, 0.05, height)
+      : Number(offshore)
+  const water = wet * near
   const peaks = smooth(0.35, 3, height) * near
   const ice = (surface === "snow" ? 1 : smooth(54, 75, Math.abs(lat))) * near
   const night = smooth(4.5, 7.5, Math.abs(hour - 12))
   const flight = Number(moving)
+  const land = near * (1 - wet)
+  const green = (place.green ?? 0) * land * (1 - ice)
+  const dry = (place.dry ?? 0) * land * (1 - ice)
+  // The sea is loudest where it breaks: half water and half land.
+  const share = place.sea ?? wet
+  const surf = Math.min(1, 4 * share * (1 - share)) * (1 - smooth(120, 900, range))
+  const river = (place.river ?? 0) * land * (1 - smooth(60, 420, range))
+  const volcano = (place.volcano ?? 0) * (1 - smooth(120, 900, range))
+  const tropics = Math.abs(lat) < 23.5
   const name =
     orbit > 0.58
       ? "Órbita"
       : ice > 0.7
         ? "Hielos"
-        : peaks > 0.3
-          ? "Montaña"
-          : water > 0.5
-            ? "Agua"
-            : Math.abs(lat) < 23.5
-              ? "Trópicos"
-              : "Tierra"
-  return { orbit, water, peaks, ice, flight, night, name }
+        : volcano > 0.5
+          ? "Volcán"
+          : peaks > 0.3
+            ? "Montaña"
+            : surf > 0.55
+              ? "Costa"
+              : water > 0.5
+                ? "Agua"
+                : river > 0.62
+                  ? "Río"
+                  : dry > 0.6
+                    ? "Tierra árida"
+                    : green > 0.6
+                      ? tropics
+                        ? "Selva y campo tropical"
+                        : "Bosque y campo"
+                      : tropics
+                        ? "Trópicos"
+                        : "Tierra"
+  return { orbit, water, peaks, ice, flight, night, green, dry, surf, river, volcano, name }
 }
 
 export const barSeconds = (s: Theme) => (s.pattern.length * 30) / s.tempo

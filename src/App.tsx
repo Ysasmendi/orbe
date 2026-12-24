@@ -1145,7 +1145,7 @@ export default function App() {
               togglePanel={() => open("music")}
               close={close}
               action={toggleMusic}
-              where={() => map.current?.soundscape() ?? atRest}
+              where={() => ({ ...(map.current?.soundscape() ?? atRest), year: epoch?.year })}
               notify={notify}
             />
             <IconButton
