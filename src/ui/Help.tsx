@@ -1,3 +1,4 @@
+import { same, t } from "../i18n"
 import { useState } from "react"
 import {
   ArrowRight,
@@ -8,6 +9,7 @@ import {
   Earth,
   Music,
   PencilLine,
+  PenTool,
   Plane,
   Sun,
   Sunrise,
@@ -22,7 +24,6 @@ import {
   Search,
   Touchpad,
 } from "lucide-react"
-import { same, t } from "../i18n"
 import { Close, Dialog, Stroke } from "./common"
 import { categories, types } from "../atlas"
 
@@ -105,6 +106,14 @@ const gestures = [
     body: t(
       "Abre «Mundos» y los países crecerán desde sus capitales sobre el relieve real. Cambia lo que cuesta cruzar montañas, ríos y mares. Toca un país para ver sus vecinos o quitarlo. Con «Fundar», toca tierra firme para poner una capital nueva. «Comparar» dibuja las fronteras de hoy, con trazo grueso donde reaparecen y con puntos donde no. La barra espaciadora reproduce y detiene el avance.",
       "Open “Worlds” and countries grow outwards from their capitals over the real terrain. Change how hard it is to cross mountains, rivers and seas. Select a country to see its neighbours or remove it. With “Found”, select a spot on dry land to place a new capital. “Compare” draws today’s borders, thick where they reappear and dotted where they do not. The space bar plays and pauses.",
+    ),
+  },
+  {
+    icon: PenTool,
+    title: t("Crear tu propia historia", "Create your own story"),
+    body: t(
+      "En «Explorar», abre «Crea tu historia» y escribe una lista de lugares, copia un ejemplo o empieza de cero. En cada escena pones paradas, rutas, dibujos y textos, y eliges la época y la luz. La vista se guarda al mover el mapa. «Presentar» la muestra a pantalla completa y se maneja con las flechas. «Compartir» la mete entera en un enlace o en un archivo. Se guarda solo en este navegador.",
+      "In “Explore”, open “Create your own story” and write a list of places, copy an example or start from scratch. In each scene you add stops, routes, drawings and words, and choose the period and the light. The view is saved as you move the map. “Present” shows it full screen, and the arrow keys move through it. “Share” puts the whole story in a link or in a file. It is saved only in this browser.",
     ),
   },
   {
