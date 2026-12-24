@@ -2,18 +2,20 @@ import { countryAt, types } from "../atlas.ts"
 import type { Areas, Atlas, Segment, Selection } from "../atlas.ts"
 import { clamp, wrap } from "../geo.ts"
 import type { Place, Position } from "../geo.ts"
-import { CameraRig } from "./camera.ts"
+import { CameraRig, Projection } from "./camera.ts"
 import type { Pixel, Pose } from "./camera.ts"
 import { TouchPair, Trackpad } from "./navigation.ts"
 import { CanvasRenderer } from "./fallback.ts"
 import { pixelDensity } from "./lighting.ts"
 import { Boundaries } from "./lines.ts"
+import { visibleCells } from "./quadtree.ts"
 import type { BorderStyle } from "./lines.ts"
 import { GlobeRenderer, initialLayers } from "./renderer.ts"
 import type { Painter, Layers } from "./renderer.ts"
 
 import type { Expedition } from "./flight.ts"
 import type { Tracer } from "./tracer.ts"
+import type { Director } from "../films/director.ts"
 import type { Lab } from "../worlds/lab.ts"
 import type { Pixels } from "./tiles.ts"
 import type { Discovery } from "../layers.ts"
@@ -43,6 +45,8 @@ type Pointer = Pixel & {
   touch: boolean
   /** This contact draws a line instead of moving the map. */
   pen?: boolean
+  /** This contact only stopped a film. */
+  stopped?: boolean
 }
 
 /** Owns the animation clock, pointer gestures and the two synchronized canvases. */
@@ -53,6 +57,8 @@ export class Globe {
   readonly relief: Promise<Pixels | undefined>
   touring = false
   expedition?: Expedition
+  film?: Director
+  private heading?: Pose
   private tracer?: Tracer
   private unsubscribe?: () => void
   private lab?: Lab
@@ -165,7 +171,7 @@ export class Globe {
       hour: this.layers.hour,
       surface: this.painter.tiles.material(this.rig.pose),
       height: this.painter.tiles.elevation(this.rig.pose),
-      moving: !!(this.expedition?.playing || this.touring || this.rig.flying),
+      moving: !!(this.expedition?.playing || this.film?.playing || this.touring || this.rig.flying),
     }
   }
 
@@ -298,7 +304,7 @@ export class Globe {
     rig.setTerrainElevation(terrain ? painter.tiles.elevation(rig.pose) : 0)
     const wasFlying = !!rig.flying
     const motion = rig.tick(now, dt)
-    const following = !wasFlying && this.expedition?.tick(dt)
+    const following = !wasFlying && (this.expedition ?? this.film)?.tick(dt)
     const moved = motion || !!following
     // A very slow orbit for unattended stops. Tile loading still runs at
     // full detail. Respect reduced motion and skip software GPU drivers.
@@ -336,6 +342,7 @@ export class Globe {
     const updated = this.dirty
     if (this.dirty || moved || drawWeather) {
       this.lastDraw = now
+      this.prepare()
       // Resizing clears both canvases. Keep the previous frame until we can replace it.
       if (this.resizePending) this.resizeBuffers()
       painter.draw({
@@ -356,7 +363,7 @@ export class Globe {
     }
     // The real line is unrolled over a couple of seconds after comparing.
     const reveal = this.tracer?.progress(now) ?? 0
-    if (this.linesDirty || moved || (reveal > 0 && reveal < 1)) {
+    if (this.linesDirty || this.film?.playing || moved || (reveal > 0 && reveal < 1)) {
       this.borders.draw(this.atlas, this.areas, view, painter.tiles, {
         ...this.style,
         hover: this.hover,
@@ -365,6 +372,7 @@ export class Globe {
         relief: terrain,
         tracer: this.tracer,
         world: this.lab,
+        film: this.film?.scenery(),
       })
       this.linesDirty = reveal > 0 && reveal < 1
     }
@@ -399,10 +407,31 @@ export class Globe {
     this.events.hover()
   }
 
+  /** Fetch the next stop of a film before the camera gets there. */
+  private prepare() {
+    const { tiles } = this.painter
+    const next = this.film?.next()
+    if (!next || !this.hardware) {
+      tiles.ahead = undefined
+      this.heading = undefined
+      return
+    }
+    if (this.heading !== next.pose) {
+      this.heading = next.pose
+      const { width, height, cx, cy } = this.rig.projection
+      const view = new Projection()
+      view.update(next.pose, width, height, cx - width / 2, cy - height / 2, tiles.elevation(next.pose))
+      tiles.ahead = { cells: visibleCells(view, false, this.layers.ultra), view, urgent: next.urgent }
+    }
+    tiles.ahead!.urgent = next.urgent
+  }
+
   private down = (e: PointerEvent) => {
     if (e.button < 0 || e.button > 2) return
     if (e.button === 1) e.preventDefault()
+    const stopped = this.film?.playing
     this.expedition?.interrupt()
+    this.film?.interrupt()
     this.events.interrupt()
     this.hideHover()
     this.rig.cancel()
@@ -419,6 +448,7 @@ export class Globe {
       started: performance.now(),
       orbit,
       pen,
+      stopped,
       touch: e.pointerType === "touch",
       moved: false,
     })
@@ -457,7 +487,7 @@ export class Globe {
     const original = this.pointers.get(e.pointerId)
     if (!original) {
       if (this.pointers.size || e.pointerType === "touch" || this.rig.flying || this.expedition) return
-      if (this.lab) return
+      if (this.lab || this.film?.playing) return
       if (this.tracer) {
         const place = this.tracer.drawing ? this.locate(point) : undefined
         if (place) this.tracer.measure(this.ground(place))
@@ -548,7 +578,7 @@ export class Globe {
     if (!p) return
     this.cancel(e)
     const now = performance.now()
-    if (this.pointers.size || p.orbit) return
+    if (this.pointers.size || p.orbit || (p.stopped && !p.moved)) return
     if (p.pen) {
       if (!p.moved) this.pen(p, true, p.touch)
       return
@@ -680,6 +710,7 @@ export class Globe {
     this.stopTap()
     this.hideHover()
     this.expedition?.interrupt()
+    this.film?.interrupt()
     this.events.interrupt()
   }
 

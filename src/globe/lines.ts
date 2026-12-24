@@ -12,6 +12,8 @@ import { drawSketch } from "./sketch.ts"
 import type { Tracer } from "./tracer.ts"
 import { drawWorld } from "./worldmap.ts"
 import type { Lab } from "../worlds/lab.ts"
+import { drawFilm } from "../films/paint.ts"
+import type { Scenery } from "../films/director.ts"
 
 type Knot = [number, number, number, number, number]
 
@@ -26,6 +28,7 @@ export type BorderStyle = {
   hotspot?: Discovery
   tracer?: Tracer
   world?: Lab
+  film?: Scenery
   relief: boolean
 }
 
@@ -208,6 +211,10 @@ export class Boundaries {
       const project = (points: Point[]) => this.path(points, view, tiles, relief)
       return drawWorld(ctx, view, tiles, project, relief, style.world)
     }
+    const scenery = () => {
+      const project = (points: Point[]) => this.path(points, view, tiles, relief)
+      if (style.film) drawFilm(ctx, view, tiles, project, relief, style.film)
+    }
     const extras = () =>
       this.overlays.draw(
         ctx,
@@ -219,7 +226,10 @@ export class Boundaries {
         style.overlay,
         style.hotspot,
       )
-    if (!atlas || !enabled || style.overlay?.epoch?.year) return extras()
+    if (!atlas || !enabled || style.overlay?.epoch?.year) {
+      extras()
+      return scenery()
+    }
     const far = smooth(1300, 22000, view.range)
     const selectedCountry = selection?.kind === "country" ? selection.id : undefined
     const selectedPair = selection?.kind === "border" ? selection.id : undefined
@@ -282,7 +292,8 @@ export class Boundaries {
       const width = lineWidth + (rank === 2 ? 1.15 - 0.52 * close : 0)
       const opacity =
         (rank === 0 ? 0.34 : rank === 1 && contrast ? 0.64 : 1) *
-        (style.overlay?.faults.length || style.overlay?.points.length ? 0.65 : 1)
+        (style.overlay?.faults.length || style.overlay?.points.length ? 0.65 : 1) *
+        (style.film ? 0.5 : 1)
       const backing = new Path2D()
       for (const g of group) backing.addPath(g.path)
       drawPath(ctx, backing, "#071627", width + 1.6 - 0.41 * close, opacity * 0.65)
@@ -323,6 +334,7 @@ export class Boundaries {
       }
     }
     extras()
+    scenery()
     if (style.cursor) {
       const p = style.cursor
       const { x, y, visible } = view.project(

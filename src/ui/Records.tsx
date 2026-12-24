@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import {
   ChevronDown,
   ChevronRight,
+  Clapperboard,
   Clock3,
   ExternalLink,
   History,
@@ -9,6 +10,7 @@ import {
   PencilLine,
   Plane,
 } from "lucide-react"
+import { t } from "../i18n"
 import { yearLabel } from "../epochs"
 import { closestEpoch } from "../layers"
 import type { Border } from "../atlas"
@@ -45,10 +47,11 @@ export function useRecord(pair: string) {
 export type BorderActions = {
   event?: number
   fly: (stop?: Stop) => void
+  film?: () => void
   trace?: () => void
   time: (year: number) => void
 }
-export function Records({ border, time, fly, trace, event }: { border: Border } & BorderActions) {
+export function Records({ border, time, fly, film, trace, event }: { border: Border } & BorderActions) {
   const { record, failed, retry } = useRecord(border.pair)
   const target = useRef<HTMLLIElement>(null)
   useEffect(() => {
@@ -63,6 +66,11 @@ export function Records({ border, time, fly, trace, event }: { border: Border } 
         Recorrer frontera
         <ChevronRight size={17} />
       </button>
+      {film && (
+        <button className="trace-start" onClick={film}>
+          <Clapperboard size={16} /> {t("Ver el documental", "Watch the documentary")}
+        </button>
+      )}
       {trace && (
         <button className="trace-start" onClick={trace}>
           <PencilLine size={16} />

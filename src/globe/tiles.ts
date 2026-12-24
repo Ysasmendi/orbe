@@ -300,6 +300,10 @@ export class TileCache {
     this.cache.clear()
   }
 
+  /** The place where a film will arrive next. Its tiles wait behind those on
+   * the screen, or go first while the camera is already on its way. */
+  ahead?: { cells: Cell[]; view: Projection; urgent: boolean }
+
   plan(cells: Cell[], view: Projection, allowDownload: boolean) {
     const now = performance.now()
     const wants = new Map<string, Request>()
@@ -332,25 +336,31 @@ export class TileCache {
         }
       }
     }
-    for (const cell of cells) {
-      if (cell.z < 5 || cell.cap !== 0) continue
-      const { x, y, z } = cell
-      const n = 2 ** z
-      const { lon, lat } = fromWorld((x + 0.5) / n, (y + 0.5) / n)
-      const pixel = view.project(lon, lat)
-      const distance = Math.hypot(pixel.x - view.cx, pixel.y - view.cy)
-      put(ancestor(cell, 5), distance * 0.2, "local")
-      if (z >= 7 && this.relief && view.range < 2300) {
-        const radius = ((R * 2 * Math.PI) / n) * Math.cos(lat * RAD) * 0.75
-        if (angular(view.origin, { lon, lat }) * R > view.range * 2.6 + radius) continue
-        request(cell, distance + 260, "dem")
-        if (z >= 8 && view.range < 900 && lat > -60 && lat < 84) {
-          request(cell, distance + 366, "cover")
-          if (this.natural && view.range < 760 && Math.abs(lat) < 82) request(cell, distance + 404, "optical")
+    const include = (cells: Cell[], view: Projection, delay = 0, shown = false) => {
+      for (const cell of cells) {
+        if (cell.z < 5 || cell.cap !== 0) continue
+        const { x, y, z } = cell
+        const n = 2 ** z
+        const { lon, lat } = fromWorld((x + 0.5) / n, (y + 0.5) / n)
+        const pixel = view.project(lon, lat)
+        const distance = delay + Math.hypot(pixel.x - view.cx, pixel.y - view.cy)
+        put(ancestor(cell, 5), distance * 0.2, "local")
+        if (z >= 7 && this.relief && view.range < 2300) {
+          const radius = ((R * 2 * Math.PI) / n) * Math.cos(lat * RAD) * 0.75
+          if (angular(view.origin, { lon, lat }) * R > view.range * 2.6 + radius) continue
+          request(cell, distance + 260, "dem")
+          if (z >= 8 && view.range < 900 && lat > -60 && lat < 84) {
+            request(cell, distance + 366, "cover")
+            if (this.natural && view.range < 760 && Math.abs(lat) < 82)
+              request(cell, distance + 404, "optical")
+          }
+          if (shown) this.highLevel = Math.max(this.highLevel, z)
         }
-        this.highLevel = Math.max(this.highLevel, z)
       }
     }
+    const { ahead } = this
+    include(cells, view, ahead?.urgent ? 4000 : 0, true)
+    if (ahead) include(ahead.cells, ahead.view, ahead.urgent ? 0 : 4000)
     const ordered = Array.from(wants.values())
       .sort((a, b) => a.priority - b.priority)
       .slice(0, this.budget.tiles)

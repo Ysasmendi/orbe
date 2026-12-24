@@ -8,6 +8,7 @@ import {
   CircleDotDashed,
   Clock3,
   Crosshair,
+  Clapperboard,
   Earth,
   ExternalLink,
   History,
@@ -21,6 +22,7 @@ import {
   Swords,
   Waypoints,
 } from "lucide-react"
+import { t } from "../i18n"
 import { groupKeys, groups } from "../layers"
 import { closestEpoch, yearLabel } from "../epochs"
 import type { Discovery, Group } from "../layers"
@@ -54,6 +56,8 @@ export function LayerDock({
   trace,
   tracing,
   worlds,
+  films,
+  watching,
   open,
 }: {
   state: LayerState
@@ -64,6 +68,8 @@ export function LayerDock({
   trace: () => void
   tracing: boolean
   worlds: () => void
+  films: () => void
+  watching: boolean
   open: boolean
 }) {
   return (
@@ -80,6 +86,10 @@ export function LayerDock({
       <i />
       <button aria-expanded={library} aria-label="Relatos históricos" onClick={stories}>
         <BookOpen size={17} /> Relatos
+      </button>
+      <i />
+      <button aria-expanded={watching} aria-label={t("Documentales", "Documentaries")} onClick={films}>
+        <Clapperboard size={17} /> {t("Documentales", "Documentaries")}
       </button>
       <i />
       <button aria-expanded={tracing} aria-label="Traza tu frontera" onClick={trace}>

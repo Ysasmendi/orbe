@@ -18,7 +18,7 @@ import { panoramas, reliefLevels } from "./globe/camera"
 import type { Pose, Viewport, Panorama } from "./globe/camera"
 import { sunBearing } from "./globe/lighting"
 import { Flight } from "./ui/Flight"
-import { Expedition } from "./globe/flight"
+import { Course, Expedition } from "./globe/flight"
 import type { Stop } from "./records"
 import { Tracer } from "./globe/tracer"
 import { nameSpots, readTrace, routeOf, writeTrace } from "./trace"
@@ -47,6 +47,11 @@ import { atRest } from "./score"
 
 import { Timeline } from "./ui/Timeline"
 import { StoryLibrary, StoryReader } from "./ui/Stories"
+import { Director, filmLink } from "./films/director"
+import { chapterAbout, filmAbout, readFilm } from "./films/index"
+import { compile } from "./films/timeline"
+import type { Film } from "./films/model"
+import { FilmLibrary, FilmPlayer } from "./ui/Films"
 import { overview, readScene, stopFrame } from "./stories/index"
 import { storyLink } from "./stories/model"
 import type { Scene } from "./stories/model"
@@ -59,7 +64,17 @@ import type { Discovery, Group } from "./layers"
 import type { Point, Position } from "./geo"
 
 type WindowName =
-  "layers" | "settings" | "search" | "music" | "legend" | "catalog" | "help" | "method" | "stories" | "trace"
+  | "layers"
+  | "settings"
+  | "search"
+  | "music"
+  | "legend"
+  | "catalog"
+  | "help"
+  | "method"
+  | "stories"
+  | "trace"
+  | "films"
 type Hover = Parameters<ConstructorParameters<typeof Globe>[3]["hover"]>[0]
 const startPose = { ...HOME, bearing: 0, tilt: 0, range: 23500 }
 const savedList = () => {
@@ -104,7 +119,9 @@ export default function App() {
   const [catalog, setCatalog] = useState<CatalogStart>({ tab: "viajes" })
   const [hover, setHover] = useState<Hover>()
   const [target, setTarget] = useState<Destination>()
-  const [trail, setTrail] = useState<(Destination | { flight: string } | { world: string })[]>([])
+  const [trail, setTrail] = useState<
+    (Destination | { flight: string } | { world: string } | { film: string })[]
+  >([])
   const [shown, setShown] = useState<Category[]>(types)
   const [enabled, setEnabled] = useState(true)
   const [byOrigin, setByOrigin] = useState(false)
@@ -148,6 +165,7 @@ export default function App() {
   )
   const [attempts, setAttempts] = useState(savedAttempts)
   const [lab, setLab] = useState<Lab>()
+  const [film, setFilm] = useState<Director>()
   const [site, setSite] = useState<Position>()
   const onSettle = useRef<(place?: Position) => void>(() => {})
   const ownLine = useRef<Point[] | undefined>(undefined)
@@ -222,14 +240,14 @@ export default function App() {
             ? { kind: "border", id: expedition.course.border.pair }
             : forMap(target),
         relief: layers.relief || panoramic,
-        overlay: tracer || lab || expedition || panoramic ? undefined : overlay,
+        overlay: tracer || lab || film || expedition || panoramic ? undefined : overlay,
       },
       panoramic
         ? { ...layers, relief: true, clouds: false, contours: false, cycle: false, hour: 15 }
-        : tracer || lab
+        : tracer || lab || film
           ? { ...layers, clouds: false }
           : layers,
-      (sheet || !!scene || !!tracer || !!lab) && !hidden,
+      (sheet || !!scene || !!tracer || !!lab || !!film) && !hidden,
       spin,
     )
   }, [
@@ -247,6 +265,7 @@ export default function App() {
     expedition,
     tracer,
     lab,
+    film,
   ])
 
   function notify(text: string) {
@@ -468,9 +487,59 @@ export default function App() {
     globe.fly({ ...place, span: Math.max(900, (place.span ?? 1200) * 1.25) }, 0)
   }
 
+  function stopFilm() {
+    if (!film) return
+    film.close()
+    if (map.current) map.current.film = undefined
+    map.current?.rig.cancel()
+    setFilm(undefined)
+  }
+  function startFilm(next: Film, time = 0, play = true) {
+    const globe = map.current
+    if (!globe || !atlas) return
+    interrupt()
+    stopExpedition()
+    close()
+    world.reset()
+    setHover(undefined)
+    setDisplay("visible")
+    setTarget(undefined)
+    setTrail([])
+    setEnabled(true)
+    setShown(types)
+    globe.rig.sheet = true
+    const director = new Director(next, atlas, globe.rig, globe.hardware, readStored("voice", true), time)
+    globe.film = director
+    setFilm(director)
+    setHash(filmLink(next, time))
+    if (play) director.play()
+  }
+  // A copied address opens the film at the moment it was paused.
+  useEffect(() => {
+    if (!film) return
+    let moment = ""
+    return film.subscribe(() => {
+      const link = film.link()
+      if (film.playing || link === moment) return
+      moment = link
+      setHash(link)
+    })
+  }, [film])
+  /** Open the film that visits a border at the chapter about it. */
+  function filmOf(pair: string) {
+    const about = filmAbout(pair)
+    if (!about || !atlas) return
+    const chapter = chapterAbout(about, pair)
+    return () => {
+      const course = (id: string) => new Course(atlas.borders[id])
+      startFilm(about, compile(about, course, () => []).chapters[chapter].start)
+    }
+  }
+
   function stopExpedition() {
     stopTrace()
     stopWorld()
+    stopFilm()
     const globe = map.current
     if (globe?.expedition) {
       globe.expedition = undefined
@@ -674,6 +743,7 @@ export default function App() {
   function visit(next: Destination, back = false, automatic = false) {
     if (!atlas) return
     if (lab) setTrail([{ world: lab.link() }])
+    if (film) setTrail([{ film: film.link() }])
     stopExpedition()
     world.reset()
     if (!back && target && linkOf(target) !== linkOf(next)) {
@@ -749,12 +819,18 @@ export default function App() {
     setHash("#relieve/" + place.id)
   }
 
+  function reopenFilm(link: string) {
+    const found = readFilm(link)
+    if (found) startFilm(found.film, found.time, false)
+    return !!found
+  }
   const known = (code: string) => !!atlas && Object.hasOwn(atlas.countries, code)
   function back() {
     const prev = trail[trail.length - 1]
     if (!prev) return
     setTrail(trail.slice(0, -1))
     if ("flight" in prev) reopenFlight(prev.flight)
+    else if ("film" in prev) reopenFilm(prev.film)
     else if ("world" in prev) startWorld(readPlan(prev.world, known))
     else visit(prev, true)
   }
@@ -765,7 +841,7 @@ export default function App() {
   onPick.current = (s) => {
     if (hidden || panel || tracer || !atlas) return
     if (s) visit(s)
-    else if (!epoch) dismiss()
+    else if (!epoch && !film) dismiss()
   }
 
   const followLink = useEffectEvent(() => {
@@ -786,6 +862,13 @@ export default function App() {
     }
     const [, key, values] = hash.split("/")
     if (hash.startsWith("#vuelo/") && reopenFlight(hash)) return
+    if (hash === "#documentales") {
+      dismiss()
+      setHash(hash)
+      setPanel("films")
+      return
+    }
+    if (hash.startsWith("#documental/") && reopenFilm(hash)) return
     if (hash === "#traza") {
       dismiss()
       setHash(hash)
@@ -859,6 +942,7 @@ export default function App() {
       panel === "help" ||
       panel === "method" ||
       panel === "stories" ||
+      panel === "films" ||
       panel === "trace"
     )
       return
@@ -906,6 +990,7 @@ export default function App() {
   async function copy() {
     if (epoch) setHash(timeHash(epoch))
     if (expedition) setHash(expedition.link())
+    if (film) setHash(film.link())
     await writeClipboard(location.href, "Enlace copiado")
   }
 
@@ -998,6 +1083,7 @@ export default function App() {
         panel === "method" ||
         panel === "help" ||
         panel === "stories" ||
+        panel === "films" ||
         panel === "trace"
       if (tracer && !isDialog && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault()
@@ -1012,7 +1098,7 @@ export default function App() {
         else if (tracer) leaveTrace()
         else if (site) setSite(undefined)
         else if (lab?.snapshot().founding) lab.setFounding(false)
-        else if (lab) dismiss()
+        else if (lab || film) dismiss()
         else if (expedition) finishFlight()
         else if (scene && epoch) time(epoch)
         else if (epoch) leaveTime()
@@ -1023,6 +1109,11 @@ export default function App() {
       if (lab && k === " " && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault()
         lab.play()
+        return
+      }
+      if (film && k === " " && !(e.target instanceof HTMLButtonElement)) {
+        e.preventDefault()
+        film.toggle()
         return
       }
       if (expedition && k === " " && !(e.target instanceof HTMLButtonElement)) {
@@ -1076,6 +1167,7 @@ export default function App() {
         (sheet || traced ? " has-detail" : "") +
         (tracer ? " trace-mode" : "") +
         (lab ? " realm-mode" : "") +
+        (film ? " film-mode" : "") +
         (epoch ? " history-mode" : "") +
         (scene ? " story-mode" : "") +
         (expedition ? " on-flight" : "") +
@@ -1189,13 +1281,18 @@ export default function App() {
             }}
           />
         )}
-        {!sheet && !expedition && !tracer && !lab && (
+        {!sheet && !expedition && !tracer && !lab && !film && (
           <LayerDock
             trace={() => {
               if (!atlas) return notify("Cargando el atlas…")
               open("trace")
             }}
             tracing={panel === "trace"}
+            films={() => {
+              if (!atlas) return notify("Cargando el atlas…")
+              open("films")
+            }}
+            watching={panel === "films"}
             worlds={() => {
               if (!atlas) return notify("Cargando el atlas…")
               startWorld(firstPlan)
@@ -1222,6 +1319,15 @@ export default function App() {
               close()
             }}
             go={read}
+          />
+        )}
+        {panel === "films" && (
+          <FilmLibrary
+            close={() => {
+              if (location.hash === "#documentales") changeHash()
+              close()
+            }}
+            go={(next) => startFilm(next)}
           />
         )}
         {atlas && panel === "trace" && (
@@ -1258,6 +1364,16 @@ export default function App() {
             compare={compareTrace}
             close={leaveTrace}
             layout={traceArea}
+          />
+        ) : film ? (
+          <FilmPlayer
+            key={film.film.id}
+            director={film}
+            layout={frameStory}
+            close={dismiss}
+            copy={copy}
+            next={startFilm}
+            covered={!!panel}
           />
         ) : lab ? (
           <>
@@ -1352,6 +1468,7 @@ export default function App() {
                 if (target.kind === "border") flyBorder(target.id, target.section, undefined, undefined, stop)
               },
               time,
+              film: target.kind === "border" ? filmOf(target.id) : undefined,
               trace: traceable ? () => void startTrace(target.id) : undefined,
             }}
             {...{ target, atlas, bookmark, copy, tour, setTour }}
@@ -1388,7 +1505,7 @@ export default function App() {
         <NavControls {...{ globe, home, pose, setPose, hardware }} />
         <Footer
           {...{ pose, hide, random }}
-          selected={sheet || !!epoch || !!expedition || !!tracer || !!lab}
+          selected={sheet || !!epoch || !!expedition || !!tracer || !!lab || !!film}
           onlineIssue={localOnly}
           explore={() => openCatalog()}
           help={() => open("help")}
