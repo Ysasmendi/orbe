@@ -309,13 +309,13 @@
 .compare i {
   width: 12px;
   height: 1px;
-  border-top: 2px dashed #7ee6ff;
+  border-top: 2px dashed var(--present);
   margin-right: 3px;
 }
 .compare[aria-pressed="true"] {
-  color: #8feaff;
-  background: #70e1ff16;
-  border-color: #84eaff80;
+  color: var(--present);
+  background: color-mix(in srgb, var(--present) 10%, transparent);
+  border-color: color-mix(in srgb, var(--present) 50%, transparent);
 }
 .time-scrub {
   display: flex;
