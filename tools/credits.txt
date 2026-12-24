@@ -204,8 +204,8 @@ terreno y la máscara de cobertura natural. Algunos viajes incluyen
 teselas comprimidas para el uso con conexión limitada.
 https://creativecommons.org/licenses/by/4.0/
 
-Detalle de alta montaña
-Contains modified Copernicus Sentinel data (2024, 2025).
+Detalle de alta montaña y de los vuelos pilotados
+Contains modified Copernicus Sentinel data (2023, 2024, 2025).
 Bandas multiespectrales L2A de Copernicus Sentinel-2, Unión Europea.
 Se recortan y reproyectan las bandas roja, verde y azul, con ajuste
 de luminancia y contraste antes de simular la luz sobre el relieve.

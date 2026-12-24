@@ -121,8 +121,8 @@ Layer s2cloudless_3857, 2016. Tiles for some journeys have been compressed.
 The viewer combines its colours with land cover, relief and simulated light.
 These are not live images. The mask of farmland and urban areas is approximate.
 See also ../../../en/creditos.txt for the other sources.
-Summit detail · Copernicus Sentinel-2 L2A
-Contains modified Copernicus Sentinel data (2024, 2025).
+Summit and piloted-flight detail · Copernicus Sentinel-2 L2A
+Contains modified Copernicus Sentinel data (2023, 2024, 2025).
 Copernicus data, European Union. Bands B04, B03 and B02 at 10 m, reprojected to
 Web Mercator, with exposure and contrast adjusted to preserve the texture of the
 snow. They are combined with the terrain model and with the WorldCover mask of
@@ -146,3 +146,20 @@ Kilimanjaro · 16 September 2025
 S2A_37MCS_20250916_1_L2A
 Fuji · 21 April 2025
 S2B_54STE_20250421_0_L2A
+Matterhorn · 26 September 2023
+S2A_32TLR_20230926_0_L2A, S2A_32TMR_20230926_0_L2A,
+S2A_32TLS_20230926_0_L2A and S2A_32TMS_20230926_0_L2A
+Monte Perdido · 8 August 2023
+S2B_30TYN_20230808_0_L2A
+Arribes del Duero · 2 June 2024
+S2B_29TPF_20240602_0_L2A and S2B_29TQF_20240602_0_L2A
+Santa Elena Canyon · 16 October 2024
+S2A_13RFN_20241016_0_L2A
+Iguazú · 28 August 2023
+S2A_21JYM_20230828_0_L2A
+Wadi Rum · 6 March 2023
+S2B_36RYT_20230306_0_L2A
+Fitz Roy · 17 January 2023
+S2B_18FXL_20230117_0_L2A
+Victoria Falls · 1 May 2024
+S2A_35KLA_20240501_0_L2A

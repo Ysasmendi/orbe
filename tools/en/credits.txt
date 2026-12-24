@@ -206,8 +206,8 @@ and the natural land cover mask. Some journeys include compressed tiles for use
 on limited connections.
 https://creativecommons.org/licenses/by/4.0/
 
-High mountain detail
-Contains modified Copernicus Sentinel data (2024, 2025).
+High-mountain and piloted-flight detail
+Contains modified Copernicus Sentinel data (2023, 2024, 2025).
 Copernicus Sentinel-2 L2A multispectral bands, European Union.
 The red, green and blue bands are cropped and reprojected, with luminance and
 contrast adjusted before light is simulated on the relief.

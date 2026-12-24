@@ -54,5 +54,74 @@
     "span": 20,
     "size": 1536,
     "scenes": ["S2B_54STE_20250421_0_L2A"]
+  },
+  {
+    "id": "cervino",
+    "lat": 45.955,
+    "lon": 7.745,
+    "span": 24,
+    "size": 1792,
+    "scenes": [
+      "S2A_32TLR_20230926_0_L2A",
+      "S2A_32TMR_20230926_0_L2A",
+      "S2A_32TLS_20230926_0_L2A",
+      "S2A_32TMS_20230926_0_L2A"
+    ]
+  },
+  {
+    "id": "monte-perdido",
+    "lat": 42.672,
+    "lon": 0.0,
+    "span": 22,
+    "size": 1792,
+    "scenes": ["S2B_30TYN_20230808_0_L2A"]
+  },
+  {
+    "id": "arribes",
+    "lat": 41.235,
+    "lon": -6.68,
+    "span": 24,
+    "size": 1792,
+    "scenes": ["S2B_29TPF_20240602_0_L2A", "S2B_29TQF_20240602_0_L2A"]
+  },
+  {
+    "id": "santa-elena",
+    "lat": 29.19,
+    "lon": -103.69,
+    "span": 24,
+    "size": 1792,
+    "scenes": ["S2A_13RFN_20241016_0_L2A"]
+  },
+  {
+    "id": "iguazu",
+    "lat": -25.65,
+    "lon": -54.5,
+    "span": 26,
+    "size": 1792,
+    "scenes": ["S2A_21JYM_20230828_0_L2A"]
+  },
+  {
+    "id": "wadi-rum",
+    "lat": 29.38,
+    "lon": 35.43,
+    "span": 26,
+    "size": 1792,
+    "scenes": ["S2B_36RYT_20230306_0_L2A"]
+  },
+  {
+    "id": "fitz-roy",
+    "lat": -49.28,
+    "lon": -73.05,
+    "span": 26,
+    "size": 1792,
+    "scenes": ["S2B_18FXL_20230117_0_L2A"]
+  },
+  {
+    "id": "victoria",
+    "lat": -17.955,
+    "lon": 25.86,
+    "span": 20,
+    "size": 1536,
+    "scenes": ["S2A_35KLA_20240501_0_L2A"]
   }
 ]
