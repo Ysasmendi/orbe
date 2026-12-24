@@ -16,7 +16,8 @@ Natural Earth · Datos de dominio público
 Países y territorios, límites terrestres, hidrografía, costas y accidentes
 geográficos de las colecciones físicas y culturales a escala 1:10 millones.
 Se adaptan los polígonos y las líneas. Se seleccionan, traducen y agrupan
-lugares para la búsqueda.
+lugares para la búsqueda. En «Mundos posibles», las capitales sirven de punto de
+partida y los ríos principales se convierten en una cuadrícula.
 https://www.naturalearthdata.com/
 https://www.naturalearthdata.com/about/terms-of-use/
 

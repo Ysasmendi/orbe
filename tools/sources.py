@@ -27,7 +27,7 @@ URLS = {
 def url_for(name):
     if name in URLS:
         return URLS[name]
-    family = "cultural" if "_admin_" in name else "physical"
+    family = "cultural" if "_admin_" in name or "_populated_" in name else "physical"
     return f"https://naturalearth.s3.amazonaws.com/10m_{family}/{name}"
 
 

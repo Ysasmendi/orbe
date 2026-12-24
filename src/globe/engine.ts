@@ -13,6 +13,9 @@ import { GlobeRenderer, initialLayers } from "./renderer.ts"
 import type { Painter, Layers } from "./renderer.ts"
 
 import type { Expedition } from "./flight.ts"
+import type { Tracer } from "./tracer.ts"
+import type { Lab } from "../worlds/lab.ts"
+import type { Pixels } from "./tiles.ts"
 import type { Discovery } from "../layers.ts"
 
 type Hover =
@@ -26,6 +29,7 @@ type MapEvents = {
   discover: (item: Discovery) => void
   stop: (index: number) => void
   territory: (position?: Position) => void
+  settle: (position?: Position) => void
   hover: (hover?: Hover) => void
   error: (message: string) => void
   interrupt: () => void
@@ -37,14 +41,21 @@ type Pointer = Pixel & {
   orbit: boolean
   moved: boolean
   touch: boolean
+  /** This contact draws a line instead of moving the map. */
+  pen?: boolean
 }
 
 /** Owns the animation clock, pointer gestures and the two synchronized canvases. */
 export class Globe {
   readonly rig = new CameraRig()
   readonly hardware: boolean
+  /** Global heights, once they have arrived. */
+  readonly relief: Promise<Pixels | undefined>
   touring = false
   expedition?: Expedition
+  private tracer?: Tracer
+  private unsubscribe?: () => void
+  private lab?: Lab
   private node: HTMLElement
   private painter: Painter
   private borders: Boundaries
@@ -138,7 +149,9 @@ export class Globe {
       },
       { signal },
     )
-    this.painter.tiles.load().catch(() => {
+    const { tiles } = this.painter
+    this.relief = tiles.load().then(() => tiles.base?.height.data)
+    this.relief.catch(() => {
       if (!this.destroyed) this.events.error("No se pudo cargar el relieve de la Tierra.")
     })
     this.frame = requestAnimationFrame(this.tick)
@@ -154,6 +167,86 @@ export class Globe {
       height: this.painter.tiles.elevation(this.rig.pose),
       moving: !!(this.expedition?.playing || this.touring || this.rig.flying),
     }
+  }
+
+  /** Hide every border and let the visitor draw one. */
+  trace(tracer?: Tracer) {
+    this.unsubscribe?.()
+    this.tracer = tracer
+    this.unsubscribe = tracer?.subscribe(() => {
+      this.linesDirty = true
+    })
+    this.node.classList.toggle("tracing", !!tracer)
+    this.hideHover()
+    this.linesDirty = true
+  }
+
+  /** Colour the globe with a simulated world instead of today's borders. */
+  simulate(lab?: Lab) {
+    this.unsubscribe?.()
+    this.lab = lab
+    const stop = lab && [lab.subscribe(this.redraw), lab.watch(this.redraw)]
+    this.unsubscribe = stop && (() => stop.forEach((f) => f()))
+    this.hideHover()
+    this.redraw()
+  }
+
+  get reach() {
+    return this.areas
+  }
+  ground = (p: Position) => this.painter.tiles.elevation(p)
+
+  private locate(point: Pixel) {
+    const view = this.rig.projection
+    return this.hardware && this.layers.relief
+      ? view.pickTerrain(point, (p) => this.painter.tiles.displayedElevation(p))
+      : view.pick(point)
+  }
+
+  /** Distance in pixels from the pointer to a place on the ground. */
+  private away(point: Pixel, [lon, lat]: [number, number]) {
+    const scale = this.hardware && this.layers.relief ? this.rig.projection.overlayScale : 0
+    const km = scale ? this.painter.tiles.displayedElevation({ lon, lat }) * scale : 0
+    const p = this.rig.projection.project(lon, lat, km)
+    return p.visible ? Math.hypot(p.x - point.x, p.y - point.y) : Infinity
+  }
+
+  private pen(point: Pixel, first: boolean, touch: boolean) {
+    const { tracer } = this
+    const place = this.locate(point)
+    if (!tracer?.drawing || !place) return
+    if (first) {
+      const [a, b] = tracer.ends
+      if (tracer.untouched && this.away(point, b) < this.away(point, a)) tracer.startFrom(true)
+      tracer.begin(place)
+    } else tracer.extend(place)
+    tracer.measure(this.ground(place))
+    if (this.away(point, tracer.ends[1]) < (touch ? 24 : 15)) tracer.snap()
+  }
+
+  /** Both canvases as they are now. The WebGL buffer can only be read in
+   * the same task that draws it. */
+  picture() {
+    const { rig, painter } = this
+    const view = rig.projection
+    painter.draw({
+      view,
+      layers: this.layers,
+      time: this.clock,
+      moving: false,
+      refresh: true,
+      allowDownload: false,
+      world: this.lab,
+    })
+    const [map, lines] = this.node.querySelectorAll("canvas")
+    const copy = document.createElement("canvas")
+    copy.width = map.width
+    copy.height = map.height
+    const ctx = copy.getContext("2d")!
+    ctx.drawImage(map, 0, 0)
+    ctx.drawImage(lines, 0, 0, map.width, map.height)
+    this.redraw()
+    return { image: copy, ratio: map.width / view.width, view }
   }
 
   private redraw = () => {
@@ -223,6 +316,7 @@ export class Globe {
       this.redraw()
     }
     if (moved) this.lastMove = now
+    this.lab?.tick(Math.min(1000, elapsed))
     const settling = this.lastMove !== 0 && !moved && !this.pointers.size && now - this.lastMove > 120
     if (settling) {
       this.lastMove = 0
@@ -252,6 +346,7 @@ export class Globe {
         refresh: this.dirty || moved,
         allowDownload:
           !rig.flying && (!this.lastMove || rig.reducedMotion || !!following) && !this.pointers.size,
+        world: this.lab,
       })
       this.dirty = false
       if (!this.ready) {
@@ -259,15 +354,19 @@ export class Globe {
         this.events.ready(this.hardware)
       }
     }
-    if (this.linesDirty || moved) {
+    // The real line is unrolled over a couple of seconds after comparing.
+    const reveal = this.tracer?.progress(now) ?? 0
+    if (this.linesDirty || moved || (reveal > 0 && reveal < 1)) {
       this.borders.draw(this.atlas, this.areas, view, painter.tiles, {
         ...this.style,
         hover: this.hover,
         cursor: this.expedition?.course.at(this.expedition.distance),
         hotspot: this.hotspot,
         relief: terrain,
+        tracer: this.tracer,
+        world: this.lab,
       })
-      this.linesDirty = false
+      this.linesDirty = reveal > 0 && reveal < 1
     }
     if (
       (now - this.lastReport > 70 && (moved || now - this.lastMove < 180)) ||
@@ -307,6 +406,8 @@ export class Globe {
     this.events.interrupt()
     this.hideHover()
     this.rig.cancel()
+    const orbit = e.button !== 0 || e.shiftKey || e.ctrlKey
+    const pen = !!this.tracer?.drawing && !orbit && !this.pointers.size
     this.velocity = { lon: 0, lat: 0, t: performance.now() }
     const pt = this.point(e)
     this.node.setPointerCapture(e.pointerId)
@@ -316,14 +417,20 @@ export class Globe {
       id: e.pointerId,
       start: pt,
       started: performance.now(),
-      orbit: e.button !== 0 || e.shiftKey || e.ctrlKey,
+      orbit,
+      pen,
       touch: e.pointerType === "touch",
       moved: false,
     })
     if (this.pointers.size > 1) {
       this.gesture = undefined
       this.stopTap()
-      for (const p of this.pointers.values()) p.moved = true
+      for (const p of this.pointers.values()) {
+        // A second finger means a pinch. Take back the mark of the first.
+        if (p.pen && p.moved) this.tracer?.undo()
+        p.pen = false
+        p.moved = true
+      }
       this.startPair()
     }
   }
@@ -350,6 +457,12 @@ export class Globe {
     const original = this.pointers.get(e.pointerId)
     if (!original) {
       if (this.pointers.size || e.pointerType === "touch" || this.rig.flying || this.expedition) return
+      if (this.lab) return
+      if (this.tracer) {
+        const place = this.tracer.drawing ? this.locate(point) : undefined
+        if (place) this.tracer.measure(this.ground(place))
+        return
+      }
       const stop = this.borders.overlays.nearStop(point, 5)
       if (stop !== undefined) {
         this.stopIndex = stop
@@ -385,6 +498,14 @@ export class Globe {
     }
     if (!original.moved && Math.hypot(point.x - original.start.x, point.y - original.start.y) < 4) return
     if (!original.moved) this.stopTap()
+    if (original.pen) {
+      if (!original.moved) this.pen(original.start, true, original.touch)
+      original.moved = true
+      if (Math.hypot(point.x - original.x, point.y - original.y) < 3) return
+      Object.assign(original, point)
+      this.pen(point, false, original.touch)
+      return
+    }
     original.moved = true
     const { rig } = this
     const dx = point.x - original.x,
@@ -428,6 +549,10 @@ export class Globe {
     this.cancel(e)
     const now = performance.now()
     if (this.pointers.size || p.orbit) return
+    if (p.pen) {
+      if (!p.moved) this.pen(p, true, p.touch)
+      return
+    }
     if (p.moved) {
       const v = this.velocity
       if (now - v.t < 70) this.rig.inertia(v.lon, v.lat)
@@ -447,7 +572,11 @@ export class Globe {
     this.lastTap = { point, time: now }
     clearTimeout(this.pickTimeout)
     this.pickTimeout = setTimeout(() => {
-      if (this.expedition) return
+      if (this.expedition || this.tracer) return
+      if (this.lab) {
+        this.events.settle(this.locate(point) ?? undefined)
+        return
+      }
       const stop = this.borders.overlays.nearStop(point, p.touch ? 10 : 5)
       if (stop !== undefined) {
         this.events.stop(stop)
@@ -471,11 +600,7 @@ export class Globe {
         })
         return
       }
-      const view = this.rig.projection
-      const place =
-        this.hardware && this.layers.relief
-          ? view.pickTerrain(point, (p) => this.painter.tiles.displayedElevation(p))
-          : view.pick(point)
+      const place = this.locate(point)
       const extra = this.style.overlay
       if (extra?.epoch?.year) {
         this.events.territory(place ?? undefined)
@@ -529,6 +654,17 @@ export class Globe {
       ArrowRight: [-1, 0],
       ArrowUp: [0, 1],
       ArrowDown: [0, -1],
+    }
+    if (e.key === "Enter" && this.lab) {
+      e.preventDefault()
+      this.events.settle(this.rig.pose)
+      return
+    }
+    if (e.key === "Enter" && this.tracer?.drawing) {
+      e.preventDefault()
+      const { cx: x, cy: y } = this.rig.projection
+      this.pen({ x, y }, true, true)
+      return
     }
     if (direction[e.key]) {
       e.preventDefault()
@@ -590,6 +726,7 @@ export class Globe {
 
   destroy() {
     this.destroyed = true
+    this.unsubscribe?.()
     cancelAnimationFrame(this.frame)
     clearTimeout(this.pickTimeout)
     this.controller.abort()

@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from "react"
-import { ChevronDown, ChevronRight, Clock3, ExternalLink, History, MapPin, Plane } from "lucide-react"
+import {
+  ChevronDown,
+  ChevronRight,
+  Clock3,
+  ExternalLink,
+  History,
+  MapPin,
+  PencilLine,
+  Plane,
+} from "lucide-react"
 import { yearLabel } from "../epochs"
 import { closestEpoch } from "../layers"
 import type { Border } from "../atlas"
@@ -33,8 +42,13 @@ export function useRecord(pair: string) {
   }
 }
 
-export type BorderActions = { event?: number; fly: (stop?: Stop) => void; time: (year: number) => void }
-export function Records({ border, time, fly, event }: { border: Border } & BorderActions) {
+export type BorderActions = {
+  event?: number
+  fly: (stop?: Stop) => void
+  trace?: () => void
+  time: (year: number) => void
+}
+export function Records({ border, time, fly, trace, event }: { border: Border } & BorderActions) {
   const { record, failed, retry } = useRecord(border.pair)
   const target = useRef<HTMLLIElement>(null)
   useEffect(() => {
@@ -49,6 +63,13 @@ export function Records({ border, time, fly, event }: { border: Border } & Borde
         Recorrer frontera
         <ChevronRight size={17} />
       </button>
+      {trace && (
+        <button className="trace-start" onClick={trace}>
+          <PencilLine size={16} />
+          Trázala tú
+          <ChevronRight size={17} />
+        </button>
+      )}
       <details className="chronicle" key={border.pair + (event ?? "")} open={event ? true : undefined}>
         <summary>
           <History size={17} />

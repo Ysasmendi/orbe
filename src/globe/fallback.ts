@@ -3,6 +3,7 @@ import type { Painter, RenderState } from "./renderer.ts"
 import { TileCache, readImage } from "./tiles.ts"
 import type { Pixels, Raster } from "./tiles.ts"
 import { ancestor, visibleCells } from "./quadtree.ts"
+import { palette } from "../worlds/rules.ts"
 
 // Bilinear lookup for CPU-projected maps. Preserve the two-pixel buffer
 // around each local patch so that the joins remain invisible.
@@ -59,7 +60,7 @@ export class CanvasRenderer implements Painter {
     this.ctx.canvas.height = Math.round(h * this.ratio)
   }
 
-  draw({ view, layers, moving, time, allowDownload }: RenderState) {
+  draw({ view, layers, moving, time, allowDownload, world }: RenderState) {
     const base = this.tiles.base?.color
     if (!base) return
     const cells = view.range < 6500 ? visibleCells(view) : []
@@ -104,6 +105,12 @@ export class CanvasRenderer implements Painter {
     const local = 1 - smooth(500, 6600, range)
     const edge = eye[0] ** 2 + eye[1] ** 2 + eye[2] ** 2 - R * R
     const sun = back.map((val, i) => (0.78 * val + 0.62 * up[i] - 0.65 * right[i]) / 1.19)
+    const settled = world?.pixels
+    const front = world ? world.progress() * 65535 : 0
+    const tints = world?.snapshot().nations.map(({ colour }) => {
+      const hex = parseInt(palette[colour].slice(1), 16)
+      return [hex >> 16, (hex >> 8) & 255, hex & 255]
+    })
     for (let j = 0; j < h; j++)
       for (let i = 0; i < w; i++) {
         const index = (j * w + i) * 4
@@ -162,8 +169,18 @@ export class CanvasRenderer implements Painter {
                 650) *
               (1 - local)
             : 0
+        let tint: number[] | undefined
+        if (settled && tints) {
+          const cell =
+            Math.min(world.height - 1, Math.floor(lat * world.height)) * world.width +
+            Math.floor(lon * world.width)
+          const at = cell * 4
+          if (settled[at + 3] && settled[at + 1] * 256 + settled[at + 2] <= front)
+            tint = tints[settled[at] - 1]
+        }
         for (let t = 0; t < 3; t++) {
-          const color = sample(image, sx, sy, t) * shadeFactor * (1 - cloud) + 255 * cloud
+          let color = sample(image, sx, sy, t) * shadeFactor * (1 - cloud) + 255 * cloud
+          if (tint) color = color * 0.45 + tint[t] * 0.45
           output.data[index + t] = color * light + haze * (t === 0 ? 78 : t === 1 ? 150 : 230)
         }
         output.data[index + 3] = 255
