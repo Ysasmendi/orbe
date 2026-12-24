@@ -158,6 +158,7 @@ export class GlobeRenderer implements Painter {
   private firmament: Firmament
   private visible: Cell[] = []
   private worldPixels?: Uint8Array
+  private canopy = this.empty
   private scenery?: Scenery
   private shared = {
     overview: { value: 0 },
@@ -183,7 +184,6 @@ export class GlobeRenderer implements Painter {
     grain: { value: this.grain },
     rockMap: { value: this.empty },
     crags: { value: 0 },
-    canopyMap: { value: this.empty },
     showClouds: { value: true },
     worldMap: { value: this.empty },
     worldPalette: { value: this.empty },
@@ -393,10 +393,7 @@ export class GlobeRenderer implements Painter {
   private groundTextures() {
     if (this.shared.rockMap.value !== this.empty) return
     const size = this.lowPower ? 128 : 512
-    for (const [slot, pixels] of [
-      [this.shared.rockMap, rockSurface(size)],
-      [this.shared.canopyMap, canopySurface(size)],
-    ] as const) {
+    const [rock, canopy] = [rockSurface(size), canopySurface(size)].map((pixels) => {
       const t = new DataTexture(pixels, size, size)
       t.wrapS = t.wrapT = RepeatWrapping
       t.magFilter = LinearFilter
@@ -404,8 +401,10 @@ export class GlobeRenderer implements Painter {
       t.generateMipmaps = true
       t.anisotropy = this.lowPower ? 1 : Math.min(8, this.renderer.capabilities.getMaxAnisotropy())
       t.needsUpdate = true
-      slot.value = t
-    }
+      return t
+    })
+    this.shared.rockMap.value = rock
+    this.canopy = canopy
   }
 
   private coverTexture(r: Raster) {
@@ -522,7 +521,10 @@ export class GlobeRenderer implements Painter {
     u.lens.value = view.lens
     u.distanceToTarget.value = range
     u.contours.value = layers.contours
-    if (range < 60) this.groundTextures()
+    if (range < 60) {
+      this.groundTextures()
+      u.nightMap.value = this.canopy
+    }
     u.crags.value = layers.relief ? 1 - smooth(24, 60, range) : 0
     const terrain = new Set<string>(),
       vegetation = new Set<string>(),
@@ -666,7 +668,7 @@ export class GlobeRenderer implements Painter {
     this.pool.forEach((m) => m.material.dispose())
     this.grids.forEach((g) => g.dispose())
     this.shared.rockMap.value.dispose()
-    this.shared.canopyMap.value.dispose()
+    this.canopy.dispose()
     this.empty.dispose()
     this.grain.dispose()
     this.heights.dispose()
