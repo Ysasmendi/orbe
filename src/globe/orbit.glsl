@@ -1,6 +1,5 @@
 // Surface of the planet from orbit: ground, sea, clouds and the lamps of the
 // night side. Included by the terrain shader after the shared sky and air.
-uniform sampler2D nightMap;
 uniform float lamps;
 
 // Clouds drift with the prevailing winds of each latitude while their edges

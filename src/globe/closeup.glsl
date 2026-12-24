@@ -1,6 +1,8 @@
 // The last kilometres before the ground. Every surface repeats a whole
 // number of times in 64 units, so tiles of any level meet without a seam.
-uniform sampler2D canopyMap;
+// Trees are drawn below 60 km and city lights above 260 km, so both use one
+// picture: devices only promise sixteen for the whole shader.
+uniform sampler2D nightMap;
 uniform sampler2D rockMap;
 varying vec2 vFine;
 varying vec3 vRay;
@@ -73,9 +75,9 @@ Ground closeUp(vec3 color,vec3 normal,vec3 flatNormal,vec3 material,float frozen
 
   // Crowns some nine metres wide. From higher up only their groups remain.
   vec2 stray=(broad.xy+small.xy*.4-.7)*.16;
-  vec4 crown=texture2D(canopyMap,vFine+stray);
-  vec4 grove=texture2D(canopyMap,vFine.yx*.359375+stray*1.7);
-  vec4 stand=texture2D(canopyMap,vFine*.078125-stray);
+  vec4 crown=texture2D(nightMap,vFine+stray);
+  vec4 grove=texture2D(nightMap,vFine.yx*.359375+stray*1.7);
+  vec4 stand=texture2D(nightMap,vFine*.078125-stray);
   float leaf=mix(.55*grove.b+.45*stand.b,.62*crown.b+.38*grove.b,near);
   vec3 wood=g.color*(.66+.52*leaf)*(1.+.5*(crown.a-.5)*near+.34*(grove.a-.5)+.55*mottle);
   wood*=mix(vec3(1.06,1.,.92),vec3(.9,1.02,.86),mix(stand.a,crown.a,near*.6));
