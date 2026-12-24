@@ -9,6 +9,7 @@ import {
   Sun,
   Sunrise,
   Sunset,
+  SunMoon,
   Trees,
   ArrowUpRight,
   Check,
@@ -36,6 +37,7 @@ import { coordinate } from "../geo"
 import { reliefLevels, reliefScale } from "../globe/camera"
 import type { Pose } from "../globe/camera"
 import type { Layers as LayerState } from "../globe/renderer"
+import { skyText } from "../sky/text"
 import { Close, Coloring, IconButton, Stroke, Toggle } from "./common"
 
 export function Legend({
@@ -297,6 +299,8 @@ export function Settings({
   setEnabled,
   hide,
   onClose,
+  sky,
+  setQuality,
 }: {
   layers: LayerState
   range: number
@@ -311,7 +315,10 @@ export function Settings({
   setEnabled: (v: boolean) => void
   hide: () => void
   onClose: () => void
+  sky: () => void
+  setQuality: (level: number) => void
 }) {
+  const quality = layers.ultra ? 2 : layers.lite ? 0 : 1
   const controls = [
     {
       key: "natural",
@@ -319,7 +326,6 @@ export function Settings({
       icon: Trees,
       disabled: !hardware || !layers.relief,
     },
-    { key: "ultra", name: t("Calidad Ultra", "Ultra quality"), icon: Scan, disabled: !hardware },
     { key: "contours", name: t("Curvas de nivel", "Contour lines"), icon: Layers, disabled: !hardware },
     { key: "clouds", name: t("Nubes", "Clouds"), icon: Aperture, disabled: false },
     { key: "motion", name: t("Animación del cielo", "Animated sky"), icon: Orbit, disabled: false },
@@ -385,6 +391,10 @@ export function Settings({
               ? t("Volar al amanecer", "Fly to sunrise")
               : t("Volar al atardecer", "Fly to sunset")}
           </button>
+          <button className="solar-align" onClick={sky}>
+            <SunMoon size={14} />
+            {skyText.open}
+          </button>
         </section>
       )}
       <div className="options">
@@ -425,6 +435,21 @@ export function Settings({
             ))}
           </div>
         )}
+        {hardware && (
+          <>
+            <div className="option">
+              <Scan size={16} />
+              <span>{skyText.quality}</span>
+            </div>
+            <div className="relief-levels" role="group" aria-label={skyText.quality}>
+              {skyText.qualities.map((name, level) => (
+                <button key={name} aria-pressed={quality === level} onClick={() => setQuality(level)}>
+                  {name}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         {controls.map(({ key, name, disabled, icon: Icon }) => (
           <div key={key} className={"option" + (disabled ? " disabled" : "")}>
             <Icon size={16} />
@@ -446,8 +471,8 @@ export function Settings({
       <p>
         {hardware
           ? t(
-              "Atlas e Intenso amplían la escala vertical. Ultra necesita más memoria gráfica.",
-              "Atlas and Dramatic stretch the vertical scale. Ultra needs more graphics memory.",
+              "Atlas e Intenso amplían la escala vertical. Si el giro va a saltos, prueba la calidad Ligera.",
+              "Atlas and Dramatic stretch the vertical scale. If the globe turns in jerks, try Light quality.",
             )
           : t(
               "Este navegador está usando la vista sin WebGL. El relieve 3D requiere aceleración gráfica.",

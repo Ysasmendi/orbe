@@ -7,6 +7,7 @@ import {
   Music,
   PencilLine,
   Plane,
+  Sun,
   Sunrise,
   Mountain,
   Hand,
@@ -142,6 +143,14 @@ const gestures = [
     body: t(
       "En Capas puedes combinar batallas, volcanes activos y extintos, fallas, impactos y terremotos. Abre una lista para buscar un lugar, o pulsa un símbolo sobre el mapa para consultar la ficha.",
       "In Layers you can combine battles, active and extinct volcanoes, faults, impacts and earthquakes. Open a list to look for a place, or select a symbol on the map to read about it.",
+    ),
+  },
+  {
+    icon: Sun,
+    title: t("La Tierra ahora mismo", "The Earth right now"),
+    body: t(
+      "Pulsa el sol de la esquina para ver qué parte del planeta tiene luz en este instante. Puedes adelantar el reloj, cambiar el día del año o viajar a los próximos eclipses. Toca un lugar para saber a qué hora sale y se pone el Sol.",
+      "Select the sun in the corner to see which part of the planet is in daylight at this moment. You can move the clock forward, change the day of the year or travel to the next eclipses. Select a place to find out when the Sun rises and sets there.",
     ),
   },
   {
@@ -373,6 +382,22 @@ const sources = [
     t(
       "Textura de nubes adaptada para la animación. Las nubes no son datos meteorológicos en directo.",
       "Cloud texture adapted for the animation. The clouds are not live weather data.",
+    ),
+  ],
+  [
+    t("Banco Mundial · Light Every Night · CC BY 4.0", "World Bank · Light Every Night · CC BY 4.0"),
+    "https://registry.opendata.aws/wb-light-every-night/",
+    t(
+      "Luces de las ciudades medidas por el sensor VIIRS entre 2024 y 2025 y compuestas por Earth Observation Group.",
+      "City lights measured by the VIIRS sensor between 2024 and 2025 and composited by the Earth Observation Group.",
+    ),
+  ],
+  [
+    t("Astronomy Engine y d3-celestial", "Astronomy Engine and d3-celestial"),
+    "https://github.com/cosinekitty/astronomy",
+    t(
+      "Cálculo del Sol, la Luna y los eclipses, y catálogo de estrellas con el contorno de la Vía Láctea.",
+      "Calculation of the Sun, the Moon and eclipses, and a star catalogue with the outline of the Milky Way.",
     ),
   ],
   [
