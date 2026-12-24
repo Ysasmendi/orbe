@@ -53,6 +53,28 @@ Pulsa [**Mundos**](https://orbe.jaimedelatorre.com/#mundo) y las fronteras de ho
 
 Con las reglas iniciales reaparece cerca del 20 % de la longitud de las fronteras de hoy. En una Tierra sin montañas ni ríos sería el 15 %. La diferencia es mayor en las fronteras de montaña, que pasan del 13 % al 23 %. En las fluviales apenas cambia, del 22 % al 24 %. Es un juego con datos reales, no una prueba de por qué existe cada frontera. Las casillas miden unos 20 km y los costes son una elección de Orbe, tomada tras probar unas pocas combinaciones. Participan 188 países y territorios. Quedan fuera la Antártida y los más pequeños.
 
+## Fronteras invisibles
+
+Abre **Explorar → [Fronteras invisibles](https://orbe.jaimedelatorre.com/#invisible)** para ver siete mapas que los mapas normales no dibujan: placas tectónicas, reinos de la vida, climas, cuencas de los ríos, familias de lenguas, horas oficiales y el reparto del mar.
+
+[![Los reinos de la vida pintados sobre el globo](public/discover/invisibles.webp)](https://orbe.jaimedelatorre.com/#invisible)
+
+- Cada mapa tiene cinco historias con su cifra y su fuente. Pulsa un número del globo o elígela en la ficha.
+- **Encima** pone las fronteras de los países, u otro de los mapas, sobre el que estás mirando. El trazo grueso marca lo que coincide a menos de 25 km.
+- Toca cualquier lugar para leer su **dirección invisible** en los siete mapas. Al tocar otro, dice cuánto tienen en común.
+- El enlace guarda el mapa, lo que hay encima, la historia y el lugar.
+
+| Mapa | Fronteras de tierra a menos de 25 km | Al azar |
+| --- | ---: | ---: |
+| Horas | 43,6 % | 5,9 % |
+| Agua | 27,2 % | 17,0 % |
+| Lenguas | 26,8 % | 14,0 % |
+| Climas | 25,4 % | 20,9 % |
+| Placas | 2,9 % | 1,8 % |
+| Vida | 1,6 % | 1,2 % |
+
+«Al azar» es la parte de la tierra firme que queda igual de cerca de esas líneas, sin contar la Antártida. Que dos líneas coincidan no demuestra que una cause la otra. En las familias de lenguas, América y Australia aparecen como estaban al llegar los europeos. Las zonas de mar en disputa se dibujan a trazos y no implican reconocimiento.
+
 ## Diez relatos, cien paradas
 
 Abre [**Relatos**](https://orbe.jaimedelatorre.com/#relatos) para seguir una historia sobre el globo. Elige un número, pulsa el nombre del lugar o avanza con las flechas de la ficha. **Ruta** aleja la cámara para situar las paradas. En el recorrido de la plata muestra la travesía de Cebú a Acapulco. La mira devuelve la cámara al lugar elegido. **Reproducir** avanza cada 30 segundos, se detiene cuando mueves el mapa y espera si cambias de pestaña.

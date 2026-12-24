@@ -9,6 +9,8 @@ import { judge, palette, rulesOf, seedsOf } from "./rules.ts"
 import type { Origins, Verdict } from "./rules.ts"
 import { MOST_FOUNDED, writePlan } from "./plan.ts"
 import type { Plan } from "./plan.ts"
+import { tintOf } from "../globe/painted.ts"
+import type { Painted } from "../globe/painted.ts"
 
 export type Nation = Position & {
   /** Present in today's atlas. New countries have none. */
@@ -44,7 +46,8 @@ export type LabState = {
 const LENGTH = 9000
 
 /** One simulated world, how it is being played and what is being changed. */
-export class Lab {
+export class Lab implements Painted {
+  readonly covers = "land"
   readonly atlas: Atlas
   /** Changes with every world, so that the map knows when to load it. */
   pixels?: Uint8Array
@@ -92,6 +95,13 @@ export class Lab {
     return () => {
       this.watchers.delete(notify)
     }
+  }
+  tints() {
+    return this.state.nations.map(({ colour }) => tintOf(palette[colour]))
+  }
+  get chosen() {
+    const { selected } = this.state
+    return selected === undefined ? undefined : selected + 1
   }
   private set(moment: number) {
     if (this.closed) return

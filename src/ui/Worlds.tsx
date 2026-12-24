@@ -392,7 +392,7 @@ function Bars({ verdict, flat }: { verdict: Verdict; flat: Verdict }) {
 }
 
 /** Centre the globe in the part of the window that stays free. */
-function useCentre(panel: { current: HTMLElement | null }, layout: (area?: Viewport) => void) {
+export function useCentre(panel: { current: HTMLElement | null }, layout: (area?: Viewport) => void) {
   const report = useRef(layout)
   useLayoutEffect(() => {
     report.current = layout

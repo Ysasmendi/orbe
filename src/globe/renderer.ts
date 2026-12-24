@@ -38,8 +38,7 @@ import sky from "./sky.glsl?raw"
 import regionalShader from "./regional.glsl?raw"
 import fragmentShader from "./terrain.frag.glsl?raw"
 import atmosphereShader from "./atmosphere.frag.glsl?raw"
-import { palette } from "../worlds/rules.ts"
-import type { Lab } from "../worlds/lab.ts"
+import type { Painted } from "./painted.ts"
 
 export type Layers = {
   clouds: boolean
@@ -72,7 +71,7 @@ export type RenderState = {
   moving: boolean
   allowDownload: boolean
   refresh: boolean
-  world?: Lab
+  world?: Painted
 }
 export interface Painter {
   lowPower: boolean
@@ -160,6 +159,7 @@ export class GlobeRenderer implements Painter {
     worldPalette: { value: this.empty },
     worldFront: { value: -1 },
     worldChosen: { value: -1 },
+    worldGround: { value: 0 },
   }
   readonly tiles: TileCache
 
@@ -346,29 +346,26 @@ export class GlobeRenderer implements Painter {
     return result
   }
 
-  /** The simulated world is uploaded once. Playing it only moves a number. */
-  private settle(lab?: Lab) {
+  /** A painted map is uploaded once. Playing it only moves a number. */
+  private settle(world?: Painted) {
     const u = this.shared
-    const pixels = lab?.pixels
+    const pixels = world?.pixels
     if (pixels !== this.worldPixels) {
       u.worldMap.value.dispose()
       u.worldPalette.value.dispose()
       u.worldMap.value = u.worldPalette.value = this.empty
       this.worldPixels = pixels
-      if (lab && pixels) {
+      if (world && pixels) {
         const colours = new Uint8Array(256 * 4)
-        lab.snapshot().nations.forEach(({ colour }, i) => {
-          const hex = parseInt(palette[colour].slice(1), 16)
-          colours.set([hex >> 16, (hex >> 8) & 255, hex & 255, 255], (i + 1) * 4)
-        })
-        u.worldMap.value = new DataTexture(pixels, lab.width, lab.height)
+        world.tints().forEach((tint, i) => colours.set(tint, (i + 1) * 4))
+        u.worldMap.value = new DataTexture(pixels, world.width, world.height)
         u.worldPalette.value = new DataTexture(colours, 256, 1)
         u.worldMap.value.needsUpdate = u.worldPalette.value.needsUpdate = true
       }
     }
-    const { selected } = lab?.snapshot() ?? {}
-    u.worldFront.value = pixels ? lab!.progress() : -1
-    u.worldChosen.value = selected === undefined ? -1 : selected + 1
+    u.worldFront.value = pixels ? world!.progress() : -1
+    u.worldChosen.value = world?.chosen ?? -1
+    u.worldGround.value = world ? ["land", "all", "sea"].indexOf(world.covers) : 0
   }
 
   draw({ view, layers, time, moving, allowDownload, refresh, world }: RenderState) {

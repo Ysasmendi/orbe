@@ -80,6 +80,14 @@ Los encargos están en `challenges`, dentro de [trace.ts](../src/trace.ts). El t
 
 La simulación está en [simulate.ts](../src/worlds/simulate.ts) y las reglas en [rules.ts](../src/worlds/rules.ts). Si cambias los contornos, los costes o las capitales, repite los dos pasos. `node tools/challenges.mjs --world` renueva la imagen para compartir.
 
+## Fronteras invisibles
+
+1. Descarga las fuentes que cita [credits.txt](credits.txt) en una carpeta con los nombres que lee [invisible.py](invisible.py).
+2. `python tools/invisible.py carpeta` dibuja cada fuente en una cuadrícula y escribe en `public/invisible/` una imagen y un JSON por mapa. Añade nombres como `cuencas` u `horas` para repetir solo esos. Los nombres en los dos idiomas están en [invisible.json](invisible.json).
+3. `node --experimental-strip-types tools/invisible.ts` mide cuánto coinciden los mapas entre sí y con las fronteras de los países, y lo guarda en `public/invisible/summary.json`. Tarda más de un minuto.
+
+Las historias están en [stories.ts](../src/invisible/stories.ts) y sus textos en `prose.es.ts` y `prose.en.ts`. Las pruebas vuelven a calcular en los mapas las cifras principales que citan.
+
 ## Revisar una frontera
 
 Cada fila de [borders.psv](borders.psv) contiene cuatro campos separados por `|`. La pareja utiliza los identificadores de Natural Earth en orden alfabético. Después vienen el código de clasificación, el número opcional del estudio histórico y la nota en español.

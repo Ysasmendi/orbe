@@ -107,10 +107,8 @@ const encode = (canvas: HTMLCanvasElement) =>
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Imagen vacía"))), "image/jpeg", 0.92),
   )
 
-/** The simulated world as it is on the screen, with its own rules below. */
-export async function worldcard(globe: Globe, lab: Lab) {
-  const { verdict, plan } = lab.snapshot()
-  if (!verdict) throw new Error("Falta el resultado")
+/** The map as it is on the screen, with a heading and a few lines below. */
+export async function mapcard(globe: Globe, title: string, text: string, credit: string) {
   await document.fonts.ready
   const { image, ratio, view } = globe.picture()
   const shape = W / MAP
@@ -130,8 +128,28 @@ export async function worldcard(globe: Globe, lab: Lab) {
     sans = "'Manrope Variable', sans-serif"
   ctx.textBaseline = "alphabetic"
   ctx.fillStyle = "#fcf4e2"
-  ctx.font = `500 56px ${serif}`
-  ctx.fillText("Un mundo posible", 54, MAP + 86)
+  const size = title.length > 34 ? 44 : 56
+  ctx.font = `500 ${size}px ${serif}`
+  ctx.fillText(title, 54, MAP + 86, W - 108)
+  ctx.font = `560 28px ${sans}`
+  ctx.fillStyle = "#dbe3ee"
+  wrapText(ctx, text, W - 108)
+    .slice(0, 5)
+    .forEach((line, i) => ctx.fillText(line, 54, MAP + 142 + i * 40))
+  ctx.font = `560 19px ${sans}`
+  ctx.fillStyle = "#9eabc0"
+  ctx.fillText(credit, 54, H - 40, W - 420)
+  ctx.textAlign = "right"
+  ctx.font = `600 25px ${sans}`
+  ctx.fillStyle = "#efca91"
+  ctx.fillText(location.host || "Orbe", W - 54, H - 40)
+  return encode(canvas)
+}
+
+/** The simulated world, with its own rules below. */
+export async function worldcard(globe: Globe, lab: Lab) {
+  const { verdict, plan } = lab.snapshot()
+  if (!verdict) throw new Error("Falta el resultado")
   const { mountains, rivers, sea } = plan.choice
   const names = plan.removed.map((code) => lab.atlas.countries[code]?.name ?? code)
   const list = new Intl.ListFormat("es", { type: "conjunction" })
@@ -143,22 +161,10 @@ export async function worldcard(globe: Globe, lab: Lab) {
     plan.founded.length ? `Con ${list.format(plan.founded.map((f) => f.name))}.` : "",
     `Reaparece el ${percent(verdict.share)} de las fronteras de hoy.`,
   ]
-  ctx.font = `560 28px ${sans}`
-  ctx.fillStyle = "#dbe3ee"
-  wrapText(ctx, text.filter(Boolean).join(" "), W - 108)
-    .slice(0, 5)
-    .forEach((line, i) => ctx.fillText(line, 54, MAP + 142 + i * 40))
-  ctx.font = `560 19px ${sans}`
-  ctx.fillStyle = "#9eabc0"
-  ctx.fillText(
+  return mapcard(
+    globe,
+    "Un mundo posible",
+    text.filter(Boolean).join(" "),
     "Simulación de Orbe · Relieve NOAA ETOPO · NASA Blue Marble · Natural Earth",
-    54,
-    H - 40,
-    W - 360,
   )
-  ctx.textAlign = "right"
-  ctx.font = `600 25px ${sans}`
-  ctx.fillStyle = "#efca91"
-  ctx.fillText(location.host || "Orbe", W - 54, H - 40)
-  return encode(canvas)
 }
