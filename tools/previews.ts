@@ -86,6 +86,27 @@ export function previewPages(): Plugin {
         open: "Open the challenge in Orbe",
         english: true,
       })
+      // The story itself is in the link, where no server can read it. The
+      // preview only says what it is, and that Orbe did not write it.
+      emit({
+        file: "historia.html",
+        hash: "#historia",
+        title: "Alguien te cuenta una historia sobre el globo",
+        heading: "La historia de un visitante",
+        text: "La ha hecho un visitante con Orbe. Orbe no ha comprobado su contenido.",
+        image: "studio/historia.jpg",
+        open: "Abrir la historia en Orbe",
+      })
+      emit({
+        file: "historia-en.html",
+        hash: "#historia",
+        title: "Somebody has a story to tell you on the globe",
+        heading: "A visitor’s story",
+        text: "A visitor made it with Orbe. Orbe has not checked what it says.",
+        image: "studio/historia.jpg",
+        open: "Open the story in Orbe",
+        english: true,
+      })
       for (const [words, en] of [
         [spanish, ""],
         [english, "en/"],

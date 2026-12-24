@@ -374,6 +374,13 @@ export class CameraRig {
     this.move({ ...this.pose, tilt, bearing }, 500)
   }
 
+  /** Go to an exact view and keep its tilt when the zoom changes. */
+  show(pose: Pose) {
+    this.tiltLock = true
+    this.move(pose)
+    return this.flying!.to
+  }
+
   move(target: Pose, duration?: number) {
     this.cancel()
     const to = {
