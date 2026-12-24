@@ -72,6 +72,22 @@ Abre [**Trazar**](https://orbe.jaimedelatorre.com/#traza) y Orbe borra la línea
 
 Hay doce retos con su propio encargo y uno distinto cada día. El botón **Trázala tú** aparece en las fichas de 319 fronteras. Faltan las que rodean un país entero, como la de Lesoto, y las de pocos kilómetros. En los Pirineos, la comparación salta Andorra y deja fuera el enclave de Llívia.
 
+## Expediciones
+
+Pulsa [**Explorar → Expediciones**](https://orbe.jaimedelatorre.com/#expedicion) y el atlas pierde sus fronteras. Cada una que resuelves vuelve a encenderse en tu globo.
+
+[![Tres trazados posibles entre España y Francia sobre los Pirineos. Solo uno es la frontera real](public/expedicion.jpg)](https://orbe.jaimedelatorre.com/#expedicion)
+
+- **Frontera sin nombre.** Apareces junto a una línea sin rótulos. Puedes moverte, pero no alejarte demasiado. Gasta víveres en pistas, como la altitud, la latitud, la hora del mediodía o una página de la cronología con los nombres tachados. Después clava la bandera en el globo y elige, entre tres historias, por qué la línea va por ahí.
+- **Tres líneas.** Tres trazados separan dos países y dos son inventados. Los falsos comparten los extremos con el real y pasan lejos de él.
+- **Mapa sin fecha.** Mira cómo se repartía el mundo y mueve el reloj hasta su año.
+
+Hay doce rutas que se abren con estrellas, una [expedición del día](https://orbe.jaimedelatorre.com/#expedicion/hoy) con las mismas cinco etapas para todo el mundo, expediciones libres por continente y dificultad, y **Sin retorno**, que termina cuando pierdes tres tiendas. Las fronteras que fallas vuelven al día siguiente en **Cuentas pendientes**, y cada vez más tarde si las reconoces. Las que dibujas en **Traza tu frontera** con un 30 % de parecido cuentan en la misma colección.
+
+**Retar a alguien** copia un enlace con tus etapas y tus resultados. Quien lo abre juega lo mismo y ve tu bandera después de clavar la suya. No hay cuentas ni servidor, así que tampoco hay clasificación mundial, y un enlace se puede falsificar. El progreso se guarda solo en el navegador. En [**Tu atlas**](https://orbe.jaimedelatorre.com/#expedicion/atlas) puedes descargar una copia y recuperarla en otro aparato.
+
+Cada etapa termina con la nota de la frontera, un episodio y un enlace para comprobarlo. Entran 315 de las 341 parejas. Faltan las muy cortas y las bases o zonas especiales. La dificultad depende de lo conocidos que son los países para el público de Orbe y es una estimación editorial. Los mapas anteriores a 1886 son reconstrucciones aproximadas.
+
 ## Mundos posibles
 
 Abre [**Mundos posibles**](https://orbe.jaimedelatorre.com/#mundo) y las fronteras de hoy desaparecen. Cada país sale de su capital y avanza por el relieve real. Subir una montaña, cruzar un río o echarse al mar cuesta tiempo. Donde dos países se encuentran nace una frontera.
@@ -84,6 +100,25 @@ Abre [**Mundos posibles**](https://orbe.jaimedelatorre.com/#mundo) y las fronter
 - El enlace guarda las reglas, los países que faltan y los que has fundado.
 
 Con las reglas iniciales reaparece cerca del 20 % de la longitud de las fronteras de hoy. En una Tierra sin montañas ni ríos sería el 15 %. La diferencia es mayor en las fronteras de montaña, que pasan del 13 % al 23 %. En las fluviales apenas cambia, del 22 % al 24 %. Es un juego con datos reales, no una prueba de por qué existe cada frontera. Las casillas miden unos 20 km y los costes son una elección de Orbe, tomada tras probar unas pocas combinaciones. Participan 188 países y territorios. Quedan fuera la Antártida y los más pequeños.
+
+## Documentales
+
+Abre [**Documentales**](https://orbe.jaimedelatorre.com/#documentales) y elige una película de unos cinco minutos. Se rueda en directo sobre el globo, con cámara dirigida, seis capítulos, datos en pantalla, subtítulos y la voz de tu dispositivo.
+
+[![El Everest y la línea entre China y Nepal en un documental de Orbe](public/discover/documentales.webp)](https://orbe.jaimedelatorre.com/#documental/el-techo-partido/34)
+
+| Documental | Qué cuenta |
+| --- | --- |
+| [La frontera que se mueve](https://orbe.jaimedelatorre.com/#documental/la-frontera-que-se-mueve) | Ríos y glaciares que cambian los países de sitio |
+| [La línea de las cumbres](https://orbe.jaimedelatorre.com/#documental/la-linea-de-las-cumbres) | Chile y Argentina, una frase de 1881 y un siglo de discusiones |
+| [El techo partido](https://orbe.jaimedelatorre.com/#documental/el-techo-partido) | Del Everest al Wakhan por las fronteras más altas |
+| [Un país dentro de otro](https://orbe.jaimedelatorre.com/#documental/un-pais-dentro-de-otro) | Llívia, Baarle, los enclaves de Bengala, Märket, Hans y las Diómedes |
+
+Mueve el mapa y la película se detiene. Puedes explorar, abrir la ficha de una frontera y volver con **Seguir el documental**. La barra espaciadora también pausa. El enlace guarda el segundo exacto. **Guion y fuentes** reúne todas las frases, cada una con la página en la que se apoya. Las que describen el mapa o son un comentario no llevan enlace.
+
+La voz es la que tenga instalada el dispositivo. Si no hay ninguna, los subtítulos cuentan toda la historia. Las fichas de las fronteras que aparecen en una película la ofrecen con **Ver el documental**.
+
+Cada película es un archivo de `src/films/` con frases, fuentes y encuadres. La duración y los movimientos de cámara se calculan a partir del texto en cada idioma. `tests/films.test.ts` comprueba que ninguna frase se quede sin fuente y que la cámara no dé saltos.
 
 ## Crea tu historia
 
@@ -180,7 +215,7 @@ npm run build
 npm run preview
 ```
 
-Sirve el contenido de `dist/` por HTTP o HTTPS. Los recursos usan rutas relativas y los destinos viven en el fragmento de la URL. La compilación añade en `traza/` una página pequeña por frontera para que los retos compartidos tengan título e imagen propios. `mundo.html` hace lo mismo con los mundos simulados. Funciona también en un subdirectorio, sin reescrituras de rutas. Ejemplos de entrada son `/#viaje/everest`, `/#frontera/ESP-FRA`, `/#pais/CHL` y `/#paisaje/q208081`.
+Sirve el contenido de `dist/` por HTTP o HTTPS. Los recursos usan rutas relativas y los destinos viven en el fragmento de la URL. La compilación añade en `traza/` una página pequeña por frontera para que los retos compartidos tengan título e imagen propios. `mundo.html` hace lo mismo con los mundos simulados, y `expedicion.html` y `expedition.html` con los retos de las expediciones. Funciona también en un subdirectorio, sin reescrituras de rutas. Ejemplos de entrada son `/#viaje/everest`, `/#frontera/ESP-FRA`, `/#pais/CHL` y `/#paisaje/q208081`.
 
 ### Dos idiomas
 
@@ -214,6 +249,7 @@ Los cuatro botones que rodean la brújula permiten hacer ajustes precisos. Una p
 | Pilotar | Arrastrar el paisaje, `W` `A` `S` `D` o las flechas |
 | Velocidad, piloto automático, vista y luz al pilotar | `Q` y `E` o la rueda, `P`, `C`, `L` |
 | Trazar una frontera | Arrastrar, tocar o llevar el centro del mapa con las flechas y pulsar `Intro`. `Ctrl` o `Cmd` y `Z` deshace |
+| Clavar la bandera en una expedición | Tocar el globo, o llevar el centro del mapa con las flechas y pulsar `Intro` |
 | Reproducir o detener un mundo simulado | Barra espaciadora |
 | Elegir un país o fundarlo en un mundo simulado | Tocar el globo, o llevar el centro del mapa con las flechas y pulsar `Intro` |
 | Alternar fronteras, controles, música o pantalla completa | `B`, `H`, `M`, `F` |

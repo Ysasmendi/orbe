@@ -161,7 +161,7 @@ export function TraceLibrary({
 
 type Layout = (area?: Viewport) => void
 /** Report the part of the map that no panel covers. */
-function useFreeArea(layout: Layout, key: unknown) {
+export function useFreeArea(layout: Layout, key: unknown) {
   const panel = useRef<HTMLElement>(null)
   const bar = useRef<HTMLElement>(null)
   const report = useRef(layout)

@@ -3,12 +3,13 @@ import { countryAt, types } from "../atlas.ts"
 import type { Areas, Atlas, Segment, Selection } from "../atlas.ts"
 import { clamp, smooth, wrap } from "../geo.ts"
 import type { Place, Position } from "../geo.ts"
-import { CameraRig } from "./camera.ts"
+import { CameraRig, Projection } from "./camera.ts"
 import type { Pixel, Pose } from "./camera.ts"
 import { TouchPair, Trackpad } from "./navigation.ts"
 import { CanvasRenderer } from "./fallback.ts"
 import { pixelDensity } from "./lighting.ts"
 import { Boundaries } from "./lines.ts"
+import { visibleCells } from "./quadtree.ts"
 import type { BorderStyle } from "./lines.ts"
 import { GlobeRenderer, initialLayers } from "./renderer.ts"
 import type { Painter, Layers } from "./renderer.ts"
@@ -19,7 +20,9 @@ import type { Pilot } from "./pilot.ts"
 import { Signs } from "./signs.ts"
 import type { Named } from "./signs.ts"
 import type { Tracer } from "./tracer.ts"
+import type { Director } from "../films/director.ts"
 import type { Lab } from "../worlds/lab.ts"
+import type { Sketch } from "../quest/sketch.ts"
 import type { Board } from "../studio/board.ts"
 import { atlasLight, solarHour } from "../sky/heavens.ts"
 import type { SkyClock } from "../sky/clock.ts"
@@ -54,6 +57,8 @@ type Pointer = Pixel & {
   touch: boolean
   /** This contact draws a line instead of moving the map. */
   pen?: boolean
+  /** This contact only stopped a film. */
+  stopped?: boolean
   /** This contact moves a point of a visitor's story. */
   grip?: boolean
 }
@@ -66,11 +71,14 @@ export class Globe {
   readonly relief: Promise<Pixels | undefined>
   touring = false
   expedition?: Expedition
+  film?: Director
+  private heading?: Pose
   private pilot?: Pilot
   private signs?: Signs
   private tracer?: Tracer
   private unsubscribe?: () => void
   private lab?: Lab
+  private quest?: Sketch
   private board?: Board
   // Apart from the others: a story is put away after the next thing has opened.
   private leaveBoard?: () => void
@@ -197,7 +205,13 @@ export class Globe {
       hour: solarHour(this.light().sun, lon),
       surface: this.painter.tiles.material(this.rig.pose),
       height: this.painter.tiles.elevation(this.rig.pose),
-      moving: !!(this.pilot || this.expedition?.playing || this.touring || this.rig.flying),
+      moving: !!(
+        this.pilot ||
+        this.film?.playing ||
+        this.expedition?.playing ||
+        this.touring ||
+        this.rig.flying
+      ),
     }
   }
 
@@ -231,6 +245,13 @@ export class Globe {
     this.unsubscribe = stop && (() => stop.forEach((f) => f()))
     this.hideHover()
     this.redraw()
+  }
+
+  /** Replace every border with what the game wants to show. */
+  play(quest?: Sketch) {
+    if (!quest !== !this.quest) this.hideHover()
+    this.quest = quest
+    this.linesDirty = true
   }
 
   /** Put someone at the controls, or bring the camera back into orbit. */
@@ -304,7 +325,7 @@ export class Globe {
   }
 
   private get studio() {
-    return !!(this.tracer || this.lab || this.board || this.style.overlay?.epoch?.year)
+    return !!(this.tracer || this.lab || this.quest || this.board || this.style.overlay?.epoch?.year)
   }
 
   // Up close, the solar hour belongs to the centre of the map. From orbit the
@@ -461,7 +482,7 @@ export class Globe {
     const wasFlying = !!rig.flying
     const piloted = this.fly3d(dt)
     const motion = !this.pilot?.seated && rig.tick(now, dt)
-    const following = piloted || (!wasFlying && this.expedition?.tick(dt))
+    const following = piloted || (!wasFlying && (this.expedition ?? this.film)?.tick(dt))
     const moved = motion || !!following
     // A very slow orbit for unattended stops. Tile loading still runs at
     // full detail. Respect reduced motion and skip software GPU drivers.
@@ -505,6 +526,7 @@ export class Globe {
     const updated = this.dirty
     if (this.dirty || moved || drawWeather) {
       this.lastDraw = now
+      this.prepare()
       // Resizing clears both canvases. Keep the previous frame until we can replace it.
       if (this.resizePending) this.resizeBuffers()
       painter.draw({
@@ -534,7 +556,7 @@ export class Globe {
     if (this.pilot?.seated) {
       if (this.linesDirty || moved) this.borders.sign(this.signs!, view, this.pilot, this.ground)
       this.linesDirty = false
-    } else if (this.linesDirty || moved || appearing || (reveal > 0 && reveal < 1)) {
+    } else if (this.linesDirty || this.film?.playing || moved || appearing || (reveal > 0 && reveal < 1)) {
       this.borders.draw(this.atlas, this.areas, view, painter.tiles, {
         ...this.style,
         hover: this.hover,
@@ -543,6 +565,8 @@ export class Globe {
         relief: terrain,
         tracer: this.tracer,
         world: this.lab,
+        quest: this.quest,
+        film: this.film?.scenery(),
         sky: this.sky,
       })
       if (this.board) this.borders.sketch(view, painter.tiles, terrain, this.board)
@@ -588,11 +612,32 @@ export class Globe {
     this.events.hover()
   }
 
+  /** Fetch the next stop of a film before the camera gets there. */
+  private prepare() {
+    const { tiles } = this.painter
+    const next = this.film?.next()
+    if (!next || !this.hardware) {
+      tiles.ahead = undefined
+      this.heading = undefined
+      return
+    }
+    if (this.heading !== next.pose) {
+      this.heading = next.pose
+      const { width, height, cx, cy } = this.rig.projection
+      const view = new Projection()
+      view.update(next.pose, width, height, cx - width / 2, cy - height / 2, tiles.elevation(next.pose))
+      tiles.ahead = { cells: visibleCells(view, false, this.layers.ultra), view, urgent: next.urgent }
+    }
+    tiles.ahead!.urgent = next.urgent
+  }
+
   private down = (e: PointerEvent) => {
     if (e.button < 0 || e.button > 2) return
     if (e.button === 1) e.preventDefault()
     if (this.pilot) return this.grip(e)
+    const stopped = this.film?.playing
     this.expedition?.interrupt()
+    this.film?.interrupt()
     this.events.interrupt()
     this.hideHover()
     this.rig.cancel()
@@ -610,6 +655,7 @@ export class Globe {
       started: performance.now(),
       orbit,
       pen,
+      stopped,
       grip,
       touch: e.pointerType === "touch",
       moved: false,
@@ -678,7 +724,7 @@ export class Globe {
     if (this.pilot) return original && this.steer(original, point)
     if (!original) {
       if (this.pointers.size || e.pointerType === "touch" || this.rig.flying || this.expedition) return
-      if (this.lab || this.sky) return
+      if (this.lab || this.quest || this.sky || this.film?.playing) return
       if (this.board) {
         this.node.classList.toggle("on-border", this.board.editing && !!this.board.near(point))
         return
@@ -787,7 +833,7 @@ export class Globe {
     if (!p) return
     this.cancel(e)
     const now = performance.now()
-    if (this.pilot || this.pointers.size || p.orbit) return
+    if (this.pilot || this.pointers.size || p.orbit || (p.stopped && !p.moved)) return
     if (this.board && !p.moved) {
       const at = this.point(e)
       const touched = this.board.near(at, p.touch ? 9 : 0)
@@ -834,7 +880,7 @@ export class Globe {
       this.board.pick()
       return
     }
-    if (this.lab || this.sky) {
+    if (this.lab || this.quest || this.sky) {
       this.events.settle(this.locate(point) ?? undefined)
       return
     }
@@ -917,7 +963,7 @@ export class Globe {
       ArrowUp: [0, 1],
       ArrowDown: [0, -1],
     }
-    if (e.key === "Enter" && (this.lab || this.sky)) {
+    if (e.key === "Enter" && (this.lab || this.quest || this.sky)) {
       e.preventDefault()
       this.events.settle(this.rig.pose)
       return
@@ -953,6 +999,7 @@ export class Globe {
     this.stopTap()
     this.hideHover()
     this.expedition?.interrupt()
+    this.film?.interrupt()
     this.events.interrupt()
   }
 
