@@ -14,6 +14,8 @@ import { drawWorld } from "./worldmap.ts"
 import { drawAges, side } from "./ages.ts"
 import type { Machine } from "../time/machine.ts"
 import type { Lab } from "../worlds/lab.ts"
+import { drawBoard } from "./boardmap.ts"
+import type { Board } from "../studio/board.ts"
 import { drawSky } from "./skymarks.ts"
 import type { SkyClock } from "../sky/clock.ts"
 
@@ -380,6 +382,11 @@ export class Boundaries {
         ctx.restore()
       }
     }
+  }
+  /** The marks of a visitor's story, over whichever map is below. */
+  sketch(view: Projection, tiles: TileCache, relief: boolean, board: Board) {
+    const project = (points: Point[]) => this.path(points, view, tiles, relief)
+    drawBoard(this.ctx, view, tiles, project, relief, board)
   }
   near(point: Pixel, radius = 7) {
     return point.y < this.skyline ? undefined : nearest(this.visible, point, radius)
