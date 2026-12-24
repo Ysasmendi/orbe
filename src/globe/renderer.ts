@@ -16,6 +16,7 @@ import {
   ShaderMaterial,
   SphereGeometry,
   Texture,
+  Vector2,
   Vector3,
   Vector4,
   WebGLRenderer,
@@ -36,10 +37,12 @@ import { ShadowField, solarVector, vaporVolume } from "./lighting.ts"
 import vertexShader from "./terrain.vert.glsl?raw"
 import sky from "./sky.glsl?raw"
 import regionalShader from "./regional.glsl?raw"
+import centuriesShader from "./centuries.glsl?raw"
 import fragmentShader from "./terrain.frag.glsl?raw"
 import atmosphereShader from "./atmosphere.frag.glsl?raw"
 import { palette } from "../worlds/rules.ts"
 import type { Lab } from "../worlds/lab.ts"
+import type { Sheet, Veil } from "../time/sheet.ts"
 
 export type Layers = {
   clouds: boolean
@@ -73,6 +76,8 @@ export type RenderState = {
   allowDownload: boolean
   refresh: boolean
   world?: Lab
+  /** Territories of the past, one flat texture for each date. */
+  past?: Veil
 }
 export interface Painter {
   lowPower: boolean
@@ -133,6 +138,7 @@ export class GlobeRenderer implements Painter {
   private halo: Mesh<SphereGeometry, ShaderMaterial>
   private visible: Cell[] = []
   private worldPixels?: Uint8Array
+  private pastSheets = new Map<Sheet, Texture>()
   private shared = {
     overview: { value: 0 },
     worldColor: { value: this.empty },
@@ -160,6 +166,11 @@ export class GlobeRenderer implements Painter {
     worldPalette: { value: this.empty },
     worldFront: { value: -1 },
     worldChosen: { value: -1 },
+    pastFrom: { value: this.empty },
+    pastTo: { value: this.empty },
+    pastSoft: { value: new Vector2() },
+    pastMix: { value: -1 },
+    pastSplit: { value: -1 },
   }
   readonly tiles: TileCache
 
@@ -304,7 +315,7 @@ export class GlobeRenderer implements Painter {
         },
         side: DoubleSide,
         vertexShader: elevationShader + vertexShader,
-        fragmentShader: elevationShader + sky + regionalShader + fragmentShader,
+        fragmentShader: elevationShader + sky + regionalShader + centuriesShader + fragmentShader,
       })
       const mesh = new Mesh(this.geometry(0), material)
       mesh.frustumCulled = false
@@ -371,9 +382,38 @@ export class GlobeRenderer implements Painter {
     u.worldChosen.value = selected === undefined ? -1 : selected + 1
   }
 
-  draw({ view, layers, time, moving, allowDownload, refresh, world }: RenderState) {
+  /** Each date is uploaded once and leaves when it is no longer worn. */
+  private wear(veil?: Veil) {
+    const u = this.shared
+    for (const [sheet, texture] of this.pastSheets)
+      if (sheet !== veil?.a && sheet !== veil?.b) {
+        texture.dispose()
+        this.pastSheets.delete(sheet)
+      }
+    const texture = (sheet?: Sheet) => {
+      if (!sheet) return this.empty
+      let t = this.pastSheets.get(sheet)
+      if (!t) {
+        t = new Texture(sheet.canvas)
+        t.flipY = false
+        t.premultiplyAlpha = true
+        t.wrapS = RepeatWrapping
+        t.anisotropy = this.lowPower ? 1 : 4
+        t.needsUpdate = true
+        this.pastSheets.set(sheet, t)
+      }
+      return t
+    }
+    u.pastFrom.value = texture(veil?.a)
+    u.pastTo.value = texture(veil?.b)
+    u.pastSoft.value.set(veil?.a?.soft ?? 0, veil?.b?.soft ?? 0)
+    u.pastMix.value = veil?.mix ?? -1
+  }
+
+  draw({ view, layers, time, moving, allowDownload, refresh, world, past }: RenderState) {
     if (!this.tiles.base) return
     this.settle(world)
+    this.wear(past)
     const { width: w, height: h, cx, cy, range, eye, up, back } = view
     const camera = this.camera
     const active = this.lowPower && (moving || layers.cycle)
@@ -402,6 +442,7 @@ export class GlobeRenderer implements Painter {
       refresh = true
     }
     const u = this.shared
+    u.pastSplit.value = past?.split === undefined ? -1 : past.split * this.renderer.domElement.width
     u.localView.value = 1 - smooth(500, 6600, range)
     u.regional.value = smooth(240, 1100, range) * (1 - smooth(9800, 20700, range))
     u.sun.value.fromArray(solarVector(view.origin.lon, layers.hour))
@@ -534,6 +575,7 @@ export class GlobeRenderer implements Painter {
 
   destroy() {
     this.settle()
+    this.wear()
     this.tiles.dispose()
     this.decoder.dispose()
     this.pool.forEach((m) => m.material.dispose())

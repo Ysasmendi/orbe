@@ -11,6 +11,8 @@ import type { Projected, HitArea } from "./overlays.ts"
 import { drawSketch } from "./sketch.ts"
 import type { Tracer } from "./tracer.ts"
 import { drawWorld } from "./worldmap.ts"
+import { drawAges, side } from "./ages.ts"
+import type { Machine } from "../time/machine.ts"
 import type { Lab } from "../worlds/lab.ts"
 
 type Knot = [number, number, number, number, number]
@@ -26,6 +28,7 @@ export type BorderStyle = {
   hotspot?: Discovery
   tracer?: Tracer
   world?: Lab
+  machine?: Machine
   relief: boolean
 }
 
@@ -208,7 +211,7 @@ export class Boundaries {
       const project = (points: Point[]) => this.path(points, view, tiles, relief)
       return drawWorld(ctx, view, tiles, project, relief, style.world)
     }
-    const extras = () =>
+    const extras = (overlay = style.overlay) =>
       this.overlays.draw(
         ctx,
         view,
@@ -216,9 +219,25 @@ export class Boundaries {
         atlas,
         (points, hit) => this.path(points, view, tiles, relief, hit),
         relief,
-        style.overlay,
+        overlay,
         style.hotspot,
       )
+    const { overlay, machine } = style
+    if (overlay?.epoch?.year && machine && !overlay.scene) {
+      const { right, split, ruler } = machine.labels() ?? {}
+      if (right && split !== undefined) {
+        const { epoch } = overlay
+        ctx.save()
+        side(ctx, view, split, false)
+        extras()
+        ctx.restore()
+        ctx.save()
+        side(ctx, view, split, true)
+        extras({ ...overlay, epoch: { ...epoch, year: right.year }, snapshot: right, territory: ruler })
+        ctx.restore()
+      } else extras()
+      return drawAges(ctx, view, tiles, relief, machine)
+    }
     if (!atlas || !enabled || style.overlay?.epoch?.year) return extras()
     const far = smooth(1300, 22000, view.range)
     const selectedCountry = selection?.kind === "country" ? selection.id : undefined

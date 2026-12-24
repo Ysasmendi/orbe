@@ -12,7 +12,7 @@ type Project = (points: Point[]) => { path: Path2D }
 type Box = [number, number, number, number]
 
 /** Break a long name in two, as evenly as its words allow. */
-function split(ctx: CanvasRenderingContext2D, name: string, limit: number) {
+export function split(ctx: CanvasRenderingContext2D, name: string, limit: number) {
   if (ctx.measureText(name).width <= limit) return [name]
   const words = name.split(" ")
   let best = [name],

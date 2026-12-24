@@ -342,6 +342,7 @@ void main() {
     color=mix(color,vec3(.15,.115,.074),.42*stroke*step(.008,contourHeight));
   }
   if(worldFront>=0.)color=territories(color,1.-waterMask);
+  if(pastMix>=0.)color=centuries(color,1.-waterMask);
   float illumination=.21+.9*smoothstep(-.34,.83,sunlit);
   illumination=mix(illumination,.29+.73*day,localView*.93);
   illumination=mix(illumination,.25+.75*smoothstep(-.24,.39,sunlit),regional*.76);

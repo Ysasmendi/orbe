@@ -171,6 +171,8 @@ export function collection(group: Group) {
 // Cache only completed maps. A scrub across several centuries can leave
 // an aborted request for the same year the reader eventually returns to.
 const maps = new Map<string, Snapshot>()
+/** A map that has already arrived. */
+export const peek = (epoch: Epoch) => maps.get(mapId(epoch))
 export async function snapshot(epoch: Epoch, signal?: AbortSignal) {
   const id = mapId(epoch)
   if (!epochById.has(id) || !epoch.year) throw new Error("Fecha desconocida")

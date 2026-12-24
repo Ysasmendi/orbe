@@ -15,6 +15,7 @@ import type { Painter, Layers } from "./renderer.ts"
 import type { Expedition } from "./flight.ts"
 import type { Tracer } from "./tracer.ts"
 import type { Lab } from "../worlds/lab.ts"
+import type { Machine } from "../time/machine.ts"
 import type { Pixels } from "./tiles.ts"
 import type { Discovery } from "../layers.ts"
 
@@ -56,6 +57,8 @@ export class Globe {
   private tracer?: Tracer
   private unsubscribe?: () => void
   private lab?: Lab
+  private machine?: Machine
+  private forget?: () => void
   private node: HTMLElement
   private painter: Painter
   private borders: Boundaries
@@ -191,6 +194,17 @@ export class Globe {
     this.redraw()
   }
 
+  /** Wear the territories that the time machine has open. */
+  travel(machine?: Machine) {
+    this.forget?.()
+    this.machine = machine
+    this.forget = machine?.onPaint(this.redraw)
+    this.redraw()
+  }
+  private get past() {
+    return this.style.overlay?.epoch ? this.machine?.veiled() : undefined
+  }
+
   get reach() {
     return this.areas
   }
@@ -237,6 +251,7 @@ export class Globe {
       refresh: true,
       allowDownload: false,
       world: this.lab,
+      past: this.past,
     })
     const [map, lines] = this.node.querySelectorAll("canvas")
     const copy = document.createElement("canvas")
@@ -317,6 +332,7 @@ export class Globe {
     }
     if (moved) this.lastMove = now
     this.lab?.tick(Math.min(1000, elapsed))
+    this.machine?.tick(Math.min(1000, elapsed))
     const settling = this.lastMove !== 0 && !moved && !this.pointers.size && now - this.lastMove > 120
     if (settling) {
       this.lastMove = 0
@@ -347,6 +363,7 @@ export class Globe {
         allowDownload:
           !rig.flying && (!this.lastMove || rig.reducedMotion || !!following) && !this.pointers.size,
         world: this.lab,
+        past: this.past,
       })
       this.dirty = false
       if (!this.ready) {
@@ -365,6 +382,7 @@ export class Globe {
         relief: terrain,
         tracer: this.tracer,
         world: this.lab,
+        machine: this.machine,
       })
       this.linesDirty = reveal > 0 && reveal < 1
     }
@@ -727,6 +745,7 @@ export class Globe {
   destroy() {
     this.destroyed = true
     this.unsubscribe?.()
+    this.forget?.()
     cancelAnimationFrame(this.frame)
     clearTimeout(this.pickTimeout)
     this.controller.abort()
