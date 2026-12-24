@@ -17,6 +17,7 @@ import {
   ShaderMaterial,
   SphereGeometry,
   Texture,
+  Vector2,
   Vector3,
   Vector4,
   WebGLRenderer,
@@ -42,10 +43,12 @@ import skyShader from "./sky.glsl?raw"
 import airShader from "./air.glsl?raw"
 import orbitShader from "./orbit.glsl?raw"
 import regionalShader from "./regional.glsl?raw"
+import centuriesShader from "./centuries.glsl?raw"
 import closeShader from "./closeup.glsl?raw"
 import { canopySurface, rockSurface } from "./ground.ts"
 import fragmentShader from "./terrain.frag.glsl?raw"
 import atmosphereShader from "./atmosphere.frag.glsl?raw"
+import type { Sheet, Veil } from "../time/sheet.ts"
 import type { Painted } from "./painted.ts"
 import { Scenery } from "./scenery.ts"
 import type { Cast } from "./scenery.ts"
@@ -91,6 +94,8 @@ export type RenderState = {
   allowDownload: boolean
   refresh: boolean
   world?: Painted
+  /** Territories of the past, one flat texture for each date. */
+  past?: Veil
   cast?: Cast
   heavens: Heavens
   /** Even light over the whole disc, for maps read on the night side too. */
@@ -158,6 +163,8 @@ export class GlobeRenderer implements Painter {
   private visible: Cell[] = []
   private worldPixels?: Uint8Array
   private canopy = this.empty
+  private worldPlates: [Texture, Texture] = [this.empty, this.empty]
+  private pastSheets = new Map<Sheet, Texture>()
   private scenery?: Scenery
   private shared = {
     overview: { value: 0 },
@@ -188,6 +195,9 @@ export class GlobeRenderer implements Painter {
     worldPalette: { value: this.empty },
     worldFront: { value: -1 },
     worldChosen: { value: -1 },
+    pastSoft: { value: new Vector2() },
+    pastMix: { value: -1 },
+    pastSplit: { value: -1 },
     worldGround: { value: 0 },
     fine: { value: 1 },
     moon: { value: new Vector4() },
@@ -355,6 +365,7 @@ export class GlobeRenderer implements Painter {
           elevationShader +
           sky +
           regionalShader +
+          centuriesShader +
           closeShader +
           fragmentShader.replace("//#orbit", orbitShader),
       })
@@ -439,16 +450,17 @@ export class GlobeRenderer implements Painter {
     const u = this.shared
     const pixels = world?.pixels
     if (pixels !== this.worldPixels) {
-      u.worldMap.value.dispose()
-      u.worldPalette.value.dispose()
-      u.worldMap.value = u.worldPalette.value = this.empty
+      for (const plate of this.worldPlates) plate.dispose()
+      this.worldPlates = [this.empty, this.empty]
       this.worldPixels = pixels
       if (world && pixels) {
         const colours = new Uint8Array(256 * 4)
         world.tints().forEach((tint, i) => colours.set(tint, (i + 1) * 4))
-        u.worldMap.value = new DataTexture(pixels, world.width, world.height)
-        u.worldPalette.value = new DataTexture(colours, 256, 1)
-        u.worldMap.value.needsUpdate = u.worldPalette.value.needsUpdate = true
+        this.worldPlates = [
+          new DataTexture(pixels, world.width, world.height),
+          new DataTexture(colours, 256, 1),
+        ]
+        for (const plate of this.worldPlates) plate.needsUpdate = true
       }
     }
     u.worldFront.value = pixels ? world!.progress() : -1
@@ -456,9 +468,52 @@ export class GlobeRenderer implements Painter {
     u.worldGround.value = world ? ["land", "all", "sea"].indexOf(world.covers) : 0
   }
 
-  draw({ view, layers, time, moving, allowDownload, refresh, world, cast, heavens, studio }: RenderState) {
+  /** Each date is uploaded once and leaves when it is no longer worn. The
+   * simulated world and the past take turns in the same two pictures. */
+  private wear(veil?: Veil) {
+    const u = this.shared
+    if (u.worldFront.value >= 0) veil = undefined
+    for (const [sheet, texture] of this.pastSheets)
+      if (sheet !== veil?.a && sheet !== veil?.b) {
+        texture.dispose()
+        this.pastSheets.delete(sheet)
+      }
+    const texture = (sheet?: Sheet) => {
+      if (!sheet) return this.empty
+      let t = this.pastSheets.get(sheet)
+      if (!t) {
+        t = new Texture(sheet.canvas)
+        t.flipY = false
+        t.premultiplyAlpha = true
+        t.wrapS = RepeatWrapping
+        t.anisotropy = this.lowPower ? 1 : 4
+        t.needsUpdate = true
+        this.pastSheets.set(sheet, t)
+      }
+      return t
+    }
+    u.worldMap.value = veil ? texture(veil.a) : this.worldPlates[0]
+    u.worldPalette.value = veil ? texture(veil.b) : this.worldPlates[1]
+    u.pastSoft.value.set(veil?.a?.soft ?? 0, veil?.b?.soft ?? 0)
+    u.pastMix.value = veil?.mix ?? -1
+  }
+
+  draw({
+    view,
+    layers,
+    time,
+    moving,
+    allowDownload,
+    refresh,
+    world,
+    past,
+    cast,
+    heavens,
+    studio,
+  }: RenderState) {
     if (!this.tiles.base) return
     this.settle(world)
+    this.wear(past)
     const { width: w, height: h, cx, cy, range, eye, up, back } = view
     const camera = this.camera
     const active = this.lowPower && (moving || layers.cycle)
@@ -488,6 +543,7 @@ export class GlobeRenderer implements Painter {
       refresh = true
     }
     const u = this.shared
+    u.pastSplit.value = past?.split === undefined ? -1 : past.split * this.renderer.domElement.width
     u.localView.value = 1 - smooth(500, 6600, range)
     u.regional.value = smooth(240, 1100, range) * (1 - smooth(9800, 20700, range))
     u.sun.value.fromArray(heavens.sun)
@@ -659,6 +715,7 @@ export class GlobeRenderer implements Painter {
 
   destroy() {
     this.settle()
+    this.wear()
     this.scenery?.dispose()
     this.tiles.dispose()
     this.decoder.dispose()

@@ -1,7 +1,8 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { types } from "../src/atlas.ts"
-import { borderColors, casing, gainColors, past, present, territories } from "../src/palette.ts"
+import { lineages } from "../src/time/lineages.ts"
+import { borderColors, casing, centuries, gainColors, past, present, territories } from "../src/palette.ts"
 
 type Triple = [number, number, number]
 const times = (m: Triple[], v: Triple) => m.map((r) => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]) as Triple
@@ -77,7 +78,8 @@ test("each kind of border keeps its own colour, also with colour blindness", () 
 
 test("borders and territories stay pastel, and every line stands out from its casing", () => {
   const lines = [...Object.values(borderColors), past.line, present.line, past.focus.line]
-  for (const color of [...lines, ...gainColors, ...territories])
+  const states = lineages.map((l) => l.colour)
+  for (const color of [...lines, ...gainColors, ...territories, ...centuries, ...states])
     assert.ok(chroma(color) < 0.135, color + " is too vivid: " + chroma(color).toFixed(3))
   for (const color of lines) assert.ok(contrast(color, casing) > 4.5, color + " is too dark")
 })
