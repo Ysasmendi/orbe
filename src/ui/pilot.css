@@ -164,6 +164,7 @@
   white-space: nowrap;
 }
 .throttle span {
+  white-space: nowrap;
   color: var(--cream);
   font-weight: 640;
 }
@@ -506,7 +507,7 @@
   }
   .radar {
     right: 10px;
-    bottom: calc(222px + env(safe-area-inset-bottom));
+    bottom: calc(246px + env(safe-area-inset-bottom));
     width: 92px;
     height: 92px;
   }
@@ -607,7 +608,7 @@
   font-weight: 700;
   white-space: nowrap;
 }
-@media (max-width: 729px) {
+@media (max-width: 729px), (orientation: landscape) and (max-height: 500px) {
   .on-pilot .earth-credit {
     bottom: auto;
     top: calc(var(--top) + 38px);

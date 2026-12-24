@@ -22,7 +22,7 @@ import { routes } from "../flights"
 import type { Note, Route } from "../flights"
 import type { Pilot } from "../globe/pilot"
 import { SPEEDS } from "../globe/pilot"
-import { number, t } from "../i18n"
+import { number, same, t } from "../i18n"
 import { Close, Dialog, IconButton } from "./common"
 
 const km = (value: number) => number(value, { maximumFractionDigits: value < 10 ? 1 : 0 }) + " km"
@@ -439,7 +439,7 @@ export function Cockpit({
           <label className="throttle">
             <span>
               <Gauge size={13} />
-              {number(Math.round(now.speed / 10) * 10)} km/h
+              {same(number(Math.round(now.speed / 10) * 10) + " km/h")}
             </span>
             <input
               type="range"

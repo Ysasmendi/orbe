@@ -21,6 +21,7 @@ import {
 } from "lucide-react"
 import { Close, Dialog, Stroke } from "./common"
 import { categories, types } from "../atlas"
+import { t } from "../i18n"
 
 const gestures = [
   {
@@ -57,6 +58,14 @@ const gestures = [
     icon: Plane,
     title: "Volar sobre la línea",
     body: "Pulsa «Recorrer frontera». Arrastra el perfil para cambiar de posición o pulsa un punto azul para visitar un lugar histórico. Pulsa la fecha para leer la cronología. Con «Volver» retomas ese punto del vuelo en pausa. Ajusta la altura, la velocidad y el sentido. Al mover la cámara se pausa el vuelo. Reanúdalo con el botón de reproducción o con la barra espaciadora.",
+  },
+  {
+    icon: Plane,
+    title: t("Pilotar a ras de suelo", "Flying close to the ground"),
+    body: t(
+      "Abre «Pilota tú» en Explorar y elige uno de los nueve vuelos. El avión sabe el camino: arrastra el paisaje o usa las flechas para tomar los mandos, y pulsa «Piloto automático» para devolverlos. Con C cambias de vista, con L la luz y con Esc sales.",
+      "Open “Take the controls” in Explore and choose one of the nine flights. The aircraft knows the way: drag the landscape or use the arrow keys to take the controls, and select “Autopilot” to hand them back. C changes the view, L changes the light and Esc leaves.",
+    ),
   },
   {
     icon: PencilLine,
@@ -181,7 +190,7 @@ const sources = [
   [
     "Copernicus Sentinel-2 · Detalle de cumbres",
     "./layers/sources/sources.txt",
-    "Contains modified Copernicus Sentinel data (2024, 2025). Recortes de siete cumbres a partir de las bandas de 10 m, ajustados para conservar el detalle en la nieve. Consulta las fechas en el enlace.",
+    "Contains modified Copernicus Sentinel data (2023, 2024, 2025). Recortes de quince paisajes a partir de las bandas de 10 m, ajustados para conservar el detalle en la nieve. Consulta las fechas en el enlace.",
   ],
   [
     "EOxCloudless · Sentinel-2 · CC BY 4.0",
