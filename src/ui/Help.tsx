@@ -13,6 +13,7 @@ import {
   Mountain,
   Hand,
   Layers,
+  LayoutGrid,
   Maximize,
   MousePointer2,
   Move3d,
@@ -65,6 +66,11 @@ const gestures = [
     body: "Abre «Trazar» o pulsa «Trázala tú» en una ficha. Arrastra desde un punto dorado hasta el otro, o toca el mapa para avanzar en línea recta. Con «Mover» el arrastre desplaza el mapa. Dos dedos lo mueven siempre. Con el teclado, lleva el centro del mapa con las flechas y pulsa Intro para añadir un punto. Al comparar verás la línea real, la tierra que cambiaría de país y el motivo del trazado.",
   },
   {
+    icon: LayoutGrid,
+    title: "Leer una lámina",
+    body: "En «Láminas» hay seis mapas que cuentan una historia con datos y fuentes. Toca un lugar para abrir su ficha y pasa de uno a otro con las flechas. «Ver en el globo» te lleva hasta allí y «Volver a la lámina» te trae de vuelta. El botón de descarga guarda la lámina entera como póster.",
+  },
+  {
     icon: Earth,
     title: "Crear mundos posibles",
     body: "Abre «Mundos» y los países crecerán desde sus capitales sobre el relieve real. Cambia lo que cuesta cruzar montañas, ríos y mares. Toca un país para ver sus vecinos o quitarlo. Con «Fundar», toca tierra firme para poner una capital nueva. «Comparar» dibuja las fronteras de hoy, con trazo grueso donde reaparecen y con puntos donde no. La barra espaciadora reproduce y detiene el avance.",
@@ -110,7 +116,7 @@ const gestures = [
   {
     icon: Music,
     title: "Escuchar el paisaje",
-    body: "Música inicia la banda sonora. Pulsa el título para elegir una de las seis piezas o arrastra la barra para avanzar. La instrumentación varía con la vista y durante los vuelos. Activa Ambiente para oír viento, agua y algún trueno, incluso con la música pausada. Pulsa MP3 para descargar una interpretación de la pieza elegida.",
+    body: "Música inicia la Partitura viva, que se compone mientras viajas. La melodía dibuja el relieve de tu pantalla, la longitud elige el tono, la luz y la altura lo aclaran o lo oscurecen, y en los mapas históricos solo tocan los instrumentos que ya existían, según fechas aproximadas. Ambiente añade viento, olas, ríos, lluvia o grillos según el lugar. Con Grabar mi viaje te llevas lo que has oído. Pulsa el título para escuchar una de las seis piezas de Orbe.",
   },
   {
     icon: Layers,

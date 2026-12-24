@@ -1,4 +1,5 @@
 import { clamp, mix, smooth } from "./geo.ts"
+import { t } from "./i18n.ts"
 
 export type Voice =
   | "cello"
@@ -24,6 +25,7 @@ type Phrase = [roots: string, melody: string]
 type Passage = [phrase: number, from: number, to: number, lead?: Voice]
 type Theme = {
   name: string
+  file: string
   texture: "overture" | "ripples" | "ascent" | "glass" | "ostinato" | "reprise"
   prelude?: [Voice, Voice]
   tonic: number
@@ -44,7 +46,8 @@ const major = [0, 2, 4, 5, 7, 9, 11],
 // The pattern is relative to each chord. The tune is anchored to the tonic.
 export const themes: Theme[] = [
   {
-    name: "La primera luz",
+    name: t("La primera luz", "First light"),
+    file: "la-primera-luz",
     texture: "overture",
     prelude: ["horn", "cello"],
     tonic: 50,
@@ -69,7 +72,8 @@ export const themes: Theme[] = [
     ],
   },
   {
-    name: "El río de jade",
+    name: t("El río de jade", "The jade river"),
+    file: "el-rio-de-jade",
     texture: "ripples",
     tonic: 48,
     scale: major,
@@ -93,7 +97,8 @@ export const themes: Theme[] = [
     ],
   },
   {
-    name: "Tierras altas",
+    name: t("Tierras altas", "High country"),
+    file: "tierras-altas",
     texture: "ascent",
     prelude: ["cello", "horn"],
     tonic: 47,
@@ -118,7 +123,8 @@ export const themes: Theme[] = [
     ],
   },
   {
-    name: "La piel del hielo",
+    name: t("La piel del hielo", "The skin of the ice"),
+    file: "la-piel-del-hielo",
     texture: "glass",
     prelude: ["violin", "flute"],
     tonic: 53,
@@ -143,7 +149,8 @@ export const themes: Theme[] = [
     ],
   },
   {
-    name: "Los continentes se mueven",
+    name: t("Los continentes se mueven", "The continents move"),
+    file: "los-continentes-se-mueven",
     texture: "ostinato",
     prelude: ["viola", "cello"],
     tonic: 45,
@@ -177,7 +184,8 @@ export const themes: Theme[] = [
     ],
   },
   {
-    name: "Más allá del horizonte",
+    name: t("Más allá del horizonte", "Beyond the horizon"),
+    file: "mas-alla-del-horizonte",
     texture: "reprise",
     prelude: ["clarinet", "viola"],
     tonic: 50,
@@ -212,35 +220,76 @@ export type SoundLocation = {
   moving: boolean
   hour?: number
   surface?: "water" | "land" | "snow"
+  lon?: number
+  bearing?: number
+  /** Year on the historical map, if there is one. */
+  year?: number
+  /** Heights in km from the left to the right of the view. */
+  profile?: number[]
+  /** Share of sea around the centre, and which side it is on (-1 to 1). */
+  sea?: number
+  shore?: number
+  offshore?: boolean
+  river?: number
+  bank?: number
+  green?: number
+  dry?: number
+  volcano?: number
 }
 export const atRest: SoundLocation = { range: 22000, lat: 24, height: 0, moving: false }
-export function landscapeSound({ range, lat, height, moving, hour = 15, surface }: SoundLocation) {
+export function landscapeSound(place: SoundLocation) {
+  const { range, lat, height, moving, hour = 15, surface, offshore } = place
   const orbit = smooth(900, 9200, range)
   const near = 1 - orbit
-  const water = (surface ? Number(surface === "water") : 1 - smooth(0, 0.05, height)) * near
+  const wet = surface
+    ? Number(surface === "water")
+    : offshore === undefined
+      ? 1 - smooth(0, 0.05, height)
+      : Number(offshore)
+  const water = wet * near
   const peaks = smooth(0.35, 3, height) * near
   const ice = (surface === "snow" ? 1 : smooth(54, 75, Math.abs(lat))) * near
   const night = smooth(4.5, 7.5, Math.abs(hour - 12))
   const flight = Number(moving)
+  const land = near * (1 - wet)
+  const green = (place.green ?? 0) * land * (1 - ice)
+  const dry = (place.dry ?? 0) * land * (1 - ice)
+  // The sea is loudest where it breaks: half water and half land.
+  const share = place.sea ?? wet
+  const surf = Math.min(1, 4 * share * (1 - share)) * (1 - smooth(120, 900, range))
+  const river = (place.river ?? 0) * land * (1 - smooth(60, 420, range))
+  const volcano = (place.volcano ?? 0) * (1 - smooth(120, 900, range))
+  const tropics = Math.abs(lat) < 23.5
   const name =
     orbit > 0.58
-      ? "Órbita"
+      ? t("Órbita", "Orbit")
       : ice > 0.7
-        ? "Hielos"
-        : peaks > 0.3
-          ? "Montaña"
-          : water > 0.5
-            ? "Agua"
-            : Math.abs(lat) < 23.5
-              ? "Trópicos"
-              : "Tierra"
-  return { orbit, water, peaks, ice, flight, night, name }
+        ? t("Hielos", "Ice")
+        : volcano > 0.5
+          ? t("Volcán", "Volcano")
+          : peaks > 0.3
+            ? t("Montaña", "Mountains")
+            : surf > 0.55
+              ? t("Costa", "Coast")
+              : water > 0.5
+                ? t("Agua", "Water")
+                : river > 0.62
+                  ? t("Río", "River")
+                  : dry > 0.6
+                    ? t("Tierra árida", "Dry land")
+                    : green > 0.6
+                      ? tropics
+                        ? t("Selva y campo tropical", "Tropical forest and fields")
+                        : t("Bosque y campo", "Woods and fields")
+                      : tropics
+                        ? t("Trópicos", "Tropics")
+                        : t("Tierra", "Land")
+  return { orbit, water, peaks, ice, flight, night, green, dry, surf, river, volcano, name }
 }
 
 export const barSeconds = (s: Theme) => (s.pattern.length * 30) / s.tempo
 export const duration = (s: Theme) => barSeconds(s) * s.form.length * 8
-export const recording = (s: Theme) =>
-  s.name.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll(" ", "-") + ".mp3"
+export const recording = (s: Theme) => s.file + ".mp3"
 
 export type Note = {
   part: Part

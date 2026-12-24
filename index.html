@@ -9,10 +9,40 @@
       content="Explora las fronteras de la Tierra en 3D. Compara mapas desde 500 a. C. y sigue cien paradas históricas, desde las polis griegas hasta el Pacífico."
     />
     <link rel="icon" type="image/svg+xml" href="./orbe.svg" />
-    <link rel="preload" href="./earth/orbit.webp" as="image" fetchpriority="high" />
-    <link rel="preload" href="./earth/sky.webp" as="image" />
-    <link rel="preload" href="./earth/preview.webp" as="fetch" crossorigin />
-    <link rel="preload" href="./earth/height.webp" as="fetch" crossorigin />
+    <link
+      rel="preload"
+      href="./earth/orbit.webp"
+      as="image"
+      fetchpriority="high"
+      media="(min-width: 730px), (orientation: landscape)"
+    />
+    <link
+      rel="preload"
+      href="./earth/orbit-phone.webp"
+      as="image"
+      fetchpriority="high"
+      media="(max-width: 729px) and (orientation: portrait)"
+    />
+    <script>
+      // Start both height and colour before the program itself arrives. A
+      // preload link does not work here. On a slow line Chromium drops the
+      // unfinished body when the page asks for it, and the globe never opens.
+      ;(() => {
+        const phone =
+          !!navigator.connection?.saveData ||
+          (matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) <= 600)
+        const early = {}
+        for (const name of ["height", phone ? "preview-phone" : "preview"]) {
+          const url = "./earth/" + name + ".webp"
+          early[url] = fetch(url).then((reply) => {
+            if (!reply.ok) throw new Error("No se pudo leer " + url)
+            return reply.blob()
+          })
+          early[url].catch(() => {})
+        }
+        window.orbe = { phone, early }
+      })()
+    </script>
     <title>Orbe — Atlas de fronteras</title>
     <link rel="canonical" href="https://orbe.jaimedelatorre.com/" />
     <meta property="og:type" content="website" />
@@ -51,6 +81,15 @@
         --fit: 81.6vw;
         width: calc(min(80.5dvh, max(54dvh, 100dvh - var(--inset)), var(--fit)) / 0.805);
         background: url(/earth/orbit.webp) center / contain no-repeat;
+      }
+      @media (max-width: 729px) and (orientation: portrait) {
+        #root:empty {
+          background-image: url(/earth/sky-phone.webp);
+        }
+        #root:empty::after,
+        .loader {
+          background-image: url(/earth/orbit-phone.webp);
+        }
       }
       @media (max-height: 780px) {
         #root:empty::after,

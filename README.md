@@ -18,7 +18,7 @@ En **Ajustes del mapa → Relieve 3D**, **Atlas** realza la altura al alejarte y
 
 1. Abre la [frontera de España y Francia](https://orbe.jaimedelatorre.com/#frontera/ESP-FRA). En **Historia de la frontera**, busca 1660 y pulsa **Enclave de Llívia**. El vuelo empieza en pausa junto a la villa que quedó rodeada por Francia.
 2. Toca otro de los puntos azules del perfil para saltar a un episodio. Arrastra la marca dorada para elegir un lugar, cambia el sentido y pulsa reproducir. Puedes elegir tres alturas y cinco velocidades. Mover la cámara pausa el vuelo y te deja explorar libremente. Pulsa una fecha para leer su contexto. El botón **Volver** te devuelve al mismo kilómetro.
-3. En **Música**, pulsa el título para escoger una pieza. Activa **Ambiente** y ajusta su volumen independientemente de la música. La partitura va cambiando con el paisaje. Pulsa **MP3** para llevarte una grabación.
+3. En **Música** suena la **Partitura viva**, que se compone con el relieve que ves. Mueve el globo y cambiará la melodía. Ajusta **Ambiente** para oír más o menos el lugar y pulsa **Grabar mi viaje** para llevarte lo que suena. Pulsa el título para escoger una de las seis piezas, que se descargan en **MP3**.
 4. Vuela al [Everest](https://orbe.jaimedelatorre.com/#viaje/everest) y abre **Ajustes del mapa**. Prueba **Amanecer** y **Volar al amanecer**. En cualquier viaje, **Iniciar recorrido** enlaza las 40 vistas con una parada cada 30 segundos.
 5. Con **B** ocultas las fronteras. Con **H** ocultas la interfaz para contemplar el paisaje.
 
@@ -66,24 +66,39 @@ En **Explorar**, abre [**Crea tu historia**](https://orbe.jaimedelatorre.com/#cr
 - **Compartir** mete la historia entera en un enlace o en un archivo. Va detrás del `#`, una parte de la dirección que el navegador no envía a ningún servidor.
 - Las historias de los visitantes llevan siempre el aviso «Historia de un visitante, sin comprobar por Orbe». Solo pueden contener texto sin formato y marcas sobre el mapa. Al abrir una se descarta cualquier otra cosa.
 
+## Láminas
+
+[**Láminas**](https://orbe.jaimedelatorre.com/#laminas) reúne seis mapas que cuentan una historia cada uno. Llevan un titular, tres cifras, lugares con fecha y una nota que explica el método y las fuentes.
+
+[![El telón de acero, de Lübeck a Trieste, con los lugares donde se cerró y se rompió](docs/laminas.jpg)](https://orbe.jaimedelatorre.com/#lamina/telon)
+
+- [Los países que duraron un suspiro](https://orbe.jaimedelatorre.com/#lamina/suspiro). Doce Estados que cayeron antes de cumplir tres años.
+- [El mundo que se amuralla](https://orbe.jaimedelatorre.com/#lamina/muros). Diez barreras que explican por qué hay 74 muros fronterizos.
+- [El telón que partió Europa en dos](https://orbe.jaimedelatorre.com/#lamina/telon). Ocho lugares donde se cerró, se cruzó y se rompió.
+- [Una de cada cuatro es una recta](https://orbe.jaimedelatorre.com/#lamina/rectas). Las fronteras de África que siguen una regla sobre el papel.
+- [Un solo terremoto soltó la cuarta parte](https://orbe.jaimedelatorre.com/#lamina/sacudida). La energía de los 219 mayores terremotos desde 1900.
+- [La plata que dio la vuelta al mundo](https://orbe.jaimedelatorre.com/#lamina/plata). De Potosí a Cantón por los dos océanos.
+
+Toca un lugar para leer qué pasó y vuela hasta él en el globo. El botón de descarga guarda la lámina como un póster de 2048 píxeles de ancho. El enlace conserva la lámina y el lugar abierto.
+
 ## Diez relatos, cien paradas
 
 Abre [**Relatos**](https://orbe.jaimedelatorre.com/#relatos) para seguir una historia sobre el globo. Elige un número, pulsa el nombre del lugar o avanza con las flechas de la ficha. **Ruta** aleja la cámara para situar las paradas. En el recorrido de la plata muestra la travesía de Cebú a Acapulco. La mira devuelve la cámara al lugar elegido. **Reproducir** avanza cada 30 segundos, se detiene cuando mueves el mapa y espera si cambias de pestaña.
 
 [![Biblioteca de relatos históricos de Orbe](docs/relatos.jpg)](https://orbe.jaimedelatorre.com/#relatos)
 
-| Relato | Una parada para empezar |
-| --- | --- |
-| La Grecia de las polis | [Mileto y las dos orillas del Egeo · 500 a. C.](https://orbe.jaimedelatorre.com/#relato/grecia/mileto) |
-| Alejandro Magno | [La llanura de Gaugamela · 331 a. C.](https://orbe.jaimedelatorre.com/#relato/alejandro-magno/gaugamela) |
-| Roma y sus fronteras | [El muro de Adriano · 122 d. C.](https://orbe.jaimedelatorre.com/#relato/roma/adriano) |
-| La Europa de Carlomagno | [La coronación en Roma · 800 d. C.](https://orbe.jaimedelatorre.com/#relato/carlomagno/roma) |
-| Colón y el Atlántico | [Guanahaní y los lucayos · 1492](https://orbe.jaimedelatorre.com/#relato/colon/guanahani) |
-| La España imperial | [El Camino Español de Milán a Bruselas · 1567](https://orbe.jaimedelatorre.com/#relato/espana-imperial/milan) |
-| La plata y los dos océanos | [El tornaviaje del Pacífico · 1565](https://orbe.jaimedelatorre.com/#relato/ruta-de-la-plata/acapulco) |
-| La East India Company | [El derecho a recaudar impuestos en Bengala · 1765](https://orbe.jaimedelatorre.com/#relato/east-india-company/allahabad) |
-| Las Trece Colonias | [La Declaración de Independencia · 1776](https://orbe.jaimedelatorre.com/#relato/trece-colonias/filadelfia) |
-| El destino manifiesto | [John L. O’Sullivan y la anexión de Texas · 1845](https://orbe.jaimedelatorre.com/#relato/destino-manifiesto/osullivan) |
+| Relato                     | Una parada para empezar                                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| La Grecia de las polis     | [Mileto y las dos orillas del Egeo · 500 a. C.](https://orbe.jaimedelatorre.com/#relato/grecia/mileto)                    |
+| Alejandro Magno            | [La llanura de Gaugamela · 331 a. C.](https://orbe.jaimedelatorre.com/#relato/alejandro-magno/gaugamela)                  |
+| Roma y sus fronteras       | [El muro de Adriano · 122 d. C.](https://orbe.jaimedelatorre.com/#relato/roma/adriano)                                    |
+| La Europa de Carlomagno    | [La coronación en Roma · 800 d. C.](https://orbe.jaimedelatorre.com/#relato/carlomagno/roma)                              |
+| Colón y el Atlántico       | [Guanahaní y los lucayos · 1492](https://orbe.jaimedelatorre.com/#relato/colon/guanahani)                                 |
+| La España imperial         | [El Camino Español de Milán a Bruselas · 1567](https://orbe.jaimedelatorre.com/#relato/espana-imperial/milan)             |
+| La plata y los dos océanos | [El tornaviaje del Pacífico · 1565](https://orbe.jaimedelatorre.com/#relato/ruta-de-la-plata/acapulco)                    |
+| La East India Company      | [El derecho a recaudar impuestos en Bengala · 1765](https://orbe.jaimedelatorre.com/#relato/east-india-company/allahabad) |
+| Las Trece Colonias         | [La Declaración de Independencia · 1776](https://orbe.jaimedelatorre.com/#relato/trece-colonias/filadelfia)               |
+| El destino manifiesto      | [John L. O’Sullivan y la anexión de Texas · 1845](https://orbe.jaimedelatorre.com/#relato/destino-manifiesto/osullivan)   |
 
 La fecha de la **ficha** corresponde al acontecimiento. La **barra inferior** muestra la fecha del mapa disponible que ayuda a explicarlo. En Gaugamela puedes leer sobre la batalla de 331 a. C. y ver hasta dónde llegó el imperio en 323 a. C. Las zonas anaranjadas sitúan los territorios del episodio. Las líneas blancas discontinuas resumen viajes concretos y las posiciones son orientativas. La imagen de portada enlaza a su ficha en Wikimedia Commons mediante el icono de ilustración.
 
@@ -106,14 +121,14 @@ La costa y el relieve son los actuales. Las diferencias entre mapas también pue
 
 En **Capas** puedes combinar colecciones y ocultar las fronteras. Cada colección tiene buscador propio. Por ejemplo, abre [Waterloo](https://orbe.jaimedelatorre.com/#capa/battle/battle-waterloo) y salta al mapa de 1815.
 
-| Colección | Contenido de esta edición |
-| --- | --- |
-| Grandes batallas | 116 escenarios de combates y campañas, situados de forma aproximada |
-| Volcanes activos | 845 centros con erupciones observadas o datadas en el Holoceno según el Smithsonian |
-| Volcanes extintos | 24 edificios volcánicos antiguos o erosionados |
-| Fallas geológicas | 11.541 trazas de la base de fallas activas de GEM |
-| Grandes impactos | 40 estructuras de impacto, con diámetro y edad estimados |
-| Grandes terremotos | 219 epicentros de magnitud 7,8 o superior, de 1900 a 2025 según USGS |
+| Colección          | Contenido de esta edición                                                           |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| Grandes batallas   | 116 escenarios de combates y campañas, situados de forma aproximada                 |
+| Volcanes activos   | 845 centros con erupciones observadas o datadas en el Holoceno según el Smithsonian |
+| Volcanes extintos  | 24 edificios volcánicos antiguos o erosionados                                      |
+| Fallas geológicas  | 11.541 trazas de la base de fallas activas de GEM                                   |
+| Grandes impactos   | 40 estructuras de impacto, con diámetro y edad estimados                            |
+| Grandes terremotos | 219 epicentros de magnitud 7,8 o superior, de 1900 a 2025 según USGS                |
 
 Las capas son educativas. Un volcán activo puede llevar siglos en reposo. Orbe no proporciona avisos ni estimaciones de riesgo.
 
@@ -145,23 +160,23 @@ En un **trackpad**, desliza dos dedos en horizontal para girar y en vertical par
 
 Los cuatro botones que rodean la brújula permiten hacer ajustes precisos. Una pulsación gira 15° o inclina 10°. Mantén pulsado cualquier botón de dirección o de zoom para continuar. También puedes arrastrar la aguja de la brújula. El rumbo y la inclinación se muestran durante el ajuste.
 
-| Acción | Ratón, pantalla táctil o teclado |
-| --- | --- |
-| Mover el globo | Arrastrar con un dedo o el ratón, o usar las flechas |
-| Acercarse a un lugar | Rueda, pellizco, doble clic o doble toque, botones + y − |
-| Girar la cámara | Botones laterales de la brújula, Mayús y flechas izquierda o derecha, Alt y rueda, o girar dos dedos en pantalla táctil |
-| Inclinar la cámara | Botones superior e inferior de la brújula, Mayús y flechas arriba o abajo, Mayús y rueda, o deslizar dos dedos juntos en vertical sobre la pantalla táctil |
-| Girar e inclinar a la vez | Arrastrar la brújula o arrastrar el mapa con Mayús, el botón central o el botón derecho |
-| Recuperar el norte | Pulsar la brújula |
-| Ver las montañas de perfil | Al acercarse, pulsar la montaña o el sol |
-| Leer una frontera o país | Pulsar una línea o el interior del territorio con Fronteras activo |
-| Buscar | `/` |
-| Trazar una frontera | Arrastrar, tocar o llevar el centro del mapa con las flechas y pulsar `Intro`. `Ctrl` o `Cmd` y `Z` deshace |
-| Reproducir o detener un mundo simulado | Barra espaciadora |
-| Elegir un país o fundarlo en un mundo simulado | Tocar el globo, o llevar el centro del mapa con las flechas y pulsar `Intro` |
-| Alternar fronteras, controles, música o pantalla completa | `B`, `H`, `M`, `F` |
-| Volver a la vista inicial | `R` o el botón del globo |
-| Cerrar o salir del modo inmersivo | `Esc` |
+| Acción                                                    | Ratón, pantalla táctil o teclado                                                                                                                           |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mover el globo                                            | Arrastrar con un dedo o el ratón, o usar las flechas                                                                                                       |
+| Acercarse a un lugar                                      | Rueda, pellizco, doble clic o doble toque, botones + y −                                                                                                   |
+| Girar la cámara                                           | Botones laterales de la brújula, Mayús y flechas izquierda o derecha, Alt y rueda, o girar dos dedos en pantalla táctil                                    |
+| Inclinar la cámara                                        | Botones superior e inferior de la brújula, Mayús y flechas arriba o abajo, Mayús y rueda, o deslizar dos dedos juntos en vertical sobre la pantalla táctil |
+| Girar e inclinar a la vez                                 | Arrastrar la brújula o arrastrar el mapa con Mayús, el botón central o el botón derecho                                                                    |
+| Recuperar el norte                                        | Pulsar la brújula                                                                                                                                          |
+| Ver las montañas de perfil                                | Al acercarse, pulsar la montaña o el sol                                                                                                                   |
+| Leer una frontera o país                                  | Pulsar una línea o el interior del territorio con Fronteras activo                                                                                         |
+| Buscar                                                    | `/`                                                                                                                                                        |
+| Trazar una frontera                                       | Arrastrar, tocar o llevar el centro del mapa con las flechas y pulsar `Intro`. `Ctrl` o `Cmd` y `Z` deshace                                                |
+| Reproducir o detener un mundo simulado                    | Barra espaciadora                                                                                                                                          |
+| Elegir un país o fundarlo en un mundo simulado            | Tocar el globo, o llevar el centro del mapa con las flechas y pulsar `Intro`                                                                               |
+| Alternar fronteras, controles, música o pantalla completa | `B`, `H`, `M`, `F`                                                                                                                                         |
+| Volver a la vista inicial                                 | `R` o el botón del globo                                                                                                                                   |
+| Cerrar o salir del modo inmersivo                         | `Esc`                                                                                                                                                      |
 
 En móvil, la leyenda se abre con el botón **Fronteras**. **Ajustes del mapa** permite cambiar el relieve, las curvas de nivel, las nubes, la animación, el detalle en línea y la rotación automática. Se respeta la preferencia del sistema para reducir el movimiento.
 
@@ -174,7 +189,7 @@ Hay **258 países y territorios**, **341 parejas fronterizas**, **1.446 tramos**
 - **Trazado** da prioridad a los ríos y lagos, las montañas y las alineaciones geométricas. Donde no se identifica uno de estos rasgos, indica el contexto histórico predominante. El filtro separa las fronteras naturales de las políticas y trazadas. Pulsar un color lo aísla.
 - **Origen** utiliza una categoría editorial por pareja. Distingue herencias coloniales, límites históricos, acuerdos políticos y conflictos o armisticios. Una misma frontera puede responder a varios procesos.
 - Las fichas de países y fronteras comparan los dos criterios con una barra de colores. Los porcentajes representan la longitud aproximada de las líneas dibujadas, calculada sobre el elipsoide WGS84. Están redondeados y pueden diferir de las cifras oficiales. En la ficha de un país, pulsa una categoría para filtrar también sus vecinos.
-- Cada frontera tiene una nota y una cronología propia. Hay 1.466 hitos, con enlaces a los mapas mundiales más próximos desde 500 a. C. En 182 fichas hay un enlace a un documento del archivo *International Boundary Studies*. Algunos acontecimientos también enlazan directamente a un tratado, un estudio geográfico o una sentencia. La fuente geométrica se indica en el tramo.
+- Cada frontera tiene una nota y una cronología propia. Hay 1.466 hitos, con enlaces a los mapas mundiales más próximos desde 500 a. C. En 182 fichas hay un enlace a un documento del archivo _International Boundary Studies_. Algunos acontecimientos también enlazan directamente a un tratado, un estudio geográfico o una sentencia. La fuente geométrica se indica en el tramo.
 - Las cronologías incluyen 364 lugares, con al menos uno por pareja. Cada lugar lleva al punto más cercano de la línea representada. Las ubicaciones son orientativas. Los textos sin lugar se refieren al conjunto de la frontera. El vuelo recorre por separado los sectores discontinuos, incluidos los enclaves. El perfil usa alturas aproximadas de ETOPO a lo largo del trazado, sin sumar la distancia del salto entre sectores.
 
 La clasificación combina interpretación histórica con estimaciones sobre la forma de la línea, la elevación y la proximidad de ríos y lagos. Los contornos están simplificados, con detalle adicional de LSIB en 281 parejas. La línea en la isla de Hans es esquemática. Las categorías pueden fallar, en particular en tramos muy cortos, cauces móviles y territorios disputados. El atlas tiene finalidad educativa, sin validez jurídica ni actualización militar en tiempo real.
@@ -192,22 +207,24 @@ La clasificación combina interpretación histórica con estimaciones sobre la f
 - Al acercarte, el navegador puede solicitar elevación a Mapzen Terrain Tiles en AWS, cobertura de suelo a ESA WorldCover a través de Terrascope y textura de Sentinel-2 a EOxCloudless 2016. Una máscara limita el uso de las imágenes a superficies naturales. La cobertura, su precisión y la resolución varían por zona. Pueden quedar trazas de actividad humana. Puedes quitar la **Textura satelital**. Hay teselas de detalle incluidas para una selección de vuelos. Si falla la red, se conserva la mejor vista local disponible.
 - En el Everest, el Teide, el Aneto, el Aconcagua, el Mont Blanc, el Kilimanjaro y el Fuji se añade una toma local de **Sentinel-2 de 2024 o 2025**, calculada a partir de las bandas de 10 m para conservar la textura en nieve y roca. Consulta las fechas de adquisición exactas en las fuentes. Los enlaces de un viaje admiten `/amanecer` y `/atardecer` al final.
 - Desactiva **Detalle en línea** para impedir nuevas solicitudes de cartografía a terceros. Los lugares guardados, tus historias, tus trazados, el nivel de relieve y el volumen se conservan en el almacenamiento local de ese navegador. No hay cuentas, geolocalización ni analítica.
-- La música empieza tras una acción del usuario. Web Audio interpreta seis piezas originales de unos 25 minutos y medio en conjunto, con 124 muestras y 18 voces instrumentales de *Versilian Studios Chamber Orchestra 2 Community Edition*, síntesis y reverberación estéreo. La orquestación sigue la altura del terreno, la superficie, la latitud, la distancia, la hora y el vuelo. El viento, las olas y los truenos tienen volumen independiente de la música. El reproductor solo carga las grabaciones de la tabla al pedir una descarga.
+- La música empieza tras una acción del usuario. La **Partitura viva** (`src/journey.ts`) lee 48 alturas de izquierda a derecha de la vista y las convierte en una melodía de cuatro compases: el llano da notas largas y la montaña, muchas y muy separadas. Cada 30° de longitud cambia el tono por el círculo de quintas, así que una vuelta al mundo recorre los doce. La luz, la altura y el hielo eligen el modo. Después se busca la armonía que mejor encaja con esa melodía. Los años quitan instrumentos posteriores y notas de los acordes, con fechas aproximadas y siguiendo de forma muy simplificada la historia de la música europea. No pretende reproducir la música de cada pueblo o época.
+- El ambiente se sintetiza en el dispositivo con el terreno, una cuadrícula de vegetación, suelo árido y volcanes activos, y los ríos principales. Es una ambientación, no una grabación del lugar. Las olas suenan del lado en que está el mar. `softenMusic()` y el evento `orbe:voz` bajan el conjunto mientras habla una voz.
+- Web Audio interpreta también seis piezas originales de unos 25 minutos y medio en conjunto, con 124 muestras y 18 voces instrumentales de _Versilian Studios Chamber Orchestra 2 Community Edition_, síntesis y reverberación estéreo. La orquestación sigue la altura del terreno, la superficie, la latitud, la distancia, la hora y el vuelo. El reproductor solo carga las grabaciones de la tabla al pedir una descarga.
 
 ## Escuchar fuera del mapa
 
 Estas seis interpretaciones se han grabado con el mismo motor que toca en el navegador. Cada una sigue un recorrido distinto y deja cuatro segundos adicionales para la resonancia del final.
 
-El arpa marca la corriente en *El río de jade*. En *Tierras altas* los arcos acentúan un compás de cinco tiempos. *La piel del hielo* deja compases enteros al eco del piano. Si escuchas los seis movimientos seguidos, el piano de *Más allá del horizonte* recupera en re mayor la primera melodía de *La primera luz*.
+El arpa marca la corriente en _El río de jade_. En _Tierras altas_ los arcos acentúan un compás de cinco tiempos. _La piel del hielo_ deja compases enteros al eco del piano. Si escuchas los seis movimientos seguidos, el piano de _Más allá del horizonte_ recupera en re mayor la primera melodía de _La primera luz_.
 
-| Pieza | Recorrido de la grabación | Duración |
-| --- | --- | ---: |
-| [La primera luz](https://orbe.jaimedelatorre.com/music/la-primera-luz.mp3) | De la órbita a los Pirineos por el Atlántico | 4 min 04 s |
-| [El río de jade](https://orbe.jaimedelatorre.com/music/el-rio-de-jade.mp3) | Del nacimiento de un río a su desembocadura | 3 min 50 s |
-| [Tierras altas](https://orbe.jaimedelatorre.com/music/tierras-altas.mp3) | Ascenso por una ladera hasta una cresta nevada | 4 min 17 s |
-| [La piel del hielo](https://orbe.jaimedelatorre.com/music/la-piel-del-hielo.mp3) | Un litoral polar al anochecer | 4 min 43 s |
+| Pieza                                                                                            | Recorrido de la grabación                       |   Duración |
+| ------------------------------------------------------------------------------------------------ | ----------------------------------------------- | ---------: |
+| [La primera luz](https://orbe.jaimedelatorre.com/music/la-primera-luz.mp3)                       | De la órbita a los Pirineos por el Atlántico    | 4 min 04 s |
+| [El río de jade](https://orbe.jaimedelatorre.com/music/el-rio-de-jade.mp3)                       | Del nacimiento de un río a su desembocadura     | 3 min 50 s |
+| [Tierras altas](https://orbe.jaimedelatorre.com/music/tierras-altas.mp3)                         | Ascenso por una ladera hasta una cresta nevada  | 4 min 17 s |
+| [La piel del hielo](https://orbe.jaimedelatorre.com/music/la-piel-del-hielo.mp3)                 | Un litoral polar al anochecer                   | 4 min 43 s |
 | [Los continentes se mueven](https://orbe.jaimedelatorre.com/music/los-continentes-se-mueven.mp3) | De la costa a la cordillera y vuelta al espacio | 4 min 45 s |
-| [Más allá del horizonte](https://orbe.jaimedelatorre.com/music/mas-alla-del-horizonte.mp3) | Una travesía desde los trópicos hasta el hielo | 4 min 16 s |
+| [Más allá del horizonte](https://orbe.jaimedelatorre.com/music/mas-alla-del-horizonte.mp3)       | Una travesía desde los trópicos hasta el hielo  | 4 min 16 s |
 
 ## Pruebas y datos
 
@@ -221,7 +238,7 @@ Las pruebas de integración usan Chromium. Si no está instalado en `/usr/bin/ch
 
 Consulta la [guía de generación](tools/README.md), los [créditos generales](public/creditos.txt) y las [fuentes y licencias de cada capa](public/layers/sources/sources.txt). Los mapas mundiales de 500 a. C. a 1871 adaptan Historical Basemaps bajo GPL 3.0. Los de 1900 a 2019 usan CShapes 2.0 bajo **CC BY-NC-SA 4.0**, que limita su uso a fines no comerciales. La serie estadounidense procede del [Atlas of Historical County Boundaries de la Newberry Library](https://digital.newberry.org/ahcb/downloads/index.html). Las adaptaciones de las fallas y los impactos se distribuyen bajo CC BY-SA 4.0.
 
-La idea parte del mapa «What Is the Origin of Every Border?» de Tomás Pueyo, de *Uncharted Territories*.
+La idea parte del mapa «What Is the Origin of Every Border?» de Tomás Pueyo, de _Uncharted Territories_.
 
 ## Licencia
 
