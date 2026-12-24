@@ -9,7 +9,7 @@
 }
 .veil-themes,
 .veil-over {
-  border-radius: 19px;
+  border-radius: var(--corner-l);
   --glass: rgba(9, 17, 29, 0.91);
 }
 .veil-themes {
@@ -28,8 +28,8 @@
   flex-shrink: 0;
   gap: 6px;
   padding: 9px 10px;
-  border-radius: 14px;
-  font-size: 12.5px;
+  border-radius: var(--corner-m);
+  font-size: var(--text-ui);
   font-weight: 650;
   color: var(--cream);
 }
@@ -47,7 +47,7 @@
   flex-shrink: 0;
   height: 48px;
   padding: 0 8px 0 14px;
-  font-size: 12.5px;
+  font-size: var(--text-ui);
   font-weight: 620;
   color: var(--secondary);
 }
@@ -55,7 +55,7 @@
   height: 34px;
   padding: 0 6px;
   border: 1px solid var(--edge);
-  border-radius: 10px;
+  border-radius: var(--corner-s);
   font: inherit;
   color: var(--cream);
   background: #101b2c;
@@ -64,7 +64,7 @@
   display: inline-block;
   width: 13px;
   height: 13px;
-  border-radius: 4px;
+  border-radius: var(--corner-xs);
   flex-shrink: 0;
 }
 .veil-address header svg {
@@ -72,7 +72,7 @@
 }
 .realm-nation .veil-point {
   margin-top: 3px;
-  font-size: 12px;
+  font-size: var(--text-small);
   color: var(--secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -91,7 +91,7 @@
   justify-content: flex-start;
   gap: 12px;
   padding: 8px 6px;
-  border-radius: 9px;
+  border-radius: var(--corner-s);
   text-align: left;
 }
 .veil-address li button:hover,
@@ -104,13 +104,13 @@
 }
 .veil-address li strong {
   display: block;
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 640;
   color: var(--cream);
 }
 .veil-address li small {
   display: block;
-  font-size: 11.5px;
+  font-size: var(--text-small);
   color: var(--secondary);
 }
 .realm-nation > .veil-zone {
@@ -143,7 +143,7 @@
   color: var(--gold);
 }
 .veil-figure span {
-  font-size: 12.5px;
+  font-size: var(--text-ui);
   line-height: 1.4;
   color: var(--cream);
 }
@@ -152,7 +152,7 @@
   flex-wrap: wrap;
   gap: 3px 9px;
   margin-top: 12px;
-  font-size: 11.5px;
+  font-size: var(--text-small);
   color: var(--secondary);
 }
 .veil-sources a,
@@ -182,8 +182,8 @@
   gap: 7px;
   padding: 8px 13px;
   border: 1px solid var(--edge);
-  border-radius: 17px;
-  font-size: 12.5px;
+  border-radius: var(--corner-l);
+  font-size: var(--text-ui);
   font-weight: 640;
   color: var(--cream);
 }
@@ -213,18 +213,18 @@
   height: 23px;
   border: 1.5px solid var(--gold);
   border-radius: 50%;
-  font-size: 11.5px;
+  font-size: var(--text-small);
   color: var(--gold);
   flex-shrink: 0;
 }
 .veil-stories button span {
   flex: 1;
-  font-size: 12px;
+  font-size: var(--text-small);
   color: var(--secondary);
 }
 .veil-stories strong {
   display: block;
-  font-size: 13.5px;
+  font-size: var(--text-body);
   font-weight: 640;
   line-height: 1.35;
   color: var(--cream);
@@ -237,7 +237,7 @@
 }
 .veil-note {
   margin-top: 9px;
-  font-size: 12px;
+  font-size: var(--text-small);
   line-height: 1.5;
   color: var(--secondary);
 }
@@ -274,6 +274,6 @@
   }
   .veil-over select {
     width: 92px;
-    font-size: 13px;
+    font-size: var(--text-ui);
   }
 }

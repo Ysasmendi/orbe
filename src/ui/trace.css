@@ -19,7 +19,7 @@
   gap: 13px;
   justify-content: flex-start;
   text-align: left;
-  border-radius: 15px;
+  border-radius: var(--corner-m);
   background: linear-gradient(108deg, #f8dca8, #e0af72);
   color: #182336;
 }
@@ -35,7 +35,7 @@
   font: 600 20px/1.2 var(--serif);
 }
 .trace-today small {
-  font-size: 12px;
+  font-size: var(--text-small);
   font-weight: 680;
 }
 .trace-score {
@@ -54,7 +54,7 @@
   position: relative;
   aspect-ratio: 1.45;
   overflow: hidden;
-  border-radius: 13px;
+  border-radius: var(--corner-m);
   background: #131e30;
 }
 .trace-grid img {
@@ -63,7 +63,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.5s var(--ease);
+  transition: transform var(--slow) var(--ease);
 }
 .trace-grid button:hover img {
   transform: scale(1.05);
@@ -91,7 +91,7 @@
 }
 .trace-grid .trace-score {
   color: #ffe1a7;
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 .trace-more {
   display: flex;
@@ -102,7 +102,7 @@
 }
 .trace-more p {
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-ui);
   line-height: 1.5;
   color: var(--secondary);
 }
@@ -111,8 +111,8 @@
   gap: 8px;
   padding: 9px 14px;
   border: 1px solid var(--edge);
-  border-radius: 20px;
-  font-size: 13px;
+  border-radius: var(--corner-l);
+  font-size: var(--text-ui);
   font-weight: 650;
   color: var(--cream);
 }
@@ -131,7 +131,7 @@
 .trace-bar {
   position: absolute;
   z-index: 2;
-  border-radius: 19px;
+  border-radius: var(--corner-l);
   --glass: rgba(9, 17, 29, 0.91);
 }
 .trace-brief {
@@ -139,10 +139,10 @@
   top: calc(var(--top) + 71px);
   width: 268px;
   padding: 16px 18px 18px;
-  animation: enter 0.2s var(--ease);
+  animation: enter var(--quick) var(--ease);
 }
 .trace-brief h2 {
-  font-size: 25px;
+  font-size: var(--text-head);
   line-height: 1.12;
   margin: 7px 0 9px;
   text-wrap: balance;
@@ -171,7 +171,7 @@
   list-style: none;
   margin-top: 13px;
   padding: 0;
-  font-size: 12.5px;
+  font-size: var(--text-ui);
 }
 .trace-hint li {
   display: flex;
@@ -197,7 +197,7 @@
   gap: 9px;
 }
 .trace-status {
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 620;
   color: var(--cream);
   font-variant-numeric: tabular-nums;
@@ -214,7 +214,7 @@
   align-items: center;
   gap: 5px;
   margin-left: auto;
-  font-size: 12px;
+  font-size: var(--text-small);
   white-space: nowrap;
   color: var(--secondary);
 }
@@ -248,10 +248,10 @@
 .trace-go {
   gap: 6px;
   padding: 10px 14px 10px 17px;
-  border-radius: 20px;
+  border-radius: var(--corner-l);
   background: linear-gradient(108deg, #f8dca8, #e0af72);
   color: #182336;
-  font-size: 13px;
+  font-size: var(--text-ui);
   font-weight: 690;
 }
 .trace-go:hover {
@@ -266,9 +266,9 @@
   padding: 11px 12px;
   margin-bottom: 8px;
   border: 1px solid #f1c47a66;
-  border-radius: 12px;
+  border-radius: var(--corner-m);
   color: var(--cream);
-  font-size: 13px;
+  font-size: var(--text-ui);
   font-weight: 670;
 }
 .trace-start svg:first-child {
@@ -284,7 +284,7 @@
 .trace-verdict {
   margin-top: 10px;
   font-weight: 650;
-  font-size: 14px;
+  font-size: var(--text-body);
   color: var(--cream);
 }
 .trace-match {
@@ -300,7 +300,7 @@
   white-space: nowrap;
 }
 .trace-match span {
-  font-size: 12.5px;
+  font-size: var(--text-ui);
   line-height: 1.5;
   color: #cdd6e3;
 }
@@ -309,7 +309,7 @@
   align-items: center;
   gap: 9px;
   margin-top: 12px;
-  font-size: 12.5px;
+  font-size: var(--text-ui);
   line-height: 1.5;
 }
 .trace-result .sample {
@@ -338,7 +338,7 @@
   width: 12px;
   height: 12px;
   margin-top: 3px;
-  border-radius: 4px;
+  border-radius: var(--corner-xs);
   flex-shrink: 0;
 }
 .trace-gains div {
@@ -347,7 +347,7 @@
   justify-content: space-between;
   gap: 2px 8px;
   flex: 1;
-  font-size: 13px;
+  font-size: var(--text-ui);
 }
 .trace-gains strong {
   white-space: nowrap;
@@ -355,7 +355,7 @@
 }
 .trace-gains small {
   flex-basis: 100%;
-  font-size: 12px;
+  font-size: var(--text-small);
   line-height: 1.45;
   color: var(--secondary);
 }
@@ -363,7 +363,7 @@
   margin-top: 13px;
   padding-left: 12px;
   border-left: 2px solid #f1c47a66;
-  font-size: 13px;
+  font-size: var(--text-ui);
   line-height: 1.55;
   color: #d9e1eb;
 }
@@ -378,7 +378,7 @@
   grid-template-columns: auto 1fr;
   gap: 5px 12px;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-ui);
   line-height: 1.45;
 }
 .trace-criteria dt {
@@ -400,7 +400,7 @@
   width: 100%;
   margin-top: 6px;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
 }
 .trace-heights :is(th, td) {
@@ -421,7 +421,7 @@
 }
 .trace-note {
   margin-top: 13px;
-  font-size: 11.5px;
+  font-size: var(--text-small);
   line-height: 1.55;
   color: var(--secondary);
 }
@@ -433,7 +433,7 @@
   width: 100%;
   gap: 9px;
   padding: 11px 0;
-  font-size: 13px;
+  font-size: var(--text-ui);
   font-weight: 640;
   color: var(--cream);
 }
@@ -469,14 +469,14 @@
     padding: 0 14px 16px;
   }
   .trace-shelf p {
-    font-size: 15px;
+    font-size: var(--text-read);
   }
   .trace-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 9px;
   }
   .trace-grid strong {
-    font-size: 15px;
+    font-size: var(--text-read);
   }
   .trace-more {
     align-items: flex-start;
@@ -497,11 +497,11 @@
     padding: 11px 14px 12px;
   }
   .trace-brief h2 {
-    font-size: 20px;
+    font-size: var(--text-title);
     margin: 3px 0 5px;
   }
   .trace-brief p {
-    font-size: 14px;
+    font-size: var(--text-body);
     line-height: 1.4;
   }
   .trace-brief .stop-jump,
@@ -514,7 +514,7 @@
     padding: 10px 12px 12px;
   }
   .trace-status {
-    font-size: 13px;
+    font-size: var(--text-ui);
     gap: 7px;
   }
   .trace-tools {
@@ -524,7 +524,7 @@
     width: 164px;
   }
   .trace-tools .mode-selector button {
-    font-size: 12px;
+    font-size: var(--text-small);
     gap: 4px;
   }
   .trace-tools .bare {
@@ -533,7 +533,7 @@
   .trace-go,
   .trace-finish {
     padding: 9px 10px;
-    font-size: 12px;
+    font-size: var(--text-small);
     gap: 5px;
   }
   .trace-finish svg {
@@ -565,10 +565,10 @@
     padding: 10px 13px;
   }
   .trace-brief h2 {
-    font-size: 18px;
+    font-size: var(--text-lead);
   }
   .trace-brief p {
-    font-size: 13px;
+    font-size: var(--text-ui);
   }
   .trace-bar {
     left: calc(min(240px, 34vw) + 22px);
@@ -592,6 +592,6 @@
   .trace-go,
   .trace-finish {
     padding: 8px 11px;
-    font-size: 12px;
+    font-size: var(--text-small);
   }
 }

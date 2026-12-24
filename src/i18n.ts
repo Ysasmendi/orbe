@@ -34,3 +34,13 @@ const pages = { es: "./?lang=es", en: "./en.html" }
 /** The address of the same place in another language. */
 export const addressIn = (language: Language, hash = location.hash) =>
   new URL(pages[language] + hash, location.href).href
+
+/** Keeps the choice for the next visit. The script at the top of index.html
+ * reads it before anything else loads. */
+export function remember(language: Language) {
+  try {
+    localStorage.setItem("orbe:language", language)
+  } catch {
+    // Without storage the browser decides again next time.
+  }
+}

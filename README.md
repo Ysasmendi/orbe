@@ -6,6 +6,16 @@ Un globo topográfico en 3D para explorar por qué una frontera sigue un río, s
 
 ![Vista inicial de Orbe con el relieve de África y Europa y la leyenda de fronteras](public/orbe.jpg)
 
+## Por dónde empezar
+
+La primera vez, Orbe enseña a leer el mapa en un minuto. Tocas una frontera de verdad y descubres qué la puso ahí. Puedes repetirlo en [El mapa en un minuto](https://orbe.jaimedelatorre.com/#bienvenida) o desde **Ayuda**.
+
+Todo lo que se puede hacer está en [**Explorar**](https://orbe.jaimedelatorre.com/#explorar), en seis apartados: mirar, viajar, entender, imaginar, jugar y escuchar. Se abre con el botón de abajo o con `E`. Cada día propone algo distinto.
+
+El **buscador** (`/`, o `Ctrl` o `Cmd` y `K`) reúne lugares, fronteras, épocas y cosas que hacer. Entiende las erratas más comunes, como `Portugla`, y recuerda tus últimas búsquedas en ese navegador. La flecha de volver del navegador regresa al lugar anterior.
+
+El idioma se cambia con el botón **EN** o **ES** de arriba, sin perder el sitio.
+
 ## Panorámicas en relieve
 
 Busca **relieve** o abre **Explorar → Viajes** para volar sobre [Europa](https://orbe.jaimedelatorre.com/#relieve/europa), [los Andes](https://orbe.jaimedelatorre.com/#relieve/andes) o [el Himalaya](https://orbe.jaimedelatorre.com/#relieve/himalaya). Cada enlace coloca la cámara sobre el globo sin fronteras, nubes ni fichas. Arrastra para recorrer una cordillera. Pulsa el ojo o **H** para recuperar los controles y las capas sin perder el encuadre.
@@ -50,7 +60,7 @@ De cerca, el terreno se dibuja con roca, nieve, hierba, arena y agua según la c
 
 ## Traza tu frontera
 
-Pulsa [**Trazar**](https://orbe.jaimedelatorre.com/#traza) y Orbe borra la línea entre dos países. Quedan el relieve y dos puntos dorados. Arrastra de uno a otro, o toca el mapa para avanzar en tramos rectos, y pulsa **Comparar con la real**.
+Abre [**Trazar**](https://orbe.jaimedelatorre.com/#traza) y Orbe borra la línea entre dos países. Quedan el relieve y dos puntos dorados. Arrastra de uno a otro, o toca el mapa para avanzar en tramos rectos, y pulsa **Comparar con la real**.
 
 [![Línea dibujada a mano entre España y Francia, comparada con la frontera real sobre los Pirineos](docs/trazar.jpg)](https://orbe.jaimedelatorre.com/#traza/ESP-FRA)
 
@@ -80,7 +90,7 @@ Cada etapa termina con la nota de la frontera, un episodio y un enlace para comp
 
 ## Mundos posibles
 
-Pulsa [**Mundos**](https://orbe.jaimedelatorre.com/#mundo) y las fronteras de hoy desaparecen. Cada país sale de su capital y avanza por el relieve real. Subir una montaña, cruzar un río o echarse al mar cuesta tiempo. Donde dos países se encuentran nace una frontera.
+Abre [**Mundos posibles**](https://orbe.jaimedelatorre.com/#mundo) y las fronteras de hoy desaparecen. Cada país sale de su capital y avanza por el relieve real. Subir una montaña, cruzar un río o echarse al mar cuesta tiempo. Donde dos países se encuentran nace una frontera.
 
 [![Países de África y Europa creciendo desde sus capitales sobre el relieve](docs/mundos.jpg)](https://orbe.jaimedelatorre.com/#mundo)
 
@@ -251,6 +261,10 @@ Sirve el contenido de `dist/` por HTTP o HTTPS. Los recursos usan rutas relativa
 
 `index.html` está en español y `en.html`, que se genera al compilar, en inglés. Cada texto se escribe en los dos idiomas a la vez con `t("Cerrar", "Close")`, de `src/i18n.ts`. Los nombres que no cambian van con `same("Orbe")`. Los textos largos viven en dos archivos con la misma estructura, `algo.es.ts` y `algo.en.ts`, o en `datos.json` y `en/datos.json`, para descargar solo el idioma que se usa. `npm test` señala el archivo y la línea de cualquier texto que se quede en un solo idioma y comprueba que las cifras coinciden.
 
+### Añadir una función
+
+Cada función se apunta sola en el índice con un archivo en `src/features`. La guía está en [docs/indice.md](docs/indice.md). Los tamaños de letra, las esquinas y los tiempos comunes están en [docs/diseno.md](docs/diseno.md).
+
 ### Controles
 
 En un **trackpad**, desliza dos dedos en horizontal para girar y en vertical para acercar o alejar. También puedes pellizcar para ajustar el zoom sobre el punto señalado. Mantén **Mayús** y desliza dos dedos en vertical para cambiar la inclinación. Con Mayús y arrastre puedes combinar ambos ángulos.
@@ -270,7 +284,11 @@ Los cuatro botones que rodean la brújula permiten hacer ajustes precisos. Una p
 | Recuperar el norte | Pulsar la brújula |
 | Ver las montañas de perfil | Al acercarse, pulsar la montaña o el sol |
 | Leer una frontera o país | Pulsar una línea o el interior del territorio con Fronteras activo |
-| Buscar | `/` |
+| Buscar | `/`, o `Ctrl` o `Cmd` y `K` |
+| Abrir el índice | `E` |
+| Abrir la ayuda | `?` |
+| Elegir lo que hay en el centro del mapa | `Intro`, con el globo enfocado |
+| Saltar entre el mapa, la ficha y los controles | `F6` |
 | Pilotar | Arrastrar el paisaje, `W` `A` `S` `D` o las flechas |
 | Velocidad, piloto automático, vista y luz al pilotar | `Q` y `E` o la rueda, `P`, `C`, `L` |
 | Trazar una frontera | Arrastrar, tocar o llevar el centro del mapa con las flechas y pulsar `Intro`. `Ctrl` o `Cmd` y `Z` deshace |

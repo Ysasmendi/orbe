@@ -117,7 +117,7 @@ test("a shared challenge hides the other line until the end", async ({ page }) =
   expect(await reply.text()).toContain("¿Por dónde pondrías la frontera entre Egipto y Sudán?")
   expect((await page.request.get("./traza/EGY-SDN.jpg")).ok()).toBe(true)
   await page.goto("./traza/EGY-SDN.html#-")
-  await expect(page).toHaveURL(/\/#traza\/EGY-SDN\/-$/)
+  await expect(page).toHaveURL(/\?lang=es#traza\/EGY-SDN\/-$/)
   await expect(page.getByLabel("Encargo")).toContainText("Alguien ya la ha dibujado")
   await button(page, "Terminar en recta").click()
   await button(page, "Comparar con la real").click()

@@ -1,0 +1,365 @@
+# Par|fecha|lugar en inglés. Las coordenadas están en ../crossings.psv.
+ESP-FRA|1659|Pheasant Island
+ESP-FRA|1660|Enclave of Llívia
+ESP-FRA|1856–1866|Somport Pass
+ESP-FRA|1868|Cova Foradada
+ESP-PRT|1267|Lower Guadiana
+ESP-PRT|1801|The Guadiana opposite Olivenza
+ESP-PRT|1864|Former Couto Misto
+ESP-PRT|1926|Cuncos stream
+ESP-MAR|1415|Ceuta
+ESP-MAR|1497|Melilla
+ESP-GIB|1909|Isthmus of Gibraltar
+AND-ESP|1288|Valira valley
+AND-FRA|2012|Lake Abelletes
+FRA-ITA|1940|Menton
+FRA-ITA|1965|Mont Blanc massif
+CHE-ITA|2024|Monte Rosa
+CHE-FRA|1860|Lake Geneva
+CHE-DEU|1964|Büsingen
+DEU-FRA|1871|The Rhine opposite Strasbourg
+DEU-POL|1950|Görlitz and Zgorzelec
+DEU-POL|1945|West of Szczecin
+AUT-ITA|1919|Brenner Pass
+BEL-DEU|1920–1922|Vennbahn at Roetgen
+BEL-NLD|1843|Baarle
+BEL-NLD|2018|River Meuse at Visé
+FIN-SWE|1810|Tornio and Haparanda
+CAN-USA|1783|St Croix River
+CAN-USA|1818|49th parallel
+CAN-USA|1846|Point Roberts
+CAN-USA|1903|White Pass
+CAN-GRL|2022|Hans Island
+MEX-USA|1848|Rio Grande in Big Bend
+MEX-USA|1853|The two Nogales
+MEX-USA|1963|El Chamizal
+MEX-USA|1970|Colorado River
+KOR-PRK|1953|Panmunjom
+IND-PAK|1947|Wagah and Attari
+IND-PAK|1968|Rann of Kutch
+CHN-NPL|2020|Summit of Everest
+BGD-IND|1992|Tin Bigha Corridor
+ARG-CHL|1817|Uspallata Pass
+ARG-CHL|1881|Meridian of Tierra del Fuego
+ARG-CHL|1902|Lake Buenos Aires / General Carrera
+ARG-CHL|1998|Fitz Roy sector
+ARG-PRY|1876|River Paraná
+ARG-URY|2010|Opposite Fray Bentos
+BRA-URY|1909|Mirim Lagoon
+BOL-PER|1925|Lake Titicaca
+CHL-PER|1930|Coast of Arica
+ARG-BRA|1895|River Pepiri-Guaçu
+ARG-BOL|1925|La Quiaca and Villazón
+BOL-CHL|2022|Waters of the Silala
+COL-PER|1932|Leticia, on the Amazon
+COL-ECU|1916|Rumichaca Bridge
+COL-VEN|1941|River Táchira
+CRI-NIC|2009|San Juan River
+GTM-MEX|1882|River Suchiate
+BLZ-GTM|1931|Gracias a Dios Falls
+HND-SLV|1992|Gulf of Fonseca
+DOM-HTI|1929|Dajabón and Ouanaminthe
+EGY-ISR|1988–1989|Taba
+EGY-PSX|2005|Rafah crossing
+ISR-JOR|2019|Confluence of the Yarmouk
+ISR-LBN|2000|Naqoura coast
+ISR-SYR|1974|Near Quneitra
+KHM-THA|1962|Temple of Preah Vihear
+CHN-IND|2020|Galwan valley
+CHN-RUS|1969|Zhenbao Island
+CHN-RUS|2004–2008|Confluence of the Amur and the Ussuri
+CHN-PRK|1712|Mount Paektu
+CHN-PRK|1950|The Yalu opposite Sinuiju
+PRK-RUS|1959|River Tumen
+AFG-PAK|1893|Khyber Pass
+ARM-TUR|2023|Margara and Alican
+AZE-GEO|1996|David Gareja
+BWA-NAM|1999|Kasikili or Sedudu Island
+BWA-ZMB|2021|Kazungula
+NAM-ZAF|1890|Mouth of the Orange
+NAM-ZMB|2004|Katima Mulilo Bridge
+ZAF-ZWE|1929|Beitbridge
+MOZ-TZA|2010|Unity Bridge
+ZMB-ZWE|1905|Victoria Falls
+ZMB-ZWE|1958–1959|Kariba Dam
+KEN-TZA|1886|North of Kilimanjaro
+MLI-SEN|1924|Kidira crossing
+MRT-SEN|1989|River Senegal at Diawara
+POL-UKR|2022|Medyka crossing
+BGR-TUR|2007|Kapitan Andreevo
+ALB-MKD|1924–1925|Monastery of Saint Naum
+BRA-FRA|2017|Oyapock Bridge
+EST-LVA|1920|Valga and Valka
+EST-RUS|1944–1945|Narva and Ivangorod
+NOR-RUS|2012|Storskog
+DEU-DNK|1920|Flensburg Fjord
+AUT-HUN|1989|North of Sopron
+HRV-MNE|2002|Prevlaka peninsula
+GBR-IRL|1998|Border near Derry
+CHN-HKG|1898|Shenzhen River
+CHN-MAC|1999|Portas do Cerco
+CHN-VNM|1979|Friendship Pass
+GEO-TUR|1921|Sarpi crossing
+ARM-IRN|1996|Agarak Bridge
+IRN-IRQ|1975|Shatt al-Arab
+MYS-THA|1925|River Golok
+IDN-MYS|1891|Sebatik Island
+IDN-PNG|1973|141st meridian
+IDN-TLS|1904|East of the Oecusse enclave
+DZA-MAR|1994|Border near Oujda
+EGY-SDN|1899|22nd parallel
+AFG-CHN|1965|Wakhjir Pass
+AFG-IRN|1973|Helmand delta
+AFG-TJK|1895|Lake Zorkul
+AFG-TKM|1887|River Hari near the Iranian tripoint
+AFG-UZB|1982|Friendship Bridge
+AGO-COD|1885|Lower Congo south of Cabinda
+AGO-COG|1886|Mayombe in Cabinda
+AGO-NAM|1926|River Cunene at Ruacana Falls
+AGO-ZMB|1905|22nd meridian east
+ALB-GRC|1926|Lake Prespa tripoint
+ALB-KOS|2008|Morinë crossing
+ALB-MNE|1880|Mouth of the Buna
+ARE-OMN|1969|Nahwa enclave
+ARE-SAU|1974|Saudi outlet to the Gulf
+ARM-AZE|2024|Kirants sector
+ARM-GEO|1991|Debed valley
+AUT-CHE|1892|Alpine Rhine
+AUT-CZE|1919|Gmünd and České Velenice
+AUT-DEU|1816|Confluence of the Inn and the Salzach
+AUT-LIE|1719|Rätikon near the Naafkopf
+AUT-SVK|1989|Mouth of the Morava on the Danube
+AUT-SVN|1991|Loibl Pass in the Karawanks
+AZE-IRN|1828|River Aras
+AZE-RUS|2010|Mouth of the Samur
+AZE-TUR|1992|Bridge of Hope
+BDI-COD|1923|Ruzizi valley
+BDI-RWA|1962|River Akanyaru
+BDI-TZA|1962|Tripoint in Lake Tanganyika
+BEL-FRA|1668–1678|Border north of Lille
+BEL-LUX|1843|Arlon sector
+BEN-BFA|1919|River Pendjari
+BEN-NER|2005|Channel of the Niger
+BEN-NGA|1898|Borgu between Benin and Nigeria
+BEN-TGO|1960|Lower Mono
+BFA-CIV|1947|Southern boundary of Upper Volta
+BFA-GHA|1957|Tripoint with Togo
+BFA-MLI|1986|Eastern end of the Agacher Strip
+BFA-NER|2013|Sahel in the area of the judgment
+BFA-TGO|1960|Tripoint with Benin
+BGD-MMR|1826|Naf estuary
+BGR-GRC|1919|Rhodope Mountains
+BGR-MKD|1919|Strumica valley
+BGR-ROU|2025|Friendship Bridge over the Danube
+BGR-SRB|1919|Dimitrovgrad sector
+BIH-HRV|1992|Neum coast
+BIH-MNE|2015|Mountains north of Sutorina
+BIH-SRB|1914|The Drina at Zvornik
+BLR-LTU|1940|Dieveniškės salient
+BLR-LVA|1994|Tripoint with Lithuania
+BLR-POL|1945|Białowieża Forest
+BLR-RUS|1924|Border west of Smolensk
+BLR-UKR|1986|The Pripyat north of Chernobyl
+BLZ-MEX|1893|Chetumal Bay
+BOL-BRA|1912|The Mamoré opposite Guajará-Mirim
+BOL-PRY|1938|Chaco Boreal
+BRA-BRI|1862|Brazilian Island on the Quaraí
+BRA-COL|1851|Tabatinga on the Amazon
+BRA-GUY|1904|River Takutu near Lethem
+BRA-PER|1851|River Javary
+BRA-PRY|1982|Itaipu Dam
+BRA-SUR|1930–1938|Tumucumaque Mountains
+BRA-VEN|1928–1929|Pacaraima crossing
+BRI-URY|1964|Brazilian Island near Bella Unión
+BRN-MYS|1890|Western sector of the Limbang corridor
+BTN-CHN|1984|Himalayan range
+BTN-IND|1865|Duars near Phuentsholing
+BWA-ZAF|1881–1884|The Limpopo at the confluence with the Shashe
+BWA-ZWE|1923|Mouth of the Shashe
+CAF-CMR|1894|Sangha basin near the Congo tripoint
+CAF-COD|1960|The Ubangi between Bangui and Zongo
+CAF-COG|1926|River Sangha sector
+CAF-SDN|1899|Nile–Congo divide
+CAF-SDS|2011|Tripoint with Sudan
+CAF-TCD|1906|Chari basin
+CHE-LIE|1924|The Rhine at Vaduz
+CHN-KAS|1984|Northern sector of the Saltoro ridge
+CHN-KAZ|2002|Dzungarian Gate
+CHN-KGZ|1864|Tian Shan tripoint
+CHN-LAO|2021|Boten and Mohan
+CHN-MMR|1960|Namwan sector
+CHN-MNG|1962|The Altai at the western end
+CHN-PAK|1978|Khunjerab Pass
+CHN-TJK|1895|Pamir plateau
+CIV-GHA|1889|Lower Tano
+CIV-GIN|1958|Nimba Mountains at the tripoint with Liberia
+CIV-LBR|1911|Mouth of the Cavally
+CIV-MLI|1932|Tripoint with former Upper Volta
+CMR-COG|1894|Where the Ngoko and the Sangha meet
+CMR-GAB|1885|Tripoint with Río Muni
+CMR-GNQ|1919|Mouth of the Campo or Ntem
+CMR-NGA|2006–2008|Bakassi Peninsula sector
+CMR-TCD|1894|Confluence of the Logone and the Chari
+CNM-CYN|1963|Green Line in Nicosia
+CNM-CYP|2008|Ledra Street in Nicosia
+CNM-ESB|1974|UN strip near Dhekelia
+COD-COG|1960|Pool Malebo between the two capitals
+COD-RWA|1994|Crossing between Goma and Gisenyi
+COD-SDS|1910|Congo–Nile divide
+COD-TZA|1915–1916|Lake Tanganyika
+COD-UGA|1910|Rwenzori in the Mount Stanley massif
+COD-ZMB|1960–1964|Katanga corridor in Zambia
+COG-GAB|1947|Haut-Ogooué
+COL-PAN|1924|Darién mountains
+CRI-PAN|1941|Sixaola Bridge
+CUB-USG|1903|Guantánamo Bay
+CYN-ESB|2004|Strovilia crossing
+CYP-ESB|1960|Ormideia sector
+CYP-WSB|1960|Akrotiri Sovereign Base
+CZE-DEU|1806|Bohemian Forest near the Austrian tripoint
+CZE-POL|1920|River Olza at Cieszyn and Český Těšín
+CZE-SVK|1918|White Carpathians
+DEU-LUX|1985|The Moselle near Schengen
+DEU-NLD|1963|Elten sector
+DJI-ERI|2008|Ras Doumeira
+DJI-ETH|1917|Border near Dewele
+DJI-SOL|1977|Coast of the Gulf of Aden
+DZA-LBY|1962|Massif between Ghat and Djanet
+DZA-MLI|1905–1909|Northern front of the Adrar des Ifoghas
+DZA-MRT|1905|Desert south of Tindouf
+DZA-NER|1983|Tripoint with Libya
+DZA-SAH|1904|Meridian west of Tindouf
+DZA-TUN|1910|Tripoint near Ghadames
+ECU-PER|1995|Headwaters of the Cenepa
+EGY-LBY|1951|Sallum and Musaid crossing
+ERI-ETH|1998–2000|Badme sector
+ERI-SDN|1890|Red Sea coast
+ETH-KEN|1970|Moyale
+ETH-SDN|2020|Al-Fashaga region
+ETH-SDS|1902|River Baro sector
+ETH-SOL|1954|Haud pastures
+ETH-SOM|1977–1978|Ogaden strip
+FIN-NOR|1944|River Tana at Utsjoki
+FIN-RUS|1944|Tripoint near former Petsamo
+FRA-LUX|2007|Belval
+FRA-MCO|1861|Eastern boundary near Roquebrune
+FRA-SUR|1836|Maroni estuary
+GAB-GNQ|1900|Parallel 1 north in Río Muni
+GEO-RUS|1801|Darial Gorge
+GHA-TGO|1957–1960|Coastal boundary between Aflao and Lomé
+GIN-GNB|1886|Corubal basin
+GIN-LBR|1989|Nimba Mountains
+GIN-MLI|1899|Upper Niger basin
+GIN-SEN|1915|Northern slopes of Fouta Djallon
+GIN-SLE|1911–1913|Tripoint with Liberia
+GMB-SEN|1911|Atlantic coast south of The Gambia
+GNB-SEN|1888|The Casamance south of Ziguinchor
+GRC-MKD|2018|Lake Prespa tripoint
+GRC-TUR|1923|River Evros or Maritsa
+GTM-HND|1821|Coast near the Motagua valley
+GTM-SLV|1938|Montecristo massif
+GUY-SUR|1799|Mouth of the Corentyne
+GUY-VEN|1899|Coast east of the Orinoco Delta
+HND-NIC|1906|Mouth of the River Coco
+HRV-HUN|1991|Drava valley
+HRV-SRB|1991|The Danube opposite Vukovar
+HRV-SVN|1947|Istrian coast in the Bay of Piran
+HUN-ROU|2025|Nădlac crossing
+HUN-SRB|2015|Röszke and Horgoš crossing
+HUN-SVK|1920|The Danube at Komárno and Komárom
+HUN-SVN|1991|Goričko hills at the Austrian tripoint
+HUN-UKR|1991|Záhony and Chop on the Tisza
+IND-KAS|1949|NJ9842 sector
+IND-MMR|1826|Manipur near Moreh
+IND-NPL|1816|Kali valley
+IRN-PAK|1871|Makran coast
+IRN-TKM|1881|Kopet Dag mountains
+IRN-TUR|1932|Little Ararat sector
+IRQ-JOR|1984|Trebil and Karameh crossing
+IRQ-KWT|1932|Umm Qasr sector
+IRQ-SAU|1922|Tripoint with Kuwait
+IRQ-SYR|1932|The Euphrates between Abu Kamal and Al Qaim
+IRQ-TUR|1926|The Tigris near the Syrian tripoint
+ISR-PSX|1967|Jerusalem sector
+ITA-SMR|1463|Serravalle sector
+ITA-SVN|2007|Gorizia and Nova Gorica
+ITA-VAT|1929|St Peter’s Square
+JOR-PSX|1994|Allenby or King Hussein Bridge
+JOR-SAU|1965|Coast of the Gulf of Aqaba
+JOR-SYR|2011|Border between Daraa and Ramtha
+KAB-KAZ|1994|Leased perimeter of Baikonur
+KAS-PAK|1949|NJ9842 sector
+KAZ-KGZ|1991|River Chu north of Bishkek
+KAZ-RUS|1991|Altai massif
+KAZ-TKM|1991|Caspian coast
+KAZ-UZB|2001–2002|Aral Sea basin
+KEN-SDS|2011|Ilemi Triangle sector
+KEN-SOM|2021|Indian Ocean coast at Kiunga
+KEN-UGA|1962–1963|Mount Elgon massif
+KGZ-TJK|1991|Vorukh enclave
+KGZ-UZB|1991|Sokh enclave
+KHM-LAO|1904–1905|The Mekong south of Khone Falls
+KHM-VNM|1863|Coast of the Gulf of Thailand
+KOS-MKD|1999|Blace crossing
+KOS-MNE|2015–2018|Čakor massif
+KOS-SRB|2011–2013|Merdare crossing
+KWT-SAU|1965|Coast of the former Neutral Zone
+LAO-MMR|1896|Confluence of the Ruak and the Mekong
+LAO-THA|1994|Friendship Bridge over the Mekong
+LAO-VNM|1959–1975|Lao Bảo crossing
+LBN-SYR|2005|Anti-Lebanon mountains
+LBR-SLE|1885|Mouth of the River Mano
+LBY-NER|1960|The Sahara between Dirkou and the Fezzan
+LBY-SDN|1925|Where Libya, Sudan and Egypt meet
+LBY-TCD|1994|Aouzou Strip
+LBY-TUN|2011|Ras Ajdir
+LSO-ZAF|1869|Orange valley in southern Lesotho
+LTU-LVA|1921|Baltic coast north of Palanga
+LTU-POL|1990–1991|Suwałki Gap
+LTU-RUS|1923|The Neman between Panemunė and Sovetsk
+LVA-RUS|2007|Abrene region
+MAF-SXM|2023|Oyster Pond bay
+MAR-SAH|1991|Western Sahara sand wall
+MDA-ROU|1812|River Prut valley
+MDA-UKR|1999|Bank of the Danube at Giurgiulești
+MKD-SRB|1991|Tabanovce crossing
+MLI-MRT|1944|Hodh region
+MLI-NER|2012|Sahel triple border
+MMR-THA|1892–1894|River Moei near Mae Sot
+MNE-SRB|1945|Sandžak region
+MNG-RUS|1727|Tea route at Kyakhta
+MOZ-MWI|1954|Waters of Lake Nyasa
+MOZ-SWZ|1975|Lomahasha and Namaacha crossing
+MOZ-ZAF|1895|Ressano Garcia railway
+MOZ-ZMB|1891|Mouth of the Luangwa on the Zambezi
+MOZ-ZWE|1895|Manica highlands
+MRT-SAH|1900|Cap Blanc peninsula
+MWI-TZA|1890|Southern end of the Lake Nyasa stretch
+MWI-ZMB|1964|Route from Lilongwe to Chipata
+MYS-SGP|1965|Johor causeway
+NER-NGA|1890|Lake Chad basin
+NER-TCD|1931|Western edge of the Tibesti massif
+NGA-TCD|1964|Lake Chad
+NOR-SWE|1658|Bohuslän coast
+OMN-SAU|1990|Sands of the Rub’ al Khali
+OMN-YEM|1992|Arabian Sea coast near Sarfait
+POL-RUS|1957|Vistula Lagoon
+POL-SVK|1958|Mount Rysy in the Tatras
+QAT-SAU|2017–2021|Abu Samra corridor
+ROU-SRB|1972|Iron Gates dam
+ROU-UKR|1947|Eastern Carpathians
+RUS-UKR|2014|Donbas region
+RWA-TZA|1994|Rusumo Bridge
+RWA-UGA|1910|Mount Sabyinyo in the Virungas
+SAU-YEM|2000|Meeting point with Oman in the Rub’ al Khali
+SDN-SDS|2009|Abyei region
+SDN-TCD|2003|Adré crossing
+SDS-UGA|2011|Nimule crossing
+SOL-SOM|1894|Coast of the Gulf of Aden
+SVK-UKR|2007|Vyšné Nemecké crossing
+SWZ-ZAF|1968|Mpumalanga border
+SYR-TUR|2011|Bab al-Hawa crossing
+TJK-UZB|1929|Fergana Valley
+TKM-UZB|1936|Ustyurt Plateau
+TZA-UGA|1890|Parallel 1 south in Lake Victoria
+TZA-ZMB|1976|Railway from Tunduma to Nakonde

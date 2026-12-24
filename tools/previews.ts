@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs"
 import type { Plugin } from "vite"
 import { unpack } from "../src/atlas.ts"
+import type { Translation } from "../src/atlas.ts"
 import { byChapter } from "../src/explore.ts"
 import { words as english } from "../src/plates/words.en.ts"
 import { words as spanish } from "../src/plates/words.es.ts"
@@ -11,6 +12,9 @@ const read = (name: string) => JSON.parse(readFileSync("public/atlas/" + name + 
 const escape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 const join = (a: string, b: string) => a + (/^h?i(?!e)/i.test(b.normalize("NFD")) ? " e " : " y ") + b
+
+/** Countries that take an article in the middle of an English sentence. */
+const article = /^(United|Central African|Dominican|Republic of|DR Congo|Netherlands|Philippines)/
 
 type Page = {
   /** Where the page lives, such as traza/ESP-FRA.html. */
@@ -26,7 +30,7 @@ type Page = {
 }
 const page = ({ file, hash, title, heading = title, text, image, open, english }: Page) => {
   const target =
-    (file.replace(/[^/]+/g, "").replaceAll("/", "../") || "./") + (english ? "en.html" : "") + hash
+    (file.replace(/[^/]+/g, "").replaceAll("/", "../") || "./") + (english ? "en.html" : "?lang=es") + hash
   return `<!doctype html>
 <html lang="${english ? "en" : "es"}">
 <head>
@@ -68,6 +72,16 @@ export function previewPages(): Plugin {
         text: "Los países crecen desde sus capitales sobre el relieve real. Donde dos se encuentran nace una frontera.",
         image: "mundo.jpg",
         open: "Abrir este mundo en Orbe",
+      })
+      emit({
+        file: "en/mundo.html",
+        hash: "#mundo",
+        title: "What if the relief decided the borders?",
+        heading: "A possible world",
+        text: "Countries grow from their capitals over the real relief. Where two of them meet, a border appears.",
+        image: "mundo.jpg",
+        open: "Open this world in Orbe",
+        english: true,
       })
       emit({
         file: "expedicion.html",
@@ -122,6 +136,11 @@ export function previewPages(): Plugin {
             english: !!en,
           })
       const atlas = unpack(read("countries"), read("borders"))
+      const names: Translation["countries"] = read("en/names").countries
+      const named = (code: string) => {
+        const name = names[code]?.[0] ?? atlas.countries[code].name
+        return article.test(name) ? "the " + name : name
+      }
       for (const border of Object.values(atlas.borders)) {
         if (!routeOf(border)) continue
         const { pair, a, b } = border
@@ -133,6 +152,15 @@ export function previewPages(): Plugin {
           text: "Orbe borra la línea y te deja el relieve. Dibújala tú y descubre por qué la real va por donde va.",
           image: cover ? "traza/" + pair + ".jpg" : "orbe.jpg",
           open: "Abrir el reto en Orbe",
+        })
+        emit({
+          file: "traza/en/" + pair + ".html",
+          hash: "#traza/" + pair,
+          title: `Where would you put the border between ${named(a.code)} and ${named(b.code)}?`,
+          text: "Orbe rubs out the line and leaves you the relief. Draw it yourself and find out why the real one runs where it does.",
+          image: cover ? "traza/" + pair + ".jpg" : "orbe.jpg",
+          open: "Open the challenge in Orbe",
+          english: true,
         })
       }
     },
