@@ -26,19 +26,6 @@ en history.py, junto a la tabla de nombres early-names.psv. El programa
 también lee atlas/countries.json. Requiere Python 3, Shapely y pyshp.
 https://www.gnu.org/licenses/gpl-3.0.html
 
-Medidas de la máquina del tiempo
-El programa lives.ts, bajo GPL 3.0, mide los mapas mundiales sobre una
-cuadrícula de un cuarto de grado. Calcula la superficie de cada nombre, el
-lugar de su rótulo y la tierra que cambia de nombre entre dos mapas seguidos.
-lives-1871.json deriva solo de los mapas hasta 1871 y se distribuye bajo
-GPL 3.0. lives-2019.json deriva solo de los mapas desde 1900 y se distribuye
-bajo CC BY-NC-SA 4.0, sin uso comercial. No se mide ningún cambio entre 1871
-y 1900. Las cifras son aproximadas y los territorios pequeños pueden faltar.
-en/names.json traduce al inglés los nombres de ambas colecciones.
-La agrupación de nombres en una misma vida y la escala de certeza son
-lecturas de Orbe, no datos de las fuentes. Los 151 sucesos enlazan a
-artículos de Wikipedia en inglés.
-
 Estados Unidos de 1783 a 1869 · Serie regional de 15 mapas
 Peter Siczewicz. U.S. Historical States and Territories (Generalized .001 deg).
 Emily Kelley, compilación digital. Atlas of Historical County Boundaries,

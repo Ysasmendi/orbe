@@ -20,7 +20,6 @@ import { Signs } from "./signs.ts"
 import type { Named } from "./signs.ts"
 import type { Tracer } from "./tracer.ts"
 import type { Lab } from "../worlds/lab.ts"
-import type { Machine } from "../time/machine.ts"
 import type { Board } from "../studio/board.ts"
 import { atlasLight, solarHour } from "../sky/heavens.ts"
 import type { SkyClock } from "../sky/clock.ts"
@@ -72,8 +71,6 @@ export class Globe {
   private tracer?: Tracer
   private unsubscribe?: () => void
   private lab?: Lab
-  private machine?: Machine
-  private forget?: () => void
   private board?: Board
   // Apart from the others: a story is put away after the next thing has opened.
   private leaveBoard?: () => void
@@ -226,17 +223,6 @@ export class Globe {
     this.unsubscribe = stop && (() => stop.forEach((f) => f()))
     this.hideHover()
     this.redraw()
-  }
-
-  /** Wear the territories that the time machine has open. */
-  travel(machine?: Machine) {
-    this.forget?.()
-    this.machine = machine
-    this.forget = machine?.onPaint(this.redraw)
-    this.redraw()
-  }
-  private get past() {
-    return this.style.overlay?.epoch ? this.machine?.veiled() : undefined
   }
 
   /** Put someone at the controls, or bring the camera back into orbit. */
@@ -402,7 +388,6 @@ export class Globe {
       refresh: true,
       allowDownload: false,
       world: this.lab,
-      past: this.past,
       cast: this.cast(),
       heavens: this.light(),
       studio: this.studio,
@@ -487,7 +472,6 @@ export class Globe {
     }
     if (moved) this.lastMove = now
     this.lab?.tick(Math.min(1000, elapsed))
-    this.machine?.tick(Math.min(1000, elapsed))
     if (this.sky?.tick(Math.min(1000, elapsed))) this.skyMoved = true
     if (this.skyMoved && (!painter.lowPower || now - this.lastDraw > 700)) {
       this.skyMoved = false
@@ -526,7 +510,6 @@ export class Globe {
           (!this.lastMove || rig.reducedMotion || !!following) &&
           (!this.pointers.size || !!this.pilot),
         world: this.lab,
-        past: this.past,
         cast: this.cast(),
         heavens: this.light(),
         studio: this.studio,
@@ -552,7 +535,6 @@ export class Globe {
         relief: terrain,
         tracer: this.tracer,
         world: this.lab,
-        machine: this.machine,
         sky: this.sky,
       })
       if (this.board) this.borders.sketch(view, painter.tiles, terrain, this.board)
@@ -1004,7 +986,6 @@ export class Globe {
   destroy() {
     this.destroyed = true
     this.unsubscribe?.()
-    this.forget?.()
     cancelAnimationFrame(this.frame)
     clearTimeout(this.pickTimeout)
     this.controller.abort()

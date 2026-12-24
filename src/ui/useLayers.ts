@@ -3,7 +3,7 @@ import { t } from "../i18n"
 import type { Scene } from "../stories/model"
 import { countryAt } from "../atlas"
 import type { Position } from "../geo"
-import { collection, groupKeys, peek, snapshot } from "../layers"
+import { collection, groupKeys, snapshot } from "../layers"
 import type { Discovery, Epoch, Group, Overlay, Snapshot } from "../layers"
 
 export function useLayers(notify: (message: string) => void) {
@@ -18,12 +18,8 @@ export function useLayers(notify: (message: string) => void) {
   const [error, setError] = useState(false)
   const [retry, setRetry] = useState(0)
   const [browse, setBrowse] = useState<Group>()
-  // A map that is already here shows at once, without an empty globe between.
-  const historic = !epoch?.year
-    ? undefined
-    : past?.year === epoch.year && past.regional === epoch.regional
-      ? past
-      : peek(epoch)
+  const historic =
+    epoch?.year && past?.year === epoch.year && past.regional === epoch.regional ? past : undefined
   const pending = useRef(new Set<Group>())
 
   function switchLayer(key: Group, on: boolean) {

@@ -17,6 +17,8 @@ uniform vec3 shadowCrop;
 uniform float demWidth;
 uniform float shadowWidth;
 
+uniform sampler2D worldMap;
+uniform sampler2D worldPalette;
 uniform float worldFront;
 uniform float worldChosen;
 
@@ -364,7 +366,6 @@ void main() {
     color=mix(color,vec3(.15,.115,.074),.42*stroke*step(.008,contourHeight));
   }
   if(worldFront>=0.)color=territories(color,1.-waterMask);
-  if(pastMix>=0.)color=centuries(color,1.-waterMask);
   if(orbital>=1.){
     gl_FragColor=vec4(throughAir(orbitSurface(color,normal,eye,sea,cloudOpacity),eye),1.);
     return;

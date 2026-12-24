@@ -1,16 +1,15 @@
 import { useState } from "react"
-import type { ReactNode } from "react"
 import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Link2 } from "lucide-react"
 import { same, t } from "../i18n"
 import { epochs, epochById, usEpochs, yearLabel, mapId } from "../epochs"
 import type { Epoch } from "../epochs"
 import type { LayerState } from "./useLayers"
 import { Close, IconButton } from "./common"
+import { territoryName } from "../layers"
 import { thirteen } from "../stories/america"
 import { stories } from "../stories/index"
 import type { Scene } from "../stories/model"
 import type { Place } from "../geo"
-import { nameOf } from "../time/names"
 
 const series = [
   { title: t("Antigüedad", "Antiquity"), maps: epochs.filter((e) => e.year && e.year < 500) },
@@ -111,7 +110,6 @@ export function Timeline({
   copy,
   locate,
   story,
-  tools,
 }: {
   state: LayerState
   change: (e: Epoch) => void
@@ -119,7 +117,6 @@ export function Timeline({
   copy: () => void
   locate: (place: Place) => void
   story: (scene: Scene) => void
-  tools?: ReactNode
 }) {
   const [reading, read] = useState(false)
   const epoch = state.epoch!
@@ -127,8 +124,6 @@ export function Timeline({
   const idx = dates.indexOf(epoch)
   const loading = !!epoch.year && !state.overlay.snapshot
   const label = yearLabel(epoch.year)
-  const { territory } = state.overlay
-  const name = territory && nameOf(territory)
   return (
     <section
       className="time-machine glass"
@@ -201,7 +196,7 @@ export function Timeline({
         <label className="thirteen-select">
           <span>
             {(thirteen.some(([name]) => name === state.overlay.territory) &&
-              nameOf(state.overlay.territory!)) ||
+              territoryName(state.overlay.territory!)) ||
               t("Explorar los trece estados", "Explore the thirteen states")}
           </span>
           <ChevronDown size={14} aria-hidden />
@@ -219,7 +214,7 @@ export function Timeline({
             </option>
             {thirteen.map(([name], i) => (
               <option key={name} value={i}>
-                {nameOf(name)}
+                {territoryName(name)}
               </option>
             ))}
           </select>
@@ -279,7 +274,6 @@ export function Timeline({
           <ChevronRight size={20} />
         </IconButton>
       </div>
-      {tools}
       <div role="status" className="time-hint">
         {loading ? (
           state.error ? (
@@ -298,7 +292,9 @@ export function Timeline({
           <>
             <b>
               {state.spot
-                ? (name ?? t("Sin territorio registrado", "No recorded territory"))
+                ? state.overlay.territory
+                  ? territoryName(state.overlay.territory)
+                  : t("Sin territorio registrado", "No recorded territory")
                 : t("Pulsa un territorio", "Select a territory")}
             </b>{" "}
             ·{" "}
