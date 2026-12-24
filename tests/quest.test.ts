@@ -95,6 +95,31 @@ test("crossed-out papers never name either neighbour", () => {
   )
 })
 
+test("the English notes hide the neighbours too, and old maps match today's names", () => {
+  const english = unpack(
+    read("atlas/countries"),
+    read("atlas/borders"),
+    read("atlas/landscapes"),
+    read("atlas/en/names"),
+  )
+  const words = atlasVocabulary(english, [])
+  const list = playable(english)
+  assert.deepEqual(
+    list.map((b) => b.pair),
+    all.map((b) => b.pair),
+  )
+  for (const border of list) {
+    const shown = redact(border.note, border, words)
+      .map((p) => (p.blot ? "#" : p.text))
+      .join("")
+    for (const { name } of [border.a, border.b]) assert.ok(!shown.includes(name), border.pair + " " + shown)
+    assert.equal(reasons(english, border, words, 0).length, 3, border.pair)
+  }
+  const pyrenees = english.borders["ESP-FRA"]
+  const map = unpackTime(1914, read("layers/time-1914"))
+  assert.deepEqual(rulersAt(english, map.areas, dropPoint(pyrenees, 0), pyrenees), { names: [], same: 2 })
+})
+
 test("only one of the three reasons is true and the others are about something else", () => {
   for (const border of all) {
     const list = reasons(atlas, border, known, 0)
@@ -191,9 +216,9 @@ test("the sun, the names nearby and the map of 1914 tell the truth", () => {
   assert.ok(landmark(atlas, { lon: 86.9, lat: 27.9 })!.km < 60)
   const map = unpackTime(1914, read("layers/time-1914"))
   const border = atlas.borders["CZE-SVK"]
-  const { names } = rulersAt(map.areas, dropPoint(border, 0), border)
+  const { names } = rulersAt(atlas, map.areas, dropPoint(border, 0), border)
   assert.deepEqual(names, ["Austria-Hungría"])
-  const spain = rulersAt(map.areas, dropPoint(atlas.borders["ESP-FRA"], 0), atlas.borders["ESP-FRA"])
+  const spain = rulersAt(atlas, map.areas, dropPoint(atlas.borders["ESP-FRA"], 0), atlas.borders["ESP-FRA"])
   assert.deepEqual(spain, { names: [], same: 2 })
 })
 

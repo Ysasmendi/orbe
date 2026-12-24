@@ -8,7 +8,7 @@ import type { Snapshot } from "../layers.ts"
 import type { RecordEntry } from "../records.ts"
 import { nameSpots, routeOf } from "../trace.ts"
 import type { Pose } from "../globe/camera.ts"
-import { costOf, landmark, pageOf, reasons, rulersAt, silhouette } from "./clues.ts"
+import { costOf, landmark, nameNow, pageOf, reasons, rulersAt, silhouette } from "./clues.ts"
 import type { ClueId, Page, Reason } from "./clues.ts"
 import { readChallenge, writeChallenge } from "./codec.ts"
 import type { Challenge, Mark } from "./codec.ts"
@@ -270,7 +270,12 @@ export class Game {
         id === "height"
           ? { profile: silhouette((await this.crew.profiles())[border!.pair]) }
           : {
-              rulers: rulersAt((await this.crew.map(1914)).areas, dropPoint(border!, round.variant), border!),
+              rulers: rulersAt(
+                this.atlas,
+                (await this.crew.map(1914)).areas,
+                dropPoint(border!, round.variant),
+                border!,
+              ),
             }
       if (ticket === this.ticket && this.state.stage === "field") pay(extra)
     } catch {
@@ -306,9 +311,10 @@ export class Game {
     if (!place) return
     if (stage === "globe") this.report({ flag: place })
     else if (stage === "year" && this.snapshot) {
-      const name = countryAt(this.snapshot.areas, place)
-      if (!name)
+      const found = countryAt(this.snapshot.areas, place)
+      if (!found)
         return this.crew.tell(t("Ahí el mapa no dice quién gobierna", "The map does not say who rules there"))
+      const name = nameNow(this.atlas, found)
       if (asked.some((a) => a.name === name)) return
       if (!supplies) return this.crew.tell(t("Ya no te quedan preguntas", "You have no questions left"))
       this.report({ asked: [...asked, { name, place }], supplies: supplies - 1 })

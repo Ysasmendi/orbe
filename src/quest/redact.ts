@@ -1,4 +1,4 @@
-import { english, same } from "../i18n.ts"
+import { same } from "../i18n.ts"
 import type { Atlas, Border } from "../atlas.ts"
 
 /** Old empires say something about a border without naming its neighbours. */
@@ -84,7 +84,7 @@ const peoples: Record<string, RegExp> = {
   FIN: /^(?:finland|fines)/u,
   FRA: /^(?:franc[eé]s|franc[oa]s?$|french)/u,
   GAB: /^(?:gabon)/u,
-  GBR: /^(?:británic|ingl[eé]s|british|english)/u,
+  GBR: /^(?:británic|ingl[eé]s|british|english|anglo)/u,
   GEO: /^(?:georgian)/u,
   GHA: /^(?:ghan)/u,
   GIN: /^(?:guinean)/u,
@@ -154,7 +154,7 @@ const peoples: Record<string, RegExp> = {
   PSX: /^(?:palestin|gazat)/u,
   QAT: /^(?:catar)/u,
   ROU: /^(?:ruman)/u,
-  RUS: /^(?:rus[oa]s?$|soviétic|zar|russian|soviet|tsar)/u,
+  RUS: /^(?:rus[oa]s?$|soviétic|zar|russian|russo|soviet|tsar)/u,
   RWA: /^(?:ruand)/u,
   SAH: /^(?:saharau)/u,
   SAU: /^(?:saud)/u,
@@ -225,13 +225,17 @@ export function redact(text: string, { a, b }: Pick<Border, "a" | "b">, known: S
     if (safe.some(([start, end]) => i >= start && i < end)) return false
     const lower = w.toLocaleLowerCase("es")
     // «Franco-chino» names two peoples in one word.
-    const people = lower
-      .split("-")
+    const parts = lower.split("-")
+    const people = parts
       .map((part) => matchers.filter(({ stem }) => stem.test(part)).map(({ code }) => code))
       .filter((codes) => codes.length)
     if (people.length)
-      return people.some((codes) => codes.some((c) => own.has(c)) || !codes.some((c) => powers.has(c)))
-    if (w === lower || (english && ordinary.test(lower))) return false
+      return (
+        people.some((codes) => codes.some((c) => own.has(c)) || !codes.some((c) => powers.has(c))) ||
+        // «Franco-Libyan»: the half that is not a power is a neighbour.
+        (w !== lower && people.length < parts.length)
+      )
+    if (w === lower || ordinary.test(lower)) return false
     const begins = i === 0 || /[.?!:»]\s*[«¿¡]?$/u.test(text.slice(0, i))
     return !(begins && (known.has(lower) || w.length < 3))
   }

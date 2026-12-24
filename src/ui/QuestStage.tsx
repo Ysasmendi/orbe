@@ -30,6 +30,7 @@ import {
 } from "lucide-react"
 import { categories, percent } from "../atlas"
 import { yearLabel } from "../epochs"
+import { landformName } from "../names"
 import type { Viewport } from "../globe/camera"
 import { composition, clues, greenwichNoon, heading, latitudeBand, sourcesOf } from "../quest/clues"
 import type { ClueId, Source } from "../quest/clues"
@@ -238,7 +239,7 @@ function Answer({ id, game, state }: { id: ClueId; game: Game; state: State }): 
               `About ${distance(name.km)} to the ${heading(here, name.place)} you find:`,
             )}{" "}
         <b>{name.name}</b>
-        {t(` (${name.landform.toLowerCase()})`, "")}.
+        {` (${landformName(name.landform).toLowerCase()})`}.
       </p>
     ) : (
       <p>{t("Nadie conoce un nombre por aquí.", "Nobody knows a name around here.")}</p>

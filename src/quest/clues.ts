@@ -150,15 +150,22 @@ export function heading(from: Position, to: Position) {
   return winds[Math.round((angle + 360) / 45) % 8]
 }
 
+/** Old maps name every territory in Spanish. Those that still exist are in
+ * the atlas under the name that the visitor knows. */
+export function nameNow(atlas: Atlas, name: string) {
+  const country = Object.values(atlas.countries).find((c) => c.name === name || c.aliases.includes(name))
+  return country?.name ?? name
+}
+
 /** Who held the land on either side of a point in an old map. */
-export function rulersAt(areas: Areas, here: Position, border: Border) {
+export function rulersAt(atlas: Atlas, areas: Areas, here: Position, border: Border) {
   const found = new Set<string>()
   for (const d of [0, 0.12, 0.35])
     for (let a = 0; a < 8; a++) {
       const lat = clamp(here.lat + d * Math.cos(a * 45 * RAD), -89, 89)
       const lon = wrap(here.lon + (d * Math.sin(a * 45 * RAD)) / Math.cos(lat * RAD))
       const name = countryAt(areas, { lon, lat })
-      if (name) found.add(name)
+      if (name) found.add(nameNow(atlas, name))
     }
   const now = [border.a.name, border.b.name]
   const names = [...found]
