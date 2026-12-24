@@ -1,4 +1,3 @@
-import { t } from "../i18n"
 import { useState } from "react"
 import {
   ExternalLink,
@@ -22,7 +21,7 @@ import {
   Search,
   Touchpad,
 } from "lucide-react"
-import { same, t } from "../i18n"
+import { localized, same, t } from "../i18n"
 import { Close, Dialog, Stroke } from "./common"
 import { categories, types } from "../atlas"
 
@@ -220,7 +219,7 @@ const shortcuts = [
 const sources = [
   [
     t("Capas del atlas · fuentes y licencias", "Atlas layers · sources and licences"),
-    "./layers/sources/sources.txt",
+    localized("./layers/sources/sources.txt"),
     t(
       "Fechas, criterios de selección, versiones y derechos de cada colección. Las fichas de fronteras y batallas incluyen lecturas complementarias.",
       "Dates, selection criteria, versions and rights for each collection. Border and battle panels include further reading.",
@@ -284,7 +283,7 @@ const sources = [
   ],
   [
     t("Copernicus Sentinel-2 · Detalle de cumbres", "Copernicus Sentinel-2 · Summit detail"),
-    "./layers/sources/sources.txt",
+    localized("./layers/sources/sources.txt"),
     t(
       "Contains modified Copernicus Sentinel data (2024, 2025). Recortes de siete cumbres a partir de las bandas de 10 m, ajustados para conservar el detalle en la nieve. Consulta las fechas en el enlace.",
       "Contains modified Copernicus Sentinel data (2024, 2025). Crops of seven summits from the 10 m bands, adjusted to keep detail in the snow. See the link for dates.",
@@ -568,7 +567,7 @@ export function Help({ method, close }: { method: boolean; close: () => void }) 
               </a>
               .
             </p>
-            <a href="./creditos.txt" target="_blank" rel="noopener noreferrer">
+            <a href={localized("./creditos.txt")} target="_blank" rel="noopener noreferrer">
               {t("Créditos y licencias completos", "Full credits and licences")} <ExternalLink size={13} />
             </a>
           </>

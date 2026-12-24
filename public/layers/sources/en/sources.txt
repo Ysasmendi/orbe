@@ -1,0 +1,148 @@
+ORBE · ATLAS OF BORDERS
+Historical maps, Earth science and battles
+
+The files in each collection are published independently.
+Check the licence of each layer before reusing it. Borders are generalised to
+be read at world scale. The absence of a line or a name is not a statement
+about sovereignty or about the people of a territory. No emergency information
+is provided.
+
+World maps from 500 BC to 1871 · GPL 3.0
+André Ourednik and contributors. Historical Basemaps.
+https://github.com/aourednik/historical-basemaps/tree/2bc211ee968eef5706857a171e68c199ae47c80f
+The 33 source files are identified in layer-inputs.json by their URL and
+SHA-256 checksum. In time--500.json the second hyphen indicates a year BC.
+Place names have been translated, shared edges found, polygons generalised and
+coordinates encoded as differences. The dates are approximate. The lines are an
+interpretation of changing jurisdictions and may leave out kingdoms,
+confederations, small states and areas of shared control. Some polygons
+represent peoples and cultural regions. Anachronistic names have been reviewed,
+and a geographical name has been preferred where the source mixes periods. The
+boundaries are still open to interpretation.
+The world files from time--500.json to time-1871.json are adaptations under
+GPL 3.0. The regional US series has a different source.
+The full text is included in GPL-3.0.txt and the transformation program in
+history.py, together with the table of names early-names.psv. The program also
+reads atlas/countries.json. It requires Python 3, Shapely and pyshp.
+https://www.gnu.org/licenses/gpl-3.0.html
+
+United States from 1783 to 1869 · Regional series of 15 maps
+Peter Siczewicz. U.S. Historical States and Territories (Generalized .001 deg).
+Emily Kelley, digital compiler. Atlas of Historical County Boundaries,
+John H. Long, ed. The Newberry Library, Chicago, 2011.
+https://digital.newberry.org/ahcb/downloads/united_states.html
+https://digital.newberry.org/ahcb/downloads/gis/US_AtlasHCB_StateTerr_Gen001.zip
+The time-eeuu-*.json files were extracted from the record valid on 31 December
+of each year. Names have been adapted and shapes simplified. The national
+catalogue begins on 3 September 1783, with the Treaty of Paris. It reflects
+administrative divisions and claims, which sometimes overlap. It does not
+represent all the Indigenous nations or their territories.
+The Newberry Library allows lawful uses, commercial and non-commercial, and
+states that the old licences in the files are obsolete.
+https://digital.newberry.org/ahcb/downloads/index.html
+https://www.newberry.org/rights-and-reproductions
+
+Historical stories
+The panel shows the date of the episode. The lower bar identifies the reference
+map. Points and routes have been placed approximately on the modern relief. A
+dashed route sums up a journey. The places in one story may belong to different
+decades. Each stop links to its reference reading. The historical illustrations
+come from Wikimedia Commons. They are listed in en/creditos.txt and
+stories/sources.json.
+
+Maps from 1900 to 2019 · CC BY-NC-SA 4.0
+Schvitz, Guy, Seraina Rüegger, Luc Girardin, Lars-Erik Cederman, Nils
+Weidmann, and Kristian Skrede Gleditsch. 2022. “Mapping The International
+System, 1886-2017: The CShapes 2.0 Dataset.” Journal of Conflict Resolution
+66(1): 144–61. ETH Zürich.
+https://icr.ethz.ch/data/cshapes/
+https://icr.ethz.ch/data/cshapes/CShapes-2.0.zip
+The maps were extracted using the Gleditsch and Ward dates. Except for 1 June
+1914, they correspond to 31 December of each year selected. Names are
+translated, territories simplified, shared edges extracted and coordinates
+encoded as differences. A colony’s territory may appear separately. The
+catalogue does not detail each day’s front lines or every change of occupation.
+The files time-1900.json to time-2019.json are distributed under the same
+licence, which limits their use to non-commercial purposes. Local copy in
+CC-BY-NC-SA-4.0.txt.
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+Faults · CC BY-SA 4.0
+Styron, R. and Pagani, M. (2020). The GEM Global Active Faults Database.
+Earthquake Spectra. https://doi.org/10.1177/8755293020944182
+GEM Foundation and the authors of the regional catalogues.
+https://github.com/GEMScienceTools/gem-global-active-faults/tree/56816508ad92fd6846dad1163b1c8c01376a2cd1
+The file faults.json adapts the harmonised geometry. Polylines are separated and
+simplified, and anticlines, synclines and ridges are left out. Labels and types
+of movement are translated, and length on the map is estimated.
+This adaptation is distributed under CC BY-SA 4.0. See CC-BY-SA-4.0.txt.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Volcanoes · Smithsonian Institution
+Global Volcanism Program, 2026. [Database] Volcanoes of the World (v. 5.4.1,
+15 Nov 2026). Distributed by Smithsonian Institution, compiled by Venzke, E.
+https://doi.org/10.5479/si.GVP.VOTW5-2026.5.4
+https://volcano.si.edu/
+The active.json layer selects Holocene volcanoes with an observed or dated
+eruption. The years may be estimates. The catalogue does not imply that a
+volcano is erupting now, and it does not represent an alert level.
+The extinct.json layer is an independent editorial selection. The description
+applies to the geological structure named, not to the whole region.
+
+Great earthquakes · U.S. Geological Survey
+Comprehensive Earthquake Catalog (ComCat), USGS Earthquake Hazards Program.
+https://earthquake.usgs.gov/data/comcat/
+quake.json selects earthquakes of magnitude 7.8 or above between 1900 and 2025,
+in UTC. Place names were added in Spanish and English. Historical locations,
+depths and magnitudes are estimates subject to revision.
+
+Impact structures · CC BY-SA 4.0
+Wikipedia contributors. “List of impact structures on Earth”.
+https://en.wikipedia.org/w/index.php?title=List_of_impact_structures_on_Earth&oldid=1392566865
+https://en.wikipedia.org/w/index.php?title=List_of_impact_structures_on_Earth&action=history
+impact.json selects 40 structures. Names are translated, diameters and ages
+summarised and views adjusted. The diameter shown is that of the mapped
+structure, which is different from the size of the object that caused it.
+This adaptation is distributed under CC BY-SA 4.0. See CC-BY-SA-4.0.txt.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Chronicles and battles
+The narrative and the selection of milestones are Orbe’s own. Each panel
+includes further reading. The battles are a selection, placed with an
+approximate reference point. A campaign may have covered a whole region. The
+links to a date lead to the closest map available and show its date. Episodes
+with a marker are placed on the stretch of the line closest to the place, with a
+margin of several kilometres. The other stories refer to the border as a whole.
+
+Detail imagery · CC BY 4.0
+EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)
+https://creativecommons.org/licenses/by/4.0/
+Layer s2cloudless_3857, 2016. Tiles for some journeys have been compressed.
+The viewer combines its colours with land cover, relief and simulated light.
+These are not live images. The mask of farmland and urban areas is approximate.
+See also ../../../en/creditos.txt for the other sources.
+Summit detail · Copernicus Sentinel-2 L2A
+Contains modified Copernicus Sentinel data (2024, 2025).
+Copernicus data, European Union. Bands B04, B03 and B02 at 10 m, reprojected to
+Web Mercator, with exposure and contrast adjusted to preserve the texture of the
+snow. They are combined with the terrain model and with the WorldCover mask of
+natural surfaces. The final resolution depends on the view, the relief and the
+screen.
+https://dataspace.copernicus.eu/terms-and-conditions
+https://registry.opendata.aws/sentinel-2-l2a-cogs/
+https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a
+
+Everest · 17 December 2024
+S2A_45RVM_20241217_0_L2A and S2A_45RVL_20241217_0_L2A
+Teide · 18 July 2025
+S2C_28RCS_20250718_0_L2A
+Aneto · 3 September 2025
+S2A_31TCH_20250903_1_L2A and S2A_30TYN_20250903_0_L2A
+Aconcagua · 11 February 2025
+S2B_19HDD_20250211_0_L2A and S2B_19HCD_20250211_0_L2A
+Mont Blanc · 6 August 2024
+S2B_31TGL_20240806_0_L2A
+Kilimanjaro · 16 September 2025
+S2A_37MCS_20250916_1_L2A
+Fuji · 21 April 2025
+S2B_54STE_20250421_0_L2A

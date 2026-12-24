@@ -418,6 +418,12 @@ kbd {
   gap: 10px;
   justify-content: flex-end;
 }
+.language-link {
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
 .saved-btn {
   --size: 18px;
 }
@@ -1432,5 +1438,24 @@ footer {
     transition-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
+  }
+}
+@media (max-width: 400px) {
+  /* The language button takes the room of the tagline. */
+  .brand small {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  .top-controls .phone-help {
+    display: none !important;
+  }
+}
+@media (min-width: 730px) and (max-width: 900px) {
+  .search-wrapper {
+    width: 26vw;
+  }
+  .top-controls .sky-btn {
+    display: none;
   }
 }

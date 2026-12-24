@@ -22,7 +22,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react"
-import { localized, same, t } from "./i18n"
+import { addressIn, lang, localized, same, t } from "./i18n"
 import { categories, fetchAreas, fetchAtlas, types } from "./atlas"
 import type { Areas, Atlas, Category, Selection } from "./atlas"
 import { byChapter, chapters, forMap, fromLink, linkOf } from "./explore"
@@ -73,6 +73,7 @@ import type { PlateSpot } from "./ui/Plates"
 import { plateLink } from "./plates/model"
 import type { Mark, Plate } from "./plates/model"
 import { LayerDock, LayerPanel, Finding, SymbolFor } from "./ui/Layers"
+import { Language } from "./ui/Language"
 import { useLayers } from "./ui/useLayers"
 import { collection, groups, groupKeys, planetLink } from "./layers"
 import { epochByYear, epochById, mapId } from "./epochs"
@@ -429,7 +430,7 @@ export default function App() {
     if (!tracer) return
     const [, pair, line] = tracer.link().split("/")
     // The page in /traza/ only exists in a build. It adds a preview.
-    const page = import.meta.env.DEV ? tracer.link() : "./traza/" + pair + ".html#" + line
+    const page = import.meta.env.DEV ? tracer.link() : localized("./traza/" + pair + ".html") + "#" + line
     void writeClipboard(
       new URL(page, location.href).href,
       t("Enlace del reto copiado", "Challenge link copied"),
@@ -527,7 +528,9 @@ export default function App() {
   function shareWorld() {
     if (!lab) return
     // The page only exists in a build. It adds a preview to the link.
-    const page = import.meta.env.DEV ? lab.link() : lab.link().replace("#mundo/", "./mundo.html#")
+    const page = import.meta.env.DEV
+      ? lab.link()
+      : lab.link().replace("#mundo/", localized("./mundo.html") + "#")
     void writeClipboard(
       new URL(page, location.href).href,
       t("Enlace a este mundo copiado", "Link to this world copied"),
@@ -601,11 +604,11 @@ export default function App() {
     if (!sky || !map.current) return
     const link = sky.link(map.current.rig.pose)
     setHash(link)
-    void writeClipboard(new URL(link, location.href).href, skyText.copied)
+    void writeClipboard(addressIn(lang, link), skyText.copied)
   }
   /** Open the studio on top of a clean globe. */
   function openStudio(start: StudioStart) {
-    if (!map.current || !atlas) return notify("Cargando el atlas…")
+    if (!map.current || !atlas) return notify(t("Cargando el atlas…", "Loading the atlas…"))
     interrupt()
     stopExpedition()
     close()
@@ -1164,7 +1167,7 @@ export default function App() {
   async function copy() {
     if (epoch) setHash(timeHash(epoch))
     if (expedition) setHash(expedition.link())
-    await writeClipboard(location.href, t("Enlace copiado", "Link copied"))
+    await writeClipboard(addressIn(lang), t("Enlace copiado", "Link copied"))
   }
 
   async function writeClipboard(text: string, message: string) {
@@ -1451,6 +1454,7 @@ export default function App() {
             >
               <SunMoon size={19} />
             </IconButton>
+            <Language />
             <IconButton
               label={t("Guardados", "Saved")}
               className="round glass saved-btn"

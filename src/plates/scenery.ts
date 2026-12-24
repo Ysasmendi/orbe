@@ -1,6 +1,7 @@
 import { fetchAreas, fetchAtlas } from "../atlas.ts"
 import type { Areas, Atlas } from "../atlas.ts"
 import type { Point } from "../geo.ts"
+import { t } from "../i18n.ts"
 import { collection } from "../layers.ts"
 import type { Layers, Plate } from "./model.ts"
 import { featured, fenced, quakeSize, sandWall } from "./plates.ts"
@@ -53,9 +54,10 @@ export async function layersOf(plate: Plate, { atlas }: Scenery): Promise<Layers
     add(featured, true)
     layers.lines.push({ points: sandWall, strong: true, tone: "gold" })
   } else if (plate.id === "rectas") {
+    const africa = t("África", "Africa")
     for (const { points, type, pair } of atlas.sections) {
       const { a, b } = atlas.borders[pair]
-      if (a.region !== "África" && b.region !== "África") continue
+      if (a.region !== africa && b.region !== africa) continue
       const straight = type === "straight"
       layers.lines.push({ points, pair, strong: straight, tone: straight ? "gold" : "blue" })
     }

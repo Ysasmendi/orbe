@@ -2,6 +2,21 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Every address of Orbe opens in the language of the visitor. The link
+      // decides first, then what they chose last time, then their browser.
+      // Search engines see the page they asked for.
+      ;(() => {
+        if (document.documentElement.lang !== "es" || /bot|crawl|spider|slurp/i.test(navigator.userAgent))
+          return
+        let choice = new URLSearchParams(location.search).get("lang")
+        try {
+          choice ??= localStorage.getItem("orbe:language")
+        } catch {}
+        choice ??= /^(es|ca|gl|eu)\b/i.test(navigator.language) ? "es" : "en"
+        if (choice === "en") location.replace("./en.html" + location.hash)
+      })()
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#070e19" />
     <meta
@@ -45,6 +60,9 @@
     </script>
     <title>Orbe — Atlas de fronteras</title>
     <link rel="canonical" href="https://orbe.jaimedelatorre.com/" />
+    <link rel="alternate" hreflang="es" href="https://orbe.jaimedelatorre.com/?lang=es" />
+    <link rel="alternate" hreflang="en" href="https://orbe.jaimedelatorre.com/en.html" />
+    <link rel="alternate" hreflang="x-default" href="https://orbe.jaimedelatorre.com/" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_ES" />
     <meta property="og:site_name" content="Orbe" />

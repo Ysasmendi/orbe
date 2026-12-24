@@ -1,5 +1,5 @@
 /** Collect notices for the software distributed in the production bundle. */
-import { readFile, writeFile } from "node:fs/promises"
+import { mkdir, readFile, writeFile } from "node:fs/promises"
 
 const packages = [
   "react",
@@ -13,22 +13,37 @@ const packages = [
 ]
 const base = new URL("../", import.meta.url)
 const read = (path) => readFile(new URL(path, base), "utf8")
-const notices = [(await read("tools/credits.txt")).trim()]
 const illustrations = JSON.parse(await read("src/stories/art.json"))
-notices.push(
+const credits = [(await read("tools/credits.txt")).trim()]
+const english = [(await read("tools/en/credits.txt")).trim()]
+const works = Object.values(illustrations).map(
+  ({ title, author, url }) => title + " · " + author + "\n" + url + "\n",
+)
+credits.push(
   [
     "ILUSTRACIONES DE LOS RELATOS HISTÓRICOS",
     "Obras de dominio público. Reproducciones procedentes de Wikimedia Commons.",
     "El visor adapta el encuadre. Las fichas de las obras detallan sus atribuciones.",
     "Archivos originales y sumas SHA-256 en stories/sources.json.",
     "",
-    ...Object.values(illustrations).map(
-      ({ title, author, url }) => title + " · " + author + "\n" + url + "\n",
-    ),
+    ...works,
   ]
     .join("\n")
     .trim(),
 )
+english.push(
+  [
+    "ILLUSTRATIONS IN THE HISTORICAL STORIES",
+    "Works in the public domain. Reproductions from Wikimedia Commons.",
+    "The viewer adapts the framing. The panel for each work gives its full attribution.",
+    "Original files and SHA-256 checksums in stories/sources.json.",
+    "",
+    ...works,
+  ]
+    .join("\n")
+    .trim(),
+)
+const notices = []
 for (const name of packages) {
   const root = "node_modules/" + name + "/"
   const { version } = JSON.parse(await read(root + "package.json"))
@@ -42,7 +57,14 @@ for (const name of packages) {
   const licence = header.slice(header.indexOf("MIT License")).replaceAll(/^ {4}/gm, "").trim()
   notices.push("astronomy-engine " + version + "\n\n" + licence)
 }
-await writeFile(
-  new URL("public/creditos.txt", base),
-  notices.join("\n\n----------------------------------------\n\n") + "\n",
-)
+for (const [path, texts] of [
+  ["public/creditos.txt", credits],
+  ["public/en/creditos.txt", english],
+]) {
+  const target = new URL(path, base)
+  await mkdir(new URL(".", target), { recursive: true })
+  await writeFile(
+    target,
+    [...texts, ...notices].join("\n\n----------------------------------------\n\n") + "\n",
+  )
+}
