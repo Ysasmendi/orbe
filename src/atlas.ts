@@ -155,7 +155,7 @@ export function unpack(
   for (const [code, item] of Object.entries(raw)) {
     const [name = item.name, ...others] = translation?.countries[code] ?? []
     // The Spanish name stays searchable in the English atlas.
-    const aliases = name === item.name ? item.aliases : [...others, ...item.aliases, item.name]
+    const aliases = [...others, ...item.aliases, ...(name === item.name ? [] : [item.name])]
     countries[code] = { ...item, name, aliases, region: regionName(item.region), code, borders: [] }
   }
   const borders: Record<string, Border> = {}

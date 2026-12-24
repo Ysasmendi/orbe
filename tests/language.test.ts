@@ -211,3 +211,25 @@ test("Every epoch, journey and story has its English text", async () => {
     }
   }
 })
+
+test("The English atlas explains every border and names real places", () => {
+  const read = (path: string) => JSON.parse(readFileSync("public/atlas/" + path + ".json", "utf8"))
+  const en = read("en/names") as import("../src/atlas.ts").Translation
+  const countries = read("countries")
+  const places = read("landscapes")
+  const notes = Object.fromEntries(
+    Object.entries<{ note: string }>(read("borders")).map(([pair, b]) => [pair, b.note]),
+  )
+  compare(notes, en.notes, "borders.json")
+  for (const code in en.countries) assert.ok(countries[code], code)
+  for (const [id, name] of Object.entries(en.places)) {
+    assert.ok(places[id], id)
+    assert.notEqual(name, places[id][0], id + " repeats the Spanish name")
+  }
+  for (const [id, [original]] of Object.entries<[string]>(places))
+    assert.doesNotMatch(
+      en.places[id] ?? original,
+      /^(?:Montes?|Montañas?|Lago|Mar|Golfo|Océano) (?:de|del) /,
+      id,
+    )
+})
