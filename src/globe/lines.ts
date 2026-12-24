@@ -14,6 +14,8 @@ import { drawWorld } from "./worldmap.ts"
 import type { Lab } from "../worlds/lab.ts"
 import { drawFilm } from "../films/paint.ts"
 import type { Scenery } from "../films/director.ts"
+import { drawSky } from "./skymarks.ts"
+import type { SkyClock } from "../sky/clock.ts"
 
 type Knot = [number, number, number, number, number]
 
@@ -29,6 +31,7 @@ export type BorderStyle = {
   tracer?: Tracer
   world?: Lab
   film?: Scenery
+  sky?: SkyClock
   relief: boolean
 }
 
@@ -199,6 +202,19 @@ export class Boundaries {
   }
 
   draw(atlas: Atlas | undefined, areas: Areas, view: Projection, tiles: TileCache, style: BorderStyle) {
+    this.drawBorders(atlas, areas, view, tiles, style)
+    const project = (points: Point[]) => this.path(points, view, tiles, style.relief)
+    if (style.sky) drawSky(this.ctx, view, project, style.sky)
+    if (style.film) drawFilm(this.ctx, view, tiles, project, style.relief, style.film)
+  }
+
+  private drawBorders(
+    atlas: Atlas | undefined,
+    areas: Areas,
+    view: Projection,
+    tiles: TileCache,
+    style: BorderStyle,
+  ) {
     const ctx = this.ctx
     const { enabled, shown, selection, hover, relief } = style
     ctx.clearRect(0, 0, view.width, view.height)
@@ -211,10 +227,6 @@ export class Boundaries {
       const project = (points: Point[]) => this.path(points, view, tiles, relief)
       return drawWorld(ctx, view, tiles, project, relief, style.world)
     }
-    const scenery = () => {
-      const project = (points: Point[]) => this.path(points, view, tiles, relief)
-      if (style.film) drawFilm(ctx, view, tiles, project, relief, style.film)
-    }
     const extras = () =>
       this.overlays.draw(
         ctx,
@@ -226,10 +238,7 @@ export class Boundaries {
         style.overlay,
         style.hotspot,
       )
-    if (!atlas || !enabled || style.overlay?.epoch?.year) {
-      extras()
-      return scenery()
-    }
+    if (!atlas || !enabled || style.overlay?.epoch?.year) return extras()
     const far = smooth(1300, 22000, view.range)
     const selectedCountry = selection?.kind === "country" ? selection.id : undefined
     const selectedPair = selection?.kind === "border" ? selection.id : undefined
@@ -334,7 +343,6 @@ export class Boundaries {
       }
     }
     extras()
-    scenery()
     if (style.cursor) {
       const p = style.cursor
       const { x, y, visible } = view.project(
