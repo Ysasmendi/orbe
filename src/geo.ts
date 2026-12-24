@@ -1,3 +1,5 @@
+import { t } from "./i18n.ts"
+
 /** Angles are in degrees outside of the projection. World distances are km. */
 export const RAD = Math.PI / 180
 export const R = 6371.0088
@@ -77,8 +79,9 @@ export function fromWorld(x: number, y: number): Position {
   return { lon: x * 360 - 180, lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) / RAD }
 }
 
+const west = t("O", "W")
 export function coordinate(value: number, axis: "lat" | "lon") {
-  const symbol = axis === "lat" ? (value < 0 ? "S" : "N") : value < 0 ? "O" : "E"
+  const symbol = axis === "lat" ? (value < 0 ? "S" : "N") : value < 0 ? west : "E"
   return Math.abs(value).toFixed(2) + "° " + symbol
 }
 

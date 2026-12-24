@@ -1,6 +1,7 @@
 import { useState } from "react"
 import type { ReactNode } from "react"
 import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Link2 } from "lucide-react"
+import { same, t } from "../i18n"
 import { epochs, epochById, usEpochs, yearLabel, mapId } from "../epochs"
 import type { Epoch } from "../epochs"
 import type { LayerState } from "./useLayers"
@@ -12,11 +13,14 @@ import type { Place } from "../geo"
 import { nameOf } from "../time/names"
 
 const series = [
-  { title: "Antigüedad", maps: epochs.filter((e) => e.year && e.year < 500) },
-  { title: "Edad Media", maps: epochs.filter((e) => e.year >= 500 && e.year < 1492) },
-  { title: "Edad Moderna", maps: epochs.filter((e) => e.year >= 1492 && e.year < 1800) },
-  { title: "Edad Contemporánea", maps: epochs.filter((e) => e.year >= 1800 || !e.year) },
-  { title: "EE. UU. · Estados y territorios", maps: usEpochs },
+  { title: t("Antigüedad", "Antiquity"), maps: epochs.filter((e) => e.year && e.year < 500) },
+  { title: t("Edad Media", "Middle Ages"), maps: epochs.filter((e) => e.year >= 500 && e.year < 1492) },
+  {
+    title: t("Edad Moderna", "Early modern period"),
+    maps: epochs.filter((e) => e.year >= 1492 && e.year < 1800),
+  },
+  { title: t("Edad Contemporánea", "Modern era"), maps: epochs.filter((e) => e.year >= 1800 || !e.year) },
+  { title: t("EE. UU. · Estados y territorios", "US · States and territories"), maps: usEpochs },
 ]
 const marks = {
   world: [
@@ -49,17 +53,28 @@ function Context({ epoch, go }: { epoch: Epoch; go?: (scene: Scene) => void }) {
       {epoch.year !== 0 && (
         <p>
           {regional
-            ? "Divisiones administrativas de EE. UU. a 31 de diciembre. Algunas reclamaciones se solapan. Esta serie no recoge los territorios de las naciones indígenas."
+            ? t(
+                "Divisiones administrativas de EE. UU. a 31 de diciembre. Algunas reclamaciones se solapan. Esta serie no recoge los territorios de las naciones indígenas.",
+                "US administrative divisions as of 31 December. Some claims overlap. This series does not show the territories of Indigenous nations.",
+              )
             : early
-              ? "Reconstrucción con vacíos. Incluye pueblos y regiones culturales con límites aproximados. Las áreas pueden solaparse o agrupar varias comunidades."
-              : "Estados y dependencias según el catálogo, con límites generalizados a fecha de " +
-                (epoch.year === 1914 ? "1 de junio." : "31 de diciembre.")}{" "}
+              ? t(
+                  "Reconstrucción con vacíos. Incluye pueblos y regiones culturales con límites aproximados. Las áreas pueden solaparse o agrupar varias comunidades.",
+                  "A reconstruction with gaps. It includes peoples and cultural regions with approximate limits. Areas may overlap or group several communities together.",
+                )
+              : t(
+                  "Estados y dependencias según el catálogo, con límites generalizados a fecha de ",
+                  "States and dependencies as listed in the catalogue, with generalised borders as of ",
+                ) +
+                (epoch.year === 1914
+                  ? t("1 de junio.", "1 June.")
+                  : t("31 de diciembre.", "31 December."))}{" "}
           <a href={source} target="_blank" rel="noopener noreferrer">
             {regional
-              ? "Newberry Library · Atlas of Historical County Boundaries"
+              ? same("Newberry Library · Atlas of Historical County Boundaries")
               : early
                 ? "A. Ourednik · Historical Basemaps"
-                : "Schvitz et al. · CShapes 2.0"}{" "}
+                : same("Schvitz et al. · CShapes 2.0")}{" "}
             <ExternalLink size={12} />
           </a>
         </p>
@@ -118,7 +133,7 @@ export function Timeline({
     <section
       className="time-machine glass"
       data-window
-      aria-label="Fronteras a través del tiempo"
+      aria-label={t("Fronteras a través del tiempo", "Borders through time")}
       data-territory={!!state.spot || (loading && state.error) || undefined}
     >
       <div className="time-title">
@@ -126,7 +141,7 @@ export function Timeline({
           <strong className={epoch.year && epoch.year < 1000 ? "long-year" : ""}>{label}</strong>
           <ChevronDown size={16} aria-hidden />
           <select
-            aria-label="Elegir mapa y fecha"
+            aria-label={t("Elegir mapa y fecha", "Choose a map and date")}
             value={mapId(epoch)}
             onChange={(e) => change(epochById.get(e.currentTarget.value)!)}
           >
@@ -144,8 +159,8 @@ export function Timeline({
         <button className="era-title" aria-expanded={reading} onClick={() => read(!reading)}>
           <span>{epoch.name}</span>
           <small>
-            {epoch.regional && "EE. UU. · "}
-            {reading ? "Ocultar contexto" : "Contexto y fuente"}
+            {epoch.regional && t("EE. UU. · ", "US · ")}
+            {reading ? t("Ocultar contexto", "Hide context") : t("Contexto y fuente", "Context and source")}
           </small>
         </button>
         {epoch.year !== 0 && (
@@ -153,16 +168,21 @@ export function Timeline({
             className="compare"
             aria-pressed={state.compare}
             onClick={() => state.setCompare(!state.compare)}
-            aria-label="Comparar con las fronteras actuales"
+            aria-label={t("Comparar con las fronteras actuales", "Compare with today’s borders")}
           >
             <i />
-            Comparar <span>con hoy</span>
+            {t("Comparar", "Compare")} <span>{t("con hoy", "with today")}</span>
           </button>
         )}
-        <IconButton label="Copiar enlace histórico" tip="top" className="bare share-time" onClick={copy}>
+        <IconButton
+          label={t("Copiar enlace histórico", "Copy link to this map")}
+          tip="top"
+          className="bare share-time"
+          onClick={copy}
+        >
           <Link2 size={16} />
         </IconButton>
-        <Close label="Salir del mapa histórico" onClick={close} />
+        <Close label={t("Salir del mapa histórico", "Leave the historical map")} onClick={close} />
       </div>
       {reading && (
         <Context
@@ -180,11 +200,13 @@ export function Timeline({
       {epoch.regional && epoch.year === 1783 && (
         <label className="thirteen-select">
           <span>
-            {thirteen.find(([name]) => name === state.overlay.territory)?.[0] ?? "Explorar los trece estados"}
+            {(thirteen.some(([name]) => name === state.overlay.territory) &&
+              nameOf(state.overlay.territory!)) ||
+              t("Explorar los trece estados", "Explore the thirteen states")}
           </span>
           <ChevronDown size={14} aria-hidden />
           <select
-            aria-label="Explorar los trece estados"
+            aria-label={t("Explorar los trece estados", "Explore the thirteen states")}
             value=""
             onChange={(e) => {
               if (!e.currentTarget.value) return
@@ -193,11 +215,11 @@ export function Timeline({
             }}
           >
             <option disabled value="">
-              Selecciona un estado
+              {t("Selecciona un estado", "Choose a state")}
             </option>
             {thirteen.map(([name], i) => (
               <option key={name} value={i}>
-                {name}
+                {nameOf(name)}
               </option>
             ))}
           </select>
@@ -206,7 +228,7 @@ export function Timeline({
       <div className="time-scrub">
         <IconButton
           className="bare"
-          label="Época anterior"
+          label={t("Época anterior", "Earlier map")}
           tip="none"
           disabled={idx === 0}
           onClick={() => change(dates[idx - 1])}
@@ -220,7 +242,7 @@ export function Timeline({
             ))}
           </div>
           <input
-            aria-label="Año del mapa"
+            aria-label={t("Año del mapa", "Year of the map")}
             type="range"
             min={0}
             max={dates.length - 1}
@@ -236,7 +258,7 @@ export function Timeline({
                 <button
                   onClick={() => change(e)}
                   key={e.year}
-                  aria-label={"Mapa de " + yearLabel(e.year)}
+                  aria-label={t("Mapa de ", "Map of ") + yearLabel(e.year)}
                   aria-pressed={idx === i}
                   style={{ left: (i / (dates.length - 1)) * 100 + "%" }}
                   className={"level-" + level}
@@ -249,7 +271,7 @@ export function Timeline({
         </div>
         <IconButton
           className="bare"
-          label="Época siguiente"
+          label={t("Época siguiente", "Later map")}
           tip="none"
           disabled={idx === dates.length - 1}
           onClick={() => change(dates[idx + 1])}
@@ -261,23 +283,33 @@ export function Timeline({
       <div role="status" className="time-hint">
         {loading ? (
           state.error ? (
-            <button onClick={state.retry}>No se pudo leer el mapa. Reintentar</button>
+            <button onClick={state.retry}>
+              {t("No se pudo leer el mapa. Reintentar", "The map could not be loaded. Try again")}
+            </button>
           ) : (
-            "Cargando el mapa…"
+            t("Cargando el mapa…", "Loading the map…")
           )
         ) : !epoch.year ? (
-          "Atlas actual · Pulsa una frontera para ver su historia"
+          t(
+            "Atlas actual · Pulsa una frontera para ver su historia",
+            "Today’s atlas · Select a border to see its history",
+          )
         ) : (
           <>
-            <b>{state.spot ? (name ?? "Sin territorio registrado") : "Pulsa un territorio"}</b> ·{" "}
+            <b>
+              {state.spot
+                ? (name ?? t("Sin territorio registrado", "No recorded territory"))
+                : t("Pulsa un territorio", "Select a territory")}
+            </b>{" "}
+            ·{" "}
             {epoch.regional
-              ? "EE. UU. · 31 de diciembre"
+              ? t("EE. UU. · 31 de diciembre", "US · 31 December")
               : epoch.year < 1886
-                ? "Límites aproximados y regiones culturales"
+                ? t("Límites aproximados y regiones culturales", "Approximate limits and cultural regions")
                 : epoch.year === 1914
-                  ? "1 de junio"
-                  : "31 de diciembre"}
-            {state.compare && <span> · Hoy en azul</span>}
+                  ? t("1 de junio", "1 June")
+                  : t("31 de diciembre", "31 December")}
+            {state.compare && <span> {t("· Hoy en azul", "· Today in blue")}</span>}
           </>
         )}
       </div>

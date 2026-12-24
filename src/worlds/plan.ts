@@ -1,3 +1,4 @@
+import { t } from "../i18n.ts"
 import { clamp } from "../geo.ts"
 import { everyChoice, keyOf, natural } from "./rules.ts"
 import type { Choice } from "./rules.ts"
@@ -47,7 +48,7 @@ export function readPlan(hash: string, codes: (code: string) => boolean): Plan {
       if (!Number.isFinite(y) || !Number.isFinite(x)) continue
       plan.founded = [
         ...plan.founded,
-        { name: name || "País nuevo", lat: clamp(y, -89, 89), lon: clamp(x, -180, 180) },
+        { name: name || t("País nuevo", "New country"), lat: clamp(y, -89, 89), lon: clamp(x, -180, 180) },
       ]
     }
   }
