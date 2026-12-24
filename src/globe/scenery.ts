@@ -55,6 +55,40 @@ function crown(rings: [number, number][], sides: number, wobble: number) {
   geometry.computeVertexNormals()
   return geometry
 }
+/** Rounded heads of leaves of different sizes, joined into one crown. */
+function clump(heads: [x: number, y: number, z: number, radius: number][]) {
+  const vertices: number[] = [],
+    normals: number[] = [],
+    index: number[] = []
+  const sides = 5
+  heads.forEach(([x, y, z, radius], h) => {
+    const base = vertices.length / 3
+    const add = (a: number, tall: number) => {
+      const n: Vector = [
+        Math.cos(a) * Math.sqrt(1 - tall * tall),
+        Math.sin(a) * Math.sqrt(1 - tall * tall),
+        tall,
+      ]
+      const r = radius * (0.86 + 0.28 * scatter(Math.round(a * 9), Math.round(tall * 9), h))
+      vertices.push(x + n[0] * r, y + n[1] * r, z + n[2] * r)
+      normals.push(...n)
+    }
+    for (const [j, tall] of [-0.55, 0.32].entries())
+      for (let i = 0; i < sides; i++) add(((i + j * 0.5 + h * 0.3) * 2 * Math.PI) / sides, tall)
+    add(0, 1)
+    for (let i = 0; i < sides; i++) {
+      const next = (i + 1) % sides
+      index.push(base + i, base + next, base + sides + i)
+      index.push(base + next, base + sides + next, base + sides + i)
+      index.push(base + sides + i, base + sides + next, base + 2 * sides)
+    }
+  })
+  const geometry = new BufferGeometry()
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array(vertices), 3))
+  geometry.setAttribute("normal", new BufferAttribute(new Float32Array(normals), 3))
+  geometry.setIndex(index)
+  return geometry
+}
 const shapes = () => ({
   pine: crown(
     [
@@ -66,17 +100,12 @@ const shapes = () => ({
     6,
     0.35,
   ),
-  broad: crown(
-    [
-      [0.1, 0],
-      [0.42, 0.22],
-      [0.52, 0.52],
-      [0.33, 0.84],
-      [0.0, 0.97],
-    ],
-    6,
-    0.45,
-  ),
+  broad: clump([
+    [0, 0, 0.5, 0.42],
+    [0.26, 0.1, 0.34, 0.3],
+    [-0.2, 0.2, 0.38, 0.29],
+    [-0.04, -0.27, 0.31, 0.29],
+  ]),
 })
 
 const plantVertex = `
@@ -252,7 +281,14 @@ function glider() {
 }
 
 type Uniforms = { sun: { value: Vector3 }; grain: { value: unknown } }
-type Patch = { meshes: Mesh[]; place: Position; ground: number; hour: Vector3; scale: number }
+type Patch = {
+  meshes: Mesh[]
+  place: Position
+  ground: number
+  hour: Vector3
+  scale: number
+  revision: number
+}
 
 const LEVEL = 16
 const PER_SIDE = 25
@@ -397,6 +433,8 @@ export class Scenery {
         const same =
           Math.abs(tiles.elevation(old.place) - old.ground) < 0.0015 &&
           old.scale === view.verticalScale &&
+          // A hill that arrived late may now shade this wood.
+          (old.revision === tiles.revision || tiles.streaming) &&
           old.hour.distanceToSquared(sun) < 0.002
         if (same) continue
       }
@@ -436,6 +474,8 @@ export class Scenery {
         const p = fromWorld((i + (u + 0.5) / 3) / n, (j + (v + 0.5) / 3) / n)
         shade.push(lit(p, tiles.elevation(p) + 0.01))
       }
+    // Trees stand tallest where it is warm and wet all year.
+    const lush = Math.abs(place.lat) < 27 && ground < 0.6 ? 1.15 : 0.72
     const cold = Math.abs(place.lat) * 60 + ground * 1000 > 3300 && Math.abs(place.lat) > 23
     for (let v = 0; v < count; v++)
       for (let u = 0; u < count; u++) {
@@ -451,7 +491,7 @@ export class Scenery {
         const km = tiles.elevation(p) * scale
         const at = unit(p.lon, p.lat)
         const size =
-          (kind === "tree" ? 0.013 + 0.012 * scatter(gx, gy, 4) : 0.004 + 0.003 * chance) *
+          (kind === "tree" ? (0.013 + 0.012 * scatter(gx, gy, 4)) * lush : 0.003 + 0.003 * chance) *
           (this.sparse ? 1.5 : 1)
         const list = cold && kind === "tree" && chance < 0.86 ? kinds.pine : kinds.broad
         for (let k = 0; k < 3; k++) list.push(at[k] * (R + km) - up[k] * R)
@@ -500,7 +540,7 @@ export class Scenery {
       this.group.add(mesh)
       meshes.push(mesh)
     }
-    return { meshes, place, ground, scale, hour: sun.clone() }
+    return { meshes, place, ground, scale, hour: sun.clone(), revision: tiles.revision }
   }
 
   // A translucent wall stands on the drawn line. Unlike a stripe on the map
@@ -544,14 +584,7 @@ export class Scenery {
         }
         if (previous >= 0)
           for (const o of [0, 1])
-            index.push(
-              previous + o,
-              a + o,
-              previous + o + 1,
-              a + o,
-              a + o + 1,
-              previous + o + 1,
-            )
+            index.push(previous + o, a + o, previous + o + 1, a + o, a + o + 1, previous + o + 1)
         previous = a
       }
       for (let i = 1; i < line.length; i++) {
@@ -560,7 +593,7 @@ export class Scenery {
           dy = line[i][1] - y
         const length = Math.hypot(dx * cos, dy) * RAD * R
         // Walk in steps that widen with the distance to the eye.
-        for (let at = 0; at < length; ) {
+        for (let at = 0; at < length;) {
           const t = at / length
           const lon = x + dx * t,
             lat = y + dy * t

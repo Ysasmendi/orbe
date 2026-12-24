@@ -571,7 +571,12 @@ export class GlobeRenderer implements Painter {
         p.opticalEdges.value.fromArray(transitionEdges(cell, satellite))
       } else p.opticalCrop.value.set(0, 0, 0)
       const skirt = layers.relief ? Math.min(68, Math.max(3, range * 0.018)) : Math.max(0.05, range * 0.0005)
-      if (fine) p.skirtDepth.value.fromArray(skirtEdges(cell, joined)).multiplyScalar(skirt)
+      // Near the ground each patch has its own origin, and rounding leaves
+      // pinholes along shared edges. A lip of two metres is enough there.
+      if (fine)
+        p.skirtDepth.value.fromArray(
+          skirtEdges(cell, joined).map((need) => (need ? skirt : p.anchorLat.value.z && 0.002)),
+        )
       else p.skirtDepth.value.setScalar(skirt)
     }
     for (let i = this.visible.length; i < this.pool.length; i++) {

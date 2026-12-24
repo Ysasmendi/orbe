@@ -19,6 +19,14 @@ import type { Pose, Viewport, Panorama } from "./globe/camera"
 import { sunBearing } from "./globe/lighting"
 import { Flight } from "./ui/Flight"
 import { Expedition } from "./globe/flight"
+import { Pilot, SPEEDS, readSpot } from "./globe/pilot"
+import type { Spot } from "./globe/pilot"
+import { fetchProse, routeById, trackOf } from "./flights"
+import type { Note } from "./flights"
+import { borderTrack, heading } from "./flights/track"
+import { fetchBook } from "./records"
+import { Cockpit, FlightLibrary } from "./ui/Pilot"
+import { t } from "./i18n"
 import type { Stop } from "./records"
 import { Tracer } from "./globe/tracer"
 import { nameSpots, readTrace, routeOf, writeTrace } from "./trace"
@@ -59,7 +67,17 @@ import type { Discovery, Group } from "./layers"
 import type { Point, Position } from "./geo"
 
 type WindowName =
-  "layers" | "settings" | "search" | "music" | "legend" | "catalog" | "help" | "method" | "stories" | "trace"
+  | "layers"
+  | "settings"
+  | "search"
+  | "music"
+  | "legend"
+  | "catalog"
+  | "help"
+  | "method"
+  | "stories"
+  | "trace"
+  | "pilot"
 type Hover = Parameters<ConstructorParameters<typeof Globe>[3]["hover"]>[0]
 const startPose = { ...HOME, bearing: 0, tilt: 0, range: 23500 }
 const savedList = () => {
@@ -146,6 +164,9 @@ export default function App() {
     tracer?.subscribe ?? quiet,
     tracer ? () => !!tracer.snapshot().result : nothing,
   )
+  const [air, setAir] = useState<{ pilot: Pilot; id: string; title: string; notes: (Note | undefined)[] }>()
+  const boarding = useRef<object>(undefined)
+  const daylight = useRef<Layers | undefined>(undefined)
   const [attempts, setAttempts] = useState(savedAttempts)
   const [lab, setLab] = useState<Lab>()
   const [site, setSite] = useState<Position>()
@@ -469,6 +490,8 @@ export default function App() {
   }
 
   function stopExpedition() {
+    boarding.current = undefined
+    stopPilot()
     stopTrace()
     stopWorld()
     const globe = map.current
@@ -479,11 +502,118 @@ export default function App() {
     }
   }
 
+  function stopPilot() {
+    if (!air) return
+    map.current?.board()
+    setAir(undefined)
+    const before = daylight.current
+    daylight.current = undefined
+    if (before)
+      setLayers((now) => ({ ...now, hour: before.hour, relief: before.relief, contours: before.contours }))
+  }
+  /** Sit someone at the controls: on one of the nine routes, along any
+   * border by its two codes, or anywhere with "libre". */
+  function startPilot(id: string, spot?: Spot) {
+    const globe = map.current
+    if (!globe || !atlas) return false
+    const route = routeById.get(id)
+    const border = Object.hasOwn(atlas.borders, id) ? atlas.borders[id] : undefined
+    if (!route && !border && !(id === "libre" && spot)) return false
+    if (!globe.hardware) {
+      dismiss()
+      setHash("#volar")
+      setPanel("pilot")
+      return true
+    }
+    interrupt()
+    stopExpedition()
+    close()
+    world.reset()
+    setHover(undefined)
+    setDisplay("visible")
+    setTarget(undefined)
+    setTrail([])
+    setShown(types)
+    setEnabled(true)
+    const track = route
+      ? trackOf(route, atlas)
+      : border && borderTrack(border, 0.38, 2.2, spot, undefined, 0.3).track
+    const start = spot ?? { ...track!.at(0), bearing: track!.bearing(0) }
+    const names = Object.values(atlas.landscapes)
+      .filter((p) => p.span < 260 && !/^(?:Isla|Archipi|Mar|Golfo|Bah|Estrecho|Ciudad)/.test(p.landform))
+      .map((p) => ({ lon: p.lon, lat: p.lat, name: p.name, reach: clamp(p.span * 0.55, 9, 42) }))
+    const take = (stops: (Position & { name: string })[], notes: (Note | undefined)[]) => {
+      if (map.current !== globe) return
+      const pilot = new Pilot(
+        start,
+        { ground: globe.ground, country: globe.countryAt },
+        track,
+        stops,
+        route ? SPEEDS.usual : 900,
+      )
+      daylight.current ??= layers
+      setLayers((now) => ({
+        ...now,
+        relief: true,
+        contours: false,
+        cycle: false,
+        hour: route?.hour ?? now.hour,
+      }))
+      globe.board(pilot, names)
+      setAir({ pilot, id, notes, title: route?.title ?? border?.title ?? t("Vuelo libre", "Free flight") })
+      setHash("#volar/" + id)
+    }
+    const token = (boarding.current = {})
+    const ready = () => boarding.current === token
+    if (route)
+      fetchProse()
+        .then((prose) => {
+          if (!ready()) return
+          const list = route.milestones.map((m) => prose[route.id][m.id])
+          take(
+            route.milestones.map((m, i) => ({ lon: m.lon, lat: m.lat, name: list[i].place })),
+            list,
+          )
+        })
+        .catch(() => ready() && notify(t("No se pudo abrir el vuelo", "The flight could not be opened")))
+    else if (border)
+      fetchBook("chronicles")
+        .then((book) => {
+          const record = book[border.pair]
+          return (record?.events ?? []).flatMap(([when, text]) => {
+            const place = record.places?.[when]
+            const [source, link] = record.documents?.[when] ?? ["", ""]
+            return place ? [{ place, note: { when, place: place.name, text, source, link } }] : []
+          })
+        })
+        .catch(() => [])
+        .then((list) => {
+          if (ready())
+            take(
+              list.map((e) => e.place),
+              list.map((e) => e.note),
+            )
+        })
+    else take([], [])
+    return true
+  }
+  function finishPilot() {
+    stopPilot()
+    changeHash()
+  }
+  function shiftLight() {
+    // Dawn, morning, noon, afternoon and dusk, in turn.
+    const steps = [6.7, 9, 12.5, 16.5, 17.6]
+    setLayers((now) => ({ ...now, cycle: false, hour: steps.find((h) => h > now.hour + 0.1) ?? steps[0] }))
+  }
+
   function flyBorder(pair: string, section?: number, distance?: number, options?: string, stop?: Stop) {
     const globe = map.current,
       border = atlas?.borders[pair]
     if (!globe || !border) return
     interrupt()
+    boarding.current = undefined
+    stopPilot()
     stopTrace()
     stopWorld()
     close()
@@ -505,6 +635,14 @@ export default function App() {
       if (!expedition.playing && map.current?.expedition === expedition) setHash(expedition.link())
     })
   }, [expedition])
+  /** Change from watching a flight to steering it, at the same place. */
+  function pilotFlight() {
+    if (!expedition) return
+    const { course, distance } = expedition
+    const { lon, lat } = course.at(distance)
+    const next = course.at(Math.min(course.length, distance + 1))
+    startPilot(course.border.pair, { lon, lat, bearing: heading({ lon, lat }, next) })
+  }
   function reopenFlight(link: string) {
     const [, id, value, options] = link.split("/")
     if (!atlas || !Object.hasOwn(atlas.borders, id)) return false
@@ -795,6 +933,14 @@ export default function App() {
       return
     }
     if (hash.startsWith("#vuelo/") && reopenFlight(hash)) return
+    if (hash === "#volar") {
+      dismiss()
+      setDisplay("visible")
+      setHash(hash)
+      setPanel("pilot")
+      return
+    }
+    if (root === "#volar" && startPilot(key, readSpot(values))) return
     if (hash === "#traza") {
       dismiss()
       setHash(hash)
@@ -868,7 +1014,8 @@ export default function App() {
       panel === "help" ||
       panel === "method" ||
       panel === "stories" ||
-      panel === "trace"
+      panel === "trace" ||
+      panel === "pilot"
     )
       return
     const outside = (e: PointerEvent) => {
@@ -922,6 +1069,7 @@ export default function App() {
   async function copy() {
     if (epoch) setHash(timeHash(epoch))
     if (expedition) setHash(expedition.link())
+    if (air) setHash("#volar/" + air.id + "/" + air.pilot.spot())
     await writeClipboard(location.href, "Enlace copiado")
   }
 
@@ -1014,7 +1162,8 @@ export default function App() {
         panel === "method" ||
         panel === "help" ||
         panel === "stories" ||
-        panel === "trace"
+        panel === "trace" ||
+        panel === "pilot"
       if (tracer && !isDialog && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault()
         tracer.undo()
@@ -1025,6 +1174,7 @@ export default function App() {
       if (k === "escape") {
         if (hidden) hide()
         else if (panel) close()
+        else if (air) finishPilot()
         else if (tracer) leaveTrace()
         else if (site) setSite(undefined)
         else if (lab?.snapshot().founding) lab.setFounding(false)
@@ -1036,6 +1186,8 @@ export default function App() {
         return
       }
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
+      // The cockpit listens to every other key.
+      if (air && !["h", "m", "f"].includes(k)) return
       if (lab && k === " " && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault()
         lab.play()
@@ -1095,6 +1247,7 @@ export default function App() {
         (epoch ? " history-mode" : "") +
         (scene ? " story-mode" : "") +
         (expedition ? " on-flight" : "") +
+        (air ? " on-pilot" : "") +
         (hidden ? " cinema" : "") +
         (layers.motion ? " moving" : "") +
         (panel === "search" ? " searching" : "") +
@@ -1206,7 +1359,7 @@ export default function App() {
             }}
           />
         )}
-        {!sheet && !expedition && !tracer && !lab && (
+        {!sheet && !expedition && !tracer && !lab && !air && (
           <LayerDock
             state={world}
             open={panel === "layers"}
@@ -1243,7 +1396,34 @@ export default function App() {
             go={startTrace}
           />
         )}
-        {tracer && traced ? (
+        {atlas && panel === "pilot" && (
+          <FlightLibrary
+            atlas={atlas}
+            hardware={hardware}
+            close={() => {
+              if (location.hash === "#volar") changeHash()
+              close()
+            }}
+            go={(route) => startPilot(route.id)}
+            here={
+              !air && pose.range < 400 && map.current
+                ? () => startPilot("libre", { lat: pose.lat, lon: pose.lon, bearing: pose.bearing })
+                : undefined
+            }
+          />
+        )}
+        {air && atlas ? (
+          <Cockpit
+            key={air.id}
+            {...air}
+            atlas={atlas}
+            blocked={windows}
+            close={finishPilot}
+            copy={copy}
+            library={() => setPanel("pilot")}
+            light={shiftLight}
+          />
+        ) : tracer && traced ? (
           <TraceResult
             key={tracer.route.border.pair}
             tracer={tracer}
@@ -1303,6 +1483,7 @@ export default function App() {
             flight={expedition}
             read={(event) => visit({ kind: "border", id: expedition.course.border.pair, event })}
             close={finishFlight}
+            pilot={hardware ? pilotFlight : undefined}
             copy={copy}
           />
         ) : epoch ? (

@@ -144,6 +144,15 @@ export async function raster(
   }
 }
 
+/** Some of the finest public height tiles have holes, along the Greenwich
+ * meridian for one, stored as absurd depths. No dry land lies this low. */
+export function hasVoid({ rgba }: Pixels, z: number) {
+  const least = z < 12 ? -11500 : -450
+  for (let i = 0; i < rgba.length; i += 4) if (rgba[i] * 256 + rgba[i + 1] - 32768 < least) return true
+  return false
+}
+class VoidTile extends Error {}
+
 /** Bounds CPU memory and GPU lifetime together. Never queue a pyramid on a flyby. */
 export class TileCache {
   readonly mesh = new RegionalMesh()
@@ -164,6 +173,7 @@ export class TileCache {
   private cache = new Map<string, Tile>()
   private pending: Request[] = []
   private failed = new Map<string, number>()
+  private voids = new Set<string>()
   private errors = { dem: 0, cover: 0, optical: 0 }
   private retryAfter = { dem: 0, cover: 0, optical: 0 }
   private life = new AbortController()
@@ -321,8 +331,9 @@ export class TileCache {
     // Keep an already decoded parent when a flight or a zoom changes the
     // mesh. During a network outage this also reuses bundled regional maps.
     const request = (cell: Cell, priority: number, type: "cover" | "dem" | "optical") => {
-      const start = cell.z - (type === "cover" ? 1 : 0)
+      let start = cell.z - (type === "cover" ? 1 : 0)
       const prefix = type === "dem" ? "" : type + "/"
+      while (start > 7 && this.voids.has(prefix + ancestor(cell, start))) start--
       const id = prefix + ancestor(cell, start)
       put(id, priority, type)
       if (this.cache.has(id)) return
@@ -406,7 +417,13 @@ export class TileCache {
                   bundled ?? "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/" + id + ".png",
                   signal,
                   true,
-                ).then((height) => ({ height, id, remote: true }))
+                ).then((height) => {
+                  if (!bundled && hasVoid(height.data!, Number(id.split("/")[0]))) {
+                    height.bitmap.close()
+                    throw new VoidTile()
+                  }
+                  return { height, id, remote: true }
+                })
               : Promise.all([
                   raster(url + ".webp", signal),
                   raster(url + "-h.webp", signal, this.readHeight),
@@ -428,7 +445,12 @@ export class TileCache {
           trimTileCache(this.cache, this.wanted, this.budget, this.drop)
           this.invalidate()
         })
-        .catch(() => {
+        .catch((error) => {
+          if (error instanceof VoidTile) {
+            this.voids.add(id)
+            this.invalidate()
+            return
+          }
           if (signal.aborted && signal.reason !== "timeout") return
           this.failed.set(id, performance.now() + 45000)
           if (!bundled && type !== "local" && ++this.errors[type] >= 5)
