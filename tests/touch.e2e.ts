@@ -121,7 +121,7 @@ test("one finger zooms after a double tap and two quick fingers step back", asyn
   await expect(nearby(page)).toHaveCount(0)
   await hand.touch("touchStart", [195, 400])
   await hand.touch("touchEnd")
-  await drag(page, hand, [195, 400], [195, 560], 60)
+  await drag(page, hand, [195, 400], [195, 640], 60)
   await expect(nearby(page)).toBeVisible()
   await expect(page.locator(".details")).toHaveCount(0)
   await page.waitForTimeout(700)

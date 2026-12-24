@@ -630,7 +630,7 @@ export class Globe {
       !grip &&
       !this.pointers.size &&
       !!this.lastTap &&
-      performance.now() - this.lastTap.time < 300 &&
+      e.timeStamp - this.lastTap.time < 300 &&
       Math.hypot(pt.x - this.lastTap.point.x, pt.y - this.lastTap.point.y) < 40
     if (quick) clearTimeout(this.pickTimeout)
     this.node.setPointerCapture(e.pointerId)
@@ -639,7 +639,7 @@ export class Globe {
       ...pt,
       id: e.pointerId,
       start: pt,
-      started: performance.now(),
+      started: e.timeStamp,
       orbit,
       pen,
       grip,
@@ -652,7 +652,7 @@ export class Globe {
       // Two quick fingers that touch and leave step back from the map.
       this.twoFingers =
         this.pointers.size === 2 && a.touch && !a.moved && b.started - a.started < 200
-          ? { time: b.started, center: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }
+          ? { time: e.timeStamp, center: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }
           : undefined
       this.pinching.t = 0
       this.gesture = undefined
@@ -677,7 +677,7 @@ export class Globe {
       ...pt,
       id: e.pointerId,
       start: pt,
-      started: performance.now(),
+      started: e.timeStamp,
       orbit: e.button !== 0 || e.shiftKey || e.ctrlKey || this.pointers.size > 0,
       touch: e.pointerType === "touch",
       moved: false,
@@ -773,7 +773,7 @@ export class Globe {
     if (!original.moved) this.stopTap()
     if (original.quick) {
       original.moved = true
-      this.rig.pinch(Math.exp(clamp((original.y - point.y) * 0.0085, -0.5, 0.5)), original.start, 0)
+      this.rig.pinch(Math.exp(clamp((original.y - point.y) * 0.0085, -2, 2)), original.start, 0)
       Object.assign(original, point)
       this.lastMove = performance.now()
       this.redraw()
@@ -857,7 +857,7 @@ export class Globe {
     if (this.pilot || this.pointers.size || p.orbit) return
     const two = this.twoFingers
     this.twoFingers = undefined
-    if (two && now - two.time < 320) return this.zoom(1 / 0.43, two.center)
+    if (two && e.timeStamp - two.time < 320) return this.zoom(1 / 0.43, two.center)
     if (p.spent || (p.quick && p.moved)) return
     if (this.board && !p.moved) {
       const at = this.point(e)
@@ -885,7 +885,7 @@ export class Globe {
     const point = this.point(e)
     if (
       this.lastTap &&
-      now - this.lastTap.time < 300 &&
+      e.timeStamp - this.lastTap.time < 300 &&
       Math.hypot(point.x - this.lastTap.point.x, point.y - this.lastTap.point.y) < 20
     ) {
       clearTimeout(this.pickTimeout)
@@ -893,7 +893,8 @@ export class Globe {
       this.zoom(0.43, point)
       return
     }
-    this.lastTap = { point, time: now }
+    // The contact's own time: a slow frame delivers events late.
+    this.lastTap = { point, time: e.timeStamp }
     clearTimeout(this.pickTimeout)
     this.pickTimeout = setTimeout(() => {
       if (this.expedition || this.tracer) return
