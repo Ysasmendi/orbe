@@ -290,7 +290,7 @@ test("drawn borders join the collection and fill the ranks", () => {
     ["ESP-FRA", 3],
     ["LAO-THA", 2],
   ])
-  assert.deepEqual([shelf.perRegion.Europa[0], shelf.perRegion.Asia[0], shelf.perRegion.África[0]], [1, 1, 0])
+  assert.deepEqual([shelf.perRegion.europa[0], shelf.perRegion.asia[0], shelf.perRegion.africa[0]], [1, 1, 0])
   assert.equal(rankOf(0).name, "Aprendiz")
   assert.equal(rankOf(all.length).next, undefined)
   const { fresh, log: after } = award({ log, shelf, day: 3 })

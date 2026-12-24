@@ -14,6 +14,16 @@ export default defineConfig({
     viewport: { width: 1180, height: 760 },
     reducedMotion: "reduce",
     locale: "es-ES",
+    // A returning visitor. The first visit has its own test.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: "http://127.0.0.1:4173",
+          localStorage: [{ name: "orbe:visited", value: "true" }],
+        },
+      ],
+    },
     screenshot: "only-on-failure",
     launchOptions: {
       executablePath:

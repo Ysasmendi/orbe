@@ -6,9 +6,9 @@ const powers = new Set(["FRA", "GBR", "ESP", "PRT", "DEU", "ITA", "NLD", "BEL", 
 // The papers may be in Spanish or in English, so both are here.
 const powerNames: Record<string, string[]> = {
   FRA: same("Francia|France").split("|"),
-  GBR: names(
+  GBR: same(
     "Gran Bretaña|Reino Unido|Londres|Imperio Británico|Great Britain|Britain|United Kingdom|London",
-  ),
+  ).split("|"),
   ESP: same("España|Monarquía Hispánica|Spain").split("|"),
   PRT: same("Portugal").split("|"),
   DEU: same("Alemania|Imperio Alemán|Germany").split("|"),

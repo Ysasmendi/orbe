@@ -33,6 +33,39 @@ const worldPage = `<!doctype html>
 </html>
 `
 
+/** The page of a challenge, in the language of whoever sends it. */
+const expeditionPage = (lang: "es" | "en") => {
+  const english = lang === "en"
+  const file = english ? "expedition.html" : "expedicion.html"
+  const title = english ? "Could you tell where you are?" : "¿Sabrías decir dónde estás?"
+  const text = english
+    ? "You are left beside a border without a name. Work out where you are and why the line runs there."
+    : "Te dejan junto a una frontera sin nombre. Averigua dónde estás y por qué la línea va por ahí."
+  const target = (english ? "./en.html" : "./") + "#expedicion"
+  return `<!doctype html>
+<html lang="${lang}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title} · Orbe</title>
+<meta name="description" content="${text}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="${english ? "en_GB" : "es_ES"}">
+<meta property="og:site_name" content="Orbe">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${text}">
+<meta property="og:url" content="${site}${file}">
+<meta property="og:image" content="${site}expedicion.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script>location.replace("${target}" + (/^#[\\w-]+$/.test(location.hash) ? "/reto/" + location.hash.slice(1) : ""))</script>
+</head>
+<body style="background:#050914;color:#fcf4e2;font-family:sans-serif">
+<p><a style="color:#efca91" href="${target}">${english ? "Open the challenge in Orbe" : "Abrir el reto en Orbe"}</a></p>
+</body>
+</html>
+`
+}
+
 /** Whatever follows # never reaches a server, so every shared address had
  * the same preview. Write one small page per border that names it and then
  * sends the visitor on to the globe, keeping the drawing in the link. */
@@ -42,6 +75,8 @@ export function previewPages(): Plugin {
     apply: "build",
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "mundo.html", source: worldPage })
+      this.emitFile({ type: "asset", fileName: "expedicion.html", source: expeditionPage("es") })
+      this.emitFile({ type: "asset", fileName: "expedition.html", source: expeditionPage("en") })
       const atlas = unpack(read("countries"), read("borders"))
       for (const border of Object.values(atlas.borders)) {
         if (!routeOf(border)) continue
