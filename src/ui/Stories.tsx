@@ -13,7 +13,9 @@ import {
   Play,
   Route,
 } from "lucide-react"
+import { t } from "../i18n"
 import { relatedStory, stories, visibleTracks } from "../stories"
+import { prose } from "../prose"
 import { references } from "../stories/sources"
 import { period } from "../stories/model"
 import type { Scene, Story } from "../stories/model"
@@ -21,7 +23,11 @@ import art from "../stories/art.json"
 import { Close, Dialog, IconButton } from "./common"
 import type { Viewport } from "../globe/camera"
 
-const picture = (book: Story) => art[book.id as keyof typeof art]
+const picture = (book: Story) => {
+  const work = art[book.id as keyof typeof art]
+  const [title = work.title, author = work.author] = prose?.art[book.id] ?? []
+  return { ...work, title, author }
+}
 function Cover({ book }: { book: Story }) {
   return (
     <img
@@ -37,10 +43,10 @@ type Browse = { go: (value: Scene) => void; close: () => void }
 
 export function StoryLibrary({ scene, go, close }: Browse & { scene?: Scene }) {
   return (
-    <Dialog title="Relatos históricos" onClose={close} className="story-library">
+    <Dialog title={t("Relatos históricos", "Stories from history")} onClose={close} className="story-library">
       <div className="dialog-heading">
-        <h2>Relatos históricos</h2>
-        <Close label="Cerrar los relatos" onClick={close} />
+        <h2>{t("Relatos históricos", "Stories from history")}</h2>
+        <Close label={t("Cerrar los relatos", "Close stories")} onClick={close} />
       </div>
       <div className="book-shelf">
         {stories.map((book) => {
@@ -59,8 +65,11 @@ export function StoryLibrary({ scene, go, close }: Browse & { scene?: Scene }) {
                 <strong>{book.title}</strong>
                 <small>
                   {current
-                    ? "Continuar · " + (scene.index + 1) + " de " + book.stops.length
-                    : book.stops.length + " paradas"}
+                    ? t("Continuar · ", "Continue · ") +
+                      (scene.index + 1) +
+                      t(" de ", " of ") +
+                      book.stops.length
+                    : book.stops.length + t(" paradas", " stops")}
                 </small>
               </div>
             </button>
@@ -150,7 +159,9 @@ export function StoryReader({
     }
   }, [layout, scene])
   const routeLabel =
-    book.id === "ruta-de-la-plata" ? "Ver la travesía del Pacífico" : "Ver el recorrido en el mapa"
+    book.id === "ruta-de-la-plata"
+      ? t("Ver la travesía del Pacífico", "See the Pacific crossing")
+      : t("Ver el recorrido en el mapa", "See the route on the map")
   const route = () => {
     if (getComputedStyle(reader.current!.parentElement!).display === "flex") showPreview(scene)
     overview()
@@ -159,32 +170,37 @@ export function StoryReader({
     <section
       ref={reader}
       className={"story-reader glass" + (short ? " folded" : "")}
-      aria-label="Relato histórico"
+      aria-label={t("Relato histórico", "Story")}
       data-window
     >
       <header className="reader-cover">
         <Cover book={book} />
         <div className="reader-actions">
-          <button onClick={library} aria-label="Ver todos los relatos">
-            <BookOpen size={15} /> Relatos
+          <button onClick={library} aria-label={t("Ver todos los relatos", "See all stories")}>
+            <BookOpen size={15} /> {t("Relatos", "Stories")}
           </button>
           <a
             title={cover.title + " · " + cover.author}
-            aria-label={"Ver ilustración · " + cover.title + " · " + cover.author}
+            aria-label={t("Ver ilustración · ", "See illustration · ") + cover.title + " · " + cover.author}
             href={cover.url}
             rel="noreferrer"
             target="_blank"
           >
             <ImageIcon size={15} />
           </a>
-          <IconButton label="Copiar enlace de la parada" className="bare" tip="none" onClick={copy}>
+          <IconButton
+            label={t("Copiar enlace de la parada", "Copy link to this stop")}
+            className="bare"
+            tip="none"
+            onClick={copy}
+          >
             <Link2 size={16} />
           </IconButton>
           <IconButton
             className="bare"
             tip="none"
             aria-expanded={!short}
-            label={short ? "Ampliar relato" : "Reducir relato"}
+            label={short ? t("Ampliar relato", "Expand story") : t("Reducir relato", "Collapse story")}
             onClick={() => {
               showPreview(undefined)
               fold(!short)
@@ -192,7 +208,7 @@ export function StoryReader({
           >
             {short ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
           </IconButton>
-          <Close label="Cerrar relato" onClick={close} />
+          <Close label={t("Cerrar relato", "Close story")} onClick={close} />
         </div>
         <h2>{book.title}</h2>
       </header>
@@ -210,12 +226,12 @@ export function StoryReader({
             <span>{stop.date}</span>
             {overflow && (
               <button
-                aria-label="Ver fuentes y enlaces"
+                aria-label={t("Ver fuentes y enlaces", "See sources and links")}
                 onClick={() => {
                   if (body.current) body.current.scrollTop = body.current.scrollHeight
                 }}
               >
-                Enlaces <ChevronDown size={13} />
+                {t("Enlaces", "Links")} <ChevronDown size={13} />
               </button>
             )}
           </div>
@@ -232,12 +248,13 @@ export function StoryReader({
           {!!visibleTracks(scene).length && (
             <div>
               <i className="track-key" />
-              Recorrido aproximado
+              {t("Recorrido aproximado", "Approximate route")}
             </div>
           )}
           {[stop.reference, stop.document].map((key) => {
             if (!key) return null
-            const [source, url] = references[key]
+            const [label, page] = references[key]
+            const [source, url = page] = prose?.references[key] ?? [label]
             return (
               <a key={key} href={url} target="_blank" rel="noopener noreferrer">
                 {source}
@@ -259,12 +276,12 @@ export function StoryReader({
         {last &&
           (next ? (
             <button className="continue-reading" onClick={() => go({ book: next, index: 0 })}>
-              <small>Siguiente relato</small>
+              <small>{t("Siguiente relato", "Next story")}</small>
               <span>{next.title}</span>
             </button>
           ) : (
             <button className="continue-reading" onClick={library}>
-              Ver todos los relatos
+              {t("Ver todos los relatos", "See all stories")}
             </button>
           ))}
       </div>
@@ -280,7 +297,7 @@ export function StoryReader({
             <span>{stop.place}</span>
             <ChevronDown size={15} aria-hidden />
             <select
-              aria-label="Elegir parada"
+              aria-label={t("Elegir parada", "Choose a stop")}
               value={index}
               onChange={(e) => proceed(Number(e.currentTarget.value))}
             >
@@ -292,12 +309,12 @@ export function StoryReader({
             </select>
           </label>
           <button className="reader-map" aria-label={routeLabel} title={routeLabel} onClick={route}>
-            <Route size={16} /> <span>Ruta</span>
+            <Route size={16} /> <span>{t("Ruta", "Route")}</span>
           </button>
           <button
             className="reader-map"
-            aria-label="Centrar la parada"
-            title="Centrar la parada"
+            aria-label={t("Centrar la parada", "Centre this stop")}
+            title={t("Centrar la parada", "Centre this stop")}
             onClick={() => proceed(index)}
           >
             <Crosshair size={16} />
@@ -305,7 +322,7 @@ export function StoryReader({
         </div>
         <div className="reader-buttons">
           <IconButton
-            label="Parada anterior"
+            label={t("Parada anterior", "Previous stop")}
             tip="none"
             disabled={!index}
             onClick={() => proceed(index - 1)}
@@ -318,15 +335,27 @@ export function StoryReader({
             aria-pressed={playing}
             onClick={() => (last ? proceed(0) : play(!playing))}
             aria-label={
-              last ? "Volver a la primera parada" : playing ? "Pausar recorrido" : "Reproducir recorrido"
+              last
+                ? t("Volver a la primera parada", "Back to the first stop")
+                : playing
+                  ? t("Pausar recorrido", "Pause tour")
+                  : t("Reproducir recorrido", "Play tour")
             }
-            title={last ? "Volver a la primera parada" : "Cambio de parada cada 30 segundos"}
+            title={
+              last
+                ? t("Volver a la primera parada", "Back to the first stop")
+                : t("Cambio de parada cada 30 segundos", "Moves to the next stop every 30 seconds")
+            }
           >
             {playing ? <Pause size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}
-            {last ? "Volver al inicio" : playing ? "Pausar" : "Reproducir"}
+            {last
+              ? t("Volver al inicio", "Back to the start")
+              : playing
+                ? t("Pausar", "Pause")
+                : t("Reproducir", "Play")}
           </button>
           <IconButton
-            label="Parada siguiente"
+            label={t("Parada siguiente", "Next stop")}
             tip="none"
             disabled={last}
             onClick={() => proceed(index + 1)}

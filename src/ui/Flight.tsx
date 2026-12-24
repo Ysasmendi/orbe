@@ -12,6 +12,7 @@ import {
   Play,
   RotateCcw,
 } from "lucide-react"
+import { locale, same, t } from "../i18n"
 import type { Atlas } from "../atlas"
 import { categories, statusLabels } from "../atlas"
 import { angular, clamp, R } from "../geo"
@@ -22,7 +23,7 @@ import { Close, IconButton, Stroke } from "./common"
 import { useRecord } from "./Records"
 
 function km(number: number) {
-  return number.toLocaleString("es-ES", { maximumFractionDigits: number < 10 ? 2 : 1 }) + " km"
+  return number.toLocaleString(locale, { maximumFractionDigits: number < 10 ? 2 : 1 }) + " km"
 }
 function shape(course: Course, profile: number[][]) {
   const values = course.stretches.map((stretch) => {
@@ -93,8 +94,8 @@ function Profile({
         max={1000}
         step={1}
         value={Math.round((at * 1000) / course.length)}
-        aria-label="Posición en la frontera"
-        aria-valuetext={km(at) + " de " + km(course.length)}
+        aria-label={t("Posición en la frontera", "Position along the border")}
+        aria-valuetext={km(at) + t(" de ", " of ") + km(course.length)}
         onChange={(e) => seek((Number(e.currentTarget.value) * course.length) / 1000)}
       />
       {stops.map((stop, i) => (
@@ -106,7 +107,7 @@ function Profile({
             left: (100 * stop.at) / course.length + "%",
             top: i && stop.at - stops[i - 1].at < course.length * 0.064 ? "70%" : "23%",
           }}
-          aria-label={"Volar a " + stop.name}
+          aria-label={t("Volar a ", "Fly to ") + stop.name}
           title={stop.name}
           onClick={() => jump(stop.at)}
         />
@@ -162,7 +163,7 @@ export function Flight({
   const end = direction === 1 ? distance === course.length : distance === 0
   const current = profiles ? course.elevation(distance, profiles) : undefined
   const stories = useMemo(
-    (): [string, string][] => [["El trazado", border.note], ...(record?.events ?? [])],
+    (): [string, string][] => [[t("El trazado", "The line"), border.note], ...(record?.events ?? [])],
     [border, record],
   )
   const stops = useMemo(
@@ -222,13 +223,17 @@ export function Flight({
   return (
     <>
       {story && (
-        <aside ref={notes} className="flight-notes glass" aria-label="Historia durante el vuelo">
+        <aside
+          ref={notes}
+          className="flight-notes glass"
+          aria-label={t("Historia durante el vuelo", "History along the flight")}
+        >
           <div className="eyebrow">
             {selected ? (
               <button
                 className="story-date"
-                title="Abrir la cronología de la frontera"
-                aria-label={"Abrir la cronología de " + date}
+                title={t("Abrir la cronología de la frontera", "Open the border’s timeline")}
+                aria-label={t("Abrir la cronología de ", "Open the timeline at ") + date}
                 onClick={() => read(parseInt(date, 10))}
               >
                 {date}
@@ -241,7 +246,7 @@ export function Flight({
               {selected + 1} / {stories.length}
             </span>
             <IconButton
-              label="Historia anterior"
+              label={t("Historia anterior", "Previous story")}
               tip="none"
               className="bare"
               onClick={() => show((selected + stories.length - 1) % stories.length)}
@@ -249,14 +254,14 @@ export function Flight({
               <ChevronLeft size={15} />
             </IconButton>
             <IconButton
-              label="Historia siguiente"
+              label={t("Historia siguiente", "Next story")}
               tip="none"
               className="bare"
               onClick={() => show((selected + 1) % stories.length)}
             >
               <ChevronRight size={15} />
             </IconButton>
-            <Close label="Ocultar historia" onClick={() => setStory(false)} />
+            <Close label={t("Ocultar historia", "Hide story")} onClick={() => setStory(false)} />
           </div>
           {landmark &&
             (here === landmark ? (
@@ -274,17 +279,17 @@ export function Flight({
           <p key={selected}>{note}</p>
           {page !== undefined && (
             <button className="layer-link" onClick={() => show(undefined)}>
-              Seguir el vuelo
+              {t("Seguir el vuelo", "Follow the flight")}
             </button>
           )}
         </aside>
       )}
-      <section className="flight-bar glass" aria-label="Vuelo de frontera">
+      <section className="flight-bar glass" aria-label={t("Vuelo de frontera", "Border flight")}>
         <div className="flight-title">
           <Plane size={18} />
           <h2>{border.title}</h2>
           <IconButton
-            label="Historias del vuelo"
+            label={t("Historias del vuelo", "Stories along the way")}
             tip="top"
             className="bare"
             aria-pressed={story}
@@ -292,10 +297,15 @@ export function Flight({
           >
             <BookOpen size={17} />
           </IconButton>
-          <IconButton label="Copiar enlace de vuelo" tip="top" className="bare" onClick={copy}>
+          <IconButton
+            label={t("Copiar enlace de vuelo", "Copy link to this flight")}
+            tip="top"
+            className="bare"
+            onClick={copy}
+          >
             <Link2 size={17} />
           </IconButton>
-          <Close label="Terminar vuelo" onClick={close} />
+          <Close label={t("Terminar vuelo", "End flight")} onClick={close} />
         </div>
         <div className="flight-stats">
           <span>
@@ -304,16 +314,18 @@ export function Flight({
           </span>
           <span>
             {transit
-              ? "Cambio de sector"
+              ? t("Cambio de sector", "Changing sector")
               : statusLabels[segment.status] ||
                 nearby ||
                 (course.stretches.length > 1
-                  ? "Sector " + (index + 1) + " / " + course.stretches.length
+                  ? same("Sector ") + (index + 1) + " / " + course.stretches.length
                   : "")}
           </span>
           {current !== undefined ? (
-            <span title="Cota aproximada del terreno · NOAA ETOPO">
-              <Mountain size={14} />≈ {current.toLocaleString("es-ES")} m
+            <span
+              title={t("Cota aproximada del terreno · NOAA ETOPO", "Approximate ground height · NOAA ETOPO")}
+            >
+              <Mountain size={14} />≈ {current.toLocaleString(locale)} m
             </span>
           ) : failed ? (
             <button
@@ -322,7 +334,7 @@ export function Flight({
                 request((r) => r + 1)
               }}
             >
-              Recargar perfil
+              {t("Recargar perfil", "Reload profile")}
             </button>
           ) : null}
         </div>
@@ -336,7 +348,13 @@ export function Flight({
         />
         <div className="transport">
           <IconButton
-            label={playing ? "Pausar vuelo" : end ? "Repetir vuelo" : "Continuar vuelo"}
+            label={
+              playing
+                ? t("Pausar vuelo", "Pause flight")
+                : end
+                  ? t("Repetir vuelo", "Fly again")
+                  : t("Continuar vuelo", "Resume flight")
+            }
             className="play-route"
             onClick={flight.toggle}
             tip="top"
@@ -353,7 +371,7 @@ export function Flight({
             <b>{km(distance)}</b> / {km(course.length)}
           </span>
           <IconButton
-            label="Invertir sentido"
+            label={t("Invertir sentido", "Reverse direction")}
             tip="top"
             className="bare"
             onClick={flight.reverse}
@@ -363,21 +381,21 @@ export function Flight({
           </IconButton>
           <button
             className="flight-height"
-            title="Cambiar la altura de vuelo"
-            aria-label="Altura de vuelo"
+            title={t("Cambiar la altura de vuelo", "Change flight height")}
+            aria-label={t("Altura de vuelo", "Flight height")}
             onClick={flight.altitude}
           >
             <Mountain size={15} />
-            {["Baja", "Media", "Alta"][height]}
+            {[t("Baja", "Low"), t("Media", "Medium"), t("Alta", "High")][height]}
           </button>
           <select
-            aria-label="Velocidad del vuelo"
+            aria-label={t("Velocidad del vuelo", "Flight speed")}
             value={rate}
             onChange={(e) => flight.speed(Number(e.currentTarget.value))}
           >
             {rates.map((v) => (
               <option key={v} value={v}>
-                {v.toLocaleString("es-ES")}×
+                {v.toLocaleString(locale)}×
               </option>
             ))}
           </select>

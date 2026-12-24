@@ -22,7 +22,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react"
-import { localized, t } from "./i18n"
+import { localized, same, t } from "./i18n"
 import { categories, fetchAreas, fetchAtlas, types } from "./atlas"
 import type { Areas, Atlas, Category, Selection } from "./atlas"
 import { byChapter, chapters, forMap, fromLink, linkOf } from "./explore"
@@ -264,7 +264,8 @@ export default function App() {
         globe.setAtlas(data, areas)
         setLoaded(true)
       } catch {
-        if (mounted) setError("No se pudieron leer los datos del atlas.")
+        if (mounted)
+          setError(t("No se pudieron leer los datos del atlas.", "The atlas data could not be loaded."))
       }
     }
     void loadData()
@@ -407,7 +408,8 @@ export default function App() {
     setTarget(undefined)
     setTrail([])
     const line = text ? readTrace(route, text) : undefined
-    if (text && !line) notify("El dibujo del enlace no se puede leer")
+    if (text && !line)
+      notify(t("El dibujo del enlace no se puede leer", "The drawing in this link cannot be read"))
     // Opening your own link again shows the result, not a challenge.
     const own = line && Object.hasOwn(attempts, pair) && attempts[pair].line === text
     ownLine.current = own ? line : undefined
@@ -447,7 +449,10 @@ export default function App() {
     const [, pair, line] = tracer.link().split("/")
     // The page in /traza/ only exists in a build. It adds a preview.
     const page = import.meta.env.DEV ? tracer.link() : "./traza/" + pair + ".html#" + line
-    void writeClipboard(new URL(page, location.href).href, "Enlace del reto copiado")
+    void writeClipboard(
+      new URL(page, location.href).href,
+      t("Enlace del reto copiado", "Challenge link copied"),
+    )
   }
   function download(picture: Blob, name: string) {
     const link = document.createElement("a")
@@ -455,19 +460,24 @@ export default function App() {
     link.download = name
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
-    notify("Imagen guardada")
+    notify(t("Imagen guardada", "Image saved"))
   }
   async function savePicture() {
     const globe = map.current
     if (!globe || !tracer) return
     try {
       const credit =
-        "Relieve NOAA ETOPO · NASA Blue Marble · Natural Earth" +
-        (showingPhoto ? " · EOxCloudless, Copernicus Sentinel 2016" + (edition ? " y " + edition : "") : "")
+        t(
+          "Relieve NOAA ETOPO · NASA Blue Marble · Natural Earth",
+          "NOAA ETOPO relief · NASA Blue Marble · Natural Earth",
+        ) +
+        (showingPhoto
+          ? " · EOxCloudless, Copernicus Sentinel 2016" + (edition ? t(" y ", " and ") + edition : "")
+          : "")
       const picture = await postcard(globe, tracer, credit)
       download(picture, "orbe-" + tracer.route.border.pair.toLowerCase() + ".jpg")
     } catch {
-      notify("No se pudo crear la imagen")
+      notify(t("No se pudo crear la imagen", "The image could not be created"))
     }
   }
   const lookAt = (place: Position, km: number) => {
@@ -518,8 +528,9 @@ export default function App() {
     if (busy) return
     const owner = place && lab.at(place)
     if (!founding) return lab.select(owner !== undefined && nations[owner] ? owner : undefined)
-    if (owner === undefined) notify("Elige un lugar en tierra firme")
-    else if (lab.full) notify("Este mundo ya no admite más países nuevos")
+    if (owner === undefined) notify(t("Elige un lugar en tierra firme", "Choose a spot on dry land"))
+    else if (lab.full)
+      notify(t("Este mundo ya no admite más países nuevos", "This world has no room for more new countries"))
     else setSite(place)
   }
   function foundCountry(text: string) {
@@ -527,14 +538,19 @@ export default function App() {
     const { founded } = lab.snapshot().plan
     const lon = Math.round(site.lon * 100) / 100,
       lat = Math.round(site.lat * 100) / 100
-    lab.change({ founded: [...founded, { name: cleanName(text) || "País nuevo", lon, lat }] })
+    lab.change({
+      founded: [...founded, { name: cleanName(text) || t("País nuevo", "New country"), lon, lat }],
+    })
     setSite(undefined)
   }
   function shareWorld() {
     if (!lab) return
     // The page only exists in a build. It adds a preview to the link.
     const page = import.meta.env.DEV ? lab.link() : lab.link().replace("#mundo/", "./mundo.html#")
-    void writeClipboard(new URL(page, location.href).href, "Enlace a este mundo copiado")
+    void writeClipboard(
+      new URL(page, location.href).href,
+      t("Enlace a este mundo copiado", "Link to this world copied"),
+    )
   }
   async function saveWorld() {
     const globe = map.current
@@ -542,7 +558,7 @@ export default function App() {
     try {
       download(await worldcard(globe, lab), "orbe-mundo-posible.jpg")
     } catch {
-      notify("No se pudo crear la imagen")
+      notify(t("No se pudo crear la imagen", "The image could not be created"))
     }
   }
   const lookAtWorld = (place: Position & { span?: number }) => {
@@ -992,7 +1008,7 @@ export default function App() {
       globe.rig.panorama(place)
     } else {
       globe.rig.move({ ...place, tilt: 0 })
-      notify("Para ver el relieve 3D necesitas WebGL.")
+      notify(t("Para ver el relieve 3D necesitas WebGL.", "You need WebGL to see the 3D relief."))
     }
     setHash("#relieve/" + place.id)
   }
@@ -1107,10 +1123,10 @@ export default function App() {
           if (item) find(item)
           else {
             changeHash()
-            notify("Lugar desconocido")
+            notify(t("Lugar desconocido", "Unknown place"))
           }
         })
-        .catch(() => notify("No se pudo abrir la capa."))
+        .catch(() => notify(t("No se pudo abrir la capa.", "The layer could not be opened.")))
       return
     }
     const date = epochById.get(key)
@@ -1180,7 +1196,7 @@ export default function App() {
 
   function openCatalog(start: CatalogStart = { tab: "indice" }) {
     if (!atlas) {
-      notify("Cargando el atlas…")
+      notify(t("Cargando el atlas…", "Loading the atlas…"))
       return
     }
     setCatalog(start)
@@ -1230,9 +1246,9 @@ export default function App() {
     notify(
       stored
         ? exists
-          ? "Eliminado de guardados"
-          : "Guardado en tu colección"
-        : "Colección disponible en esta sesión",
+          ? t("Eliminado de guardados", "Removed from saved places")
+          : t("Guardado en tu colección", "Saved to your collection")
+        : t("Colección disponible en esta sesión", "Saved for this session only"),
     )
   }
 
@@ -1240,7 +1256,7 @@ export default function App() {
     if (epoch) setHash(timeHash(epoch))
     if (expedition) setHash(expedition.link())
     if (film) setHash(film.link())
-    await writeClipboard(location.href, "Enlace copiado")
+    await writeClipboard(location.href, t("Enlace copiado", "Link copied"))
   }
 
   async function writeClipboard(text: string, message: string) {
@@ -1256,7 +1272,7 @@ export default function App() {
       input.select()
       const success = document.execCommand("copy")
       input.remove()
-      notify(success ? message : "Copia la dirección de esta página")
+      notify(success ? message : t("Copia la dirección de esta página", "Copy the address of this page"))
     }
   }
 
@@ -1456,7 +1472,10 @@ export default function App() {
         className="globe"
         tabIndex={0}
         role="application"
-        aria-label="Globo interactivo. Usa las flechas para desplazarte, Mayús y flechas para girar o inclinar, más y menos para el zoom."
+        aria-label={t(
+          "Globo interactivo. Usa las flechas para desplazarte, Mayús y flechas para girar o inclinar, más y menos para el zoom.",
+          "Interactive globe. Use the arrow keys to move, Shift and arrow keys to rotate or tilt, plus and minus to zoom.",
+        )}
         data-ready={status}
         data-loaded={loaded || undefined}
       >
@@ -1464,12 +1483,16 @@ export default function App() {
         <canvas aria-hidden />
       </div>
       {!ready && !error && (
-        <div className="loader" role="status" aria-label="Preparando la navegación en 3D" />
+        <div
+          className="loader"
+          role="status"
+          aria-label={t("Preparando la navegación en 3D", "Preparing the 3D view")}
+        />
       )}
       {error && (
         <div className="error glass" role="alert">
           {error}
-          <button onClick={() => location.reload()}>Volver a cargar</button>
+          <button onClick={() => location.reload()}>{t("Volver a cargar", "Reload")}</button>
         </div>
       )}
       {showingPhoto && (
@@ -1479,20 +1502,26 @@ export default function App() {
           target="_blank"
           rel="noopener noreferrer"
           title={
-            "EOxCloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016) · CC BY 4.0" +
-            (edition ? " · Contains modified Copernicus Sentinel data " + edition : "")
+            same(
+              "EOxCloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016) · CC BY 4.0",
+            ) + (edition ? same(" · Contains modified Copernicus Sentinel data ") + edition : "")
           }
         >
-          EOxCloudless · Sentinel-2 2016{edition && " · Copernicus " + edition}
+          {same("EOxCloudless · Sentinel-2 2016")}
+          {edition && " · Copernicus " + edition}
         </a>
       )}
       <div className="interface" inert={hidden || !!welcome}>
         <header>
-          <button className="brand" aria-label="Orbe, vista inicial" onClick={home}>
+          <button
+            className="brand"
+            aria-label={t("Orbe, vista inicial", "Orbe, opening view")}
+            onClick={home}
+          >
             <img src="./orbe.svg" alt="" />
             <span>
-              <strong>Orbe</strong>
-              <small>Atlas de fronteras</small>
+              <strong>{same("Orbe")}</strong>
+              <small>{t("Atlas de fronteras", "An atlas of borders")}</small>
             </span>
           </button>
           <SearchBox
@@ -1522,7 +1551,7 @@ export default function App() {
               <SunMoon size={19} />
             </IconButton>
             <IconButton
-              label="Guardados"
+              label={t("Guardados", "Saved")}
               className="round glass saved-btn"
               onClick={() => openCatalog({ tab: "guardados" })}
             >
@@ -1530,7 +1559,7 @@ export default function App() {
               {saved.length > 0 && <i />}
             </IconButton>
             <IconButton
-              label="Ajustes del mapa"
+              label={t("Ajustes del mapa", "Map settings")}
               className="round glass settings-btn"
               aria-expanded={panel === "settings"}
               onClick={() => open("settings")}
@@ -1538,13 +1567,21 @@ export default function App() {
               <SlidersHorizontal size={19} />
             </IconButton>
             <IconButton
-              label={fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+              label={
+                fullscreen
+                  ? t("Salir de pantalla completa", "Exit full screen")
+                  : t("Pantalla completa", "Full screen")
+              }
               className="round glass screen-btn"
               onClick={toggleFullscreen}
             >
               {fullscreen ? <Minimize /> : <Maximize />}
             </IconButton>
-            <IconButton label="Ayuda" className="round glass phone-help" onClick={() => open("help")}>
+            <IconButton
+              label={t("Ayuda", "Help")}
+              className="round glass phone-help"
+              onClick={() => open("help")}
+            >
               <CircleHelp size={18} />
             </IconButton>
           </div>
@@ -1888,7 +1925,12 @@ export default function App() {
         />
       )}
       {hidden && (
-        <IconButton className="reveal round glass" tip="left" label="Mostrar controles" onClick={hide}>
+        <IconButton
+          className="reveal round glass"
+          tip="left"
+          label={t("Mostrar controles", "Show controls")}
+          onClick={hide}
+        >
           <Eye />
         </IconButton>
       )}

@@ -7,37 +7,15 @@ import { englishPage } from "../tools/languages.ts"
 
 /** Older files still waiting for their English. Take a file off the list
  * once it is translated. Never add one. */
-const pending = new Set<string>([
-  "src/App.tsx",
-  "src/atlas.ts",
+const pending = new Set<string>([])
+/** The long Spanish texts whose English lives in src/en. */
+const told = new Set([
   "src/epochs.ts",
   "src/explore.ts",
-  "src/globe/camera.ts",
-  "src/globe/engine.ts",
-  "src/globe/reliefDecoder.ts",
-  "src/layers.ts",
-  "src/postcard.ts",
   "src/stories/america.ts",
   "src/stories/antiquity.ts",
   "src/stories/empires.ts",
-  "src/stories/index.ts",
   "src/stories/sources.ts",
-  "src/trace.ts",
-  "src/ui/CameraControls.tsx",
-  "src/ui/Details.tsx",
-  "src/ui/Explore.tsx",
-  "src/ui/Flight.tsx",
-  "src/ui/Help.tsx",
-  "src/ui/Layers.tsx",
-  "src/ui/MapControls.tsx",
-  "src/ui/Records.tsx",
-  "src/ui/Stories.tsx",
-  "src/ui/Timeline.tsx",
-  "src/ui/Trace.tsx",
-  "src/ui/Worlds.tsx",
-  "src/ui/common.tsx",
-  "src/ui/useLayers.ts",
-  "src/worlds/plan.ts",
 ])
 
 type Node = { type: string; start: number; [key: string]: unknown }
@@ -80,6 +58,9 @@ export function untranslated(file: string, code: string) {
         attribute = false
         break
       }
+      case "NewExpression":
+        if ((node.callee as Node).name === "DOMException") return
+        break
       case "ConditionalExpression":
         if ((node.test as Node).name === "english") return
         visit(node.test as Node)
@@ -126,7 +107,13 @@ export function untranslated(file: string, code: string) {
 test("Every text on the screen exists in Spanish and in English", () => {
   const found = globSync("src/**/*.{ts,tsx}")
     .map((file) => file.replaceAll("\\", "/"))
-    .filter((file) => !pending.has(file) && !/\.(?:es|en)\.ts$/.test(file))
+    .filter(
+      (file) =>
+        !pending.has(file) &&
+        !told.has(file) &&
+        !file.startsWith("src/en/") &&
+        !/\.(?:es|en)\.ts$/.test(file),
+    )
     .flatMap((file) => untranslated(file, readFileSync(file, "utf8")))
   assert.deepEqual(
     found,
@@ -146,9 +133,14 @@ test("The check notices a text that was left in one language", () => {
   assert.equal(at('if (e.key === "Escape") go("viajes")'), 0)
 })
 
-/** Numbers survive a translation. "Siglo XIX" may become "19th century". */
-const figures = (text: string) =>
-  (text.replace(/\d+(?:st|nd|rd|th)\b/g, "").match(/\d[\d.,]*/g) ?? [])
+/** Numbers survive a translation. "Siglo XIX" may become "19th century",
+ * so an ordinal only counts when the Spanish text has that number too. */
+const figures = (text: string, original = text) =>
+  (
+    text
+      .replace(/(\d+)(?:st|nd|rd|th)\b/g, (_, n) => (new RegExp("\\b" + n + "\\b").test(original) ? n : ""))
+      .match(/\d[\d.,]*/g) ?? []
+  )
     .map((n) => n.replace(/[.,]/g, ""))
     .sort()
     .join(" ")
@@ -156,7 +148,7 @@ const figures = (text: string) =>
 function compare(es: unknown, en: unknown, where: string) {
   if (typeof es === "string" && typeof en === "string") {
     assert.equal(!en.trim(), !es.trim(), where + " is empty")
-    if (!/^https?:/.test(es)) assert.equal(figures(en), figures(es), where + ": " + en)
+    if (!/^https?:/.test(es)) assert.equal(figures(en, es), figures(es), where + ": " + en)
   } else if (es && en && typeof es === "object" && typeof en === "object") {
     assert.deepEqual(Object.keys(en), Object.keys(es), where)
     for (const key of Object.keys(es))
@@ -184,4 +176,60 @@ test("The English page translates every text of index.html", () => {
   assert.match(page, /<html lang="en">/)
   const read = page.replace(/<(style|script)[\s\S]*?<\/\1>/g, "").replaceAll("https://", "")
   assert.doesNotMatch(read, /[áéíóúñ¿¡]| (?:de|del|la|el|los|las|una|en|con|para) /)
+})
+
+test("Every epoch, journey and story has its English text", async () => {
+  const [{ epochById }, { chapters, byChapter }, { stories }, { references }, en] = await Promise.all([
+    import("../src/epochs.ts"),
+    import("../src/explore.ts"),
+    import("../src/stories/index.ts"),
+    import("../src/stories/sources.ts"),
+    import("../src/en/index.ts").then(
+      () => (globalThis as unknown as { orbeEnglish: import("../src/en/index.ts").English }).orbeEnglish,
+    ),
+  ])
+  const list = (items: Iterable<string>) => [...items].sort()
+  assert.deepEqual(list(Object.keys(en.epochs)), list(epochById.keys()))
+  for (const [id, epoch] of epochById) compare([epoch.name, epoch.story], en.epochs[id], id)
+  assert.deepEqual(list(Object.keys(en.chapters)), list(byChapter.keys()))
+  for (const c of chapters) {
+    compare([c.title, c.text], en.chapters[c.id], c.id)
+    assert.ok(en.regions[c.region], c.region)
+  }
+  assert.deepEqual(list(Object.keys(en.references)), list(Object.keys(references)))
+  for (const [id, [label]] of Object.entries(references)) compare(label, en.references[id][0], id)
+  assert.deepEqual(list(Object.keys(en.stories)), list(stories.map((s) => s.id)))
+  for (const book of stories) {
+    const text = en.stories[book.id]
+    assert.ok(en.art[book.id], book.id)
+    compare([book.title, book.intro], [text.title, text.intro], book.id)
+    assert.deepEqual(list(Object.keys(text.stops)), list(book.stops.map((s) => s.id)))
+    for (const s of book.stops) {
+      compare([s.place, s.title, s.text], text.stops[s.id], book.id + "/" + s.id)
+      if (s.focus) compare(s.focus.caption, en.captions[s.focus.caption], s.focus.caption)
+      assert.doesNotMatch(en.date(s.date), / de | a\. C/, s.date)
+    }
+  }
+})
+
+test("The English atlas explains every border and names real places", () => {
+  const read = (path: string) => JSON.parse(readFileSync("public/atlas/" + path + ".json", "utf8"))
+  const en = read("en/names") as import("../src/atlas.ts").Translation
+  const countries = read("countries")
+  const places = read("landscapes")
+  const notes = Object.fromEntries(
+    Object.entries<{ note: string }>(read("borders")).map(([pair, b]) => [pair, b.note]),
+  )
+  compare(notes, en.notes, "borders.json")
+  for (const code in en.countries) assert.ok(countries[code], code)
+  for (const [id, name] of Object.entries(en.places)) {
+    assert.ok(places[id], id)
+    assert.notEqual(name, places[id][0], id + " repeats the Spanish name")
+  }
+  for (const [id, [original]] of Object.entries<[string]>(places))
+    assert.doesNotMatch(
+      en.places[id] ?? original,
+      /^(?:Montes?|Montañas?|Lago|Mar|Golfo|Océano) (?:de|del) /,
+      id,
+    )
 })
