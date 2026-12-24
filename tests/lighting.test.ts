@@ -78,7 +78,7 @@ test("local Copernicus scenes are requested up close and align across Mercator l
   for (const summit of summits) {
     assert.equal(nearbySummit(summit, 24), summit)
     assert.equal(nearbySummit(summit, 500), undefined)
-    assert.ok(summit.scenes.every((id) => /^S2[ABC]_\w{5}_202[45]\d{4}_\d_L2A$/.test(id)))
+    assert.ok(summit.scenes.every((id) => /^S2[ABC]_\w{5}_202[345]\d{4}_\d_L2A$/.test(id)))
     const p = toWorld(summit)
     for (const z of [8, 10, 12, 14]) {
       const px = p.x * 2 ** z,

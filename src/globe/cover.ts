@@ -3,8 +3,9 @@ import type { Pixels } from "./tiles.ts"
 /**
  * Decode the WorldCover v200 default WMTS palette as natural material weights.
  * The shader interpolates those weights, never the original class colours.
- * Cropland and built areas use the same neutral ground as grassland.
- * Alpha distinguishes missing data (0), land/water (128) and snow (255).
+ * Cropland and built areas use the colours of grassland, without its image.
+ * Alpha distinguishes missing data (0), land/water (128), low vegetation
+ * (160), where the satellite image may show through, and snow (255).
  */
 export function coverWeights({ rgba }: Pixels) {
   const values = new Uint8Array(rgba.length)
@@ -22,13 +23,20 @@ export function coverWeights({ rgba }: Pixels) {
         values[i + 2] = 65
       } // wetland
       else values[i] = 255 // tree cover and mangroves
-    } else if (r === 180 && g === 180)
+    } else if (r === 255 && g === 255)
+      values[i + 3] = 160 // grassland
+    else if (r === 180 && g === 180)
       values[i + 1] = 255 // bare ground
     else if (r === 240 && b === 240)
       values[i + 3] = 255 // snow and ice
-    else if (g === 187)
-      values[i] = 84 // shrubland
-    else if (g === 230) values[i + 1] = 96 // moss and lichen
+    else if (g === 187) {
+      values[i] = 84
+      values[i + 3] = 160
+    } // shrubland
+    else if (g === 230) {
+      values[i + 1] = 96
+      values[i + 3] = 160
+    } // moss and lichen
   }
   return values
 }

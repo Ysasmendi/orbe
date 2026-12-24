@@ -8,6 +8,7 @@ import "./ui/worlds.css"
 import "./ui/sky.css"
 import "./ui/stories.css"
 import "./ui/discover.css"
+import "./ui/pilot.css"
 import "./ui/first.css"
 
 createRoot(document.getElementById("root")!).render(<App />)
