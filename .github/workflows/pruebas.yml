@@ -42,7 +42,12 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # La descarga del navegador a veces se queda parada. Se corta y se repite.
+      - run: |
+          for intento in 1 2 3; do
+            timeout --kill-after=10 180 npx playwright install --with-deps chromium && exit 0
+          done
+          exit 1
       - run: npm run build
       # Una imagen por software tarda más. Se repite una vez lo que falle.
       - run: npm run test:e2e -- --fully-parallel --shard=${{ matrix.parte }}/4 --retries=1
