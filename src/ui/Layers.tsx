@@ -8,8 +8,6 @@ import {
   CircleDotDashed,
   Clock3,
   Crosshair,
-  Clapperboard,
-  Earth,
   ExternalLink,
   History,
   Layers2,
@@ -17,12 +15,10 @@ import {
   LoaderCircle,
   Mountain,
   MountainSnow,
-  PencilLine,
   Search,
   Swords,
   Waypoints,
 } from "lucide-react"
-import { t } from "../i18n"
 import { groupKeys, groups } from "../layers"
 import { closestEpoch, yearLabel } from "../epochs"
 import type { Discovery, Group } from "../layers"
@@ -47,17 +43,13 @@ export function SymbolFor({ group }: { group: Group }) {
 type Open = (item: Discovery) => void
 type Change = (year: number) => void
 
+/** Only what changes the map in view. New features go in src/features/. */
 export function LayerDock({
   state,
   layers,
   time,
   stories,
   library,
-  trace,
-  tracing,
-  worlds,
-  films,
-  watching,
   open,
 }: {
   state: LayerState
@@ -65,11 +57,6 @@ export function LayerDock({
   time: () => void
   stories: () => void
   library: boolean
-  trace: () => void
-  tracing: boolean
-  worlds: () => void
-  films: () => void
-  watching: boolean
   open: boolean
 }) {
   return (
@@ -86,18 +73,6 @@ export function LayerDock({
       <i />
       <button aria-expanded={library} aria-label="Relatos históricos" onClick={stories}>
         <BookOpen size={17} /> Relatos
-      </button>
-      <i />
-      <button aria-expanded={watching} aria-label={t("Documentales", "Documentaries")} onClick={films}>
-        <Clapperboard size={17} /> {t("Documentales", "Documentaries")}
-      </button>
-      <i />
-      <button aria-expanded={tracing} aria-label="Traza tu frontera" onClick={trace}>
-        <PencilLine size={17} /> Trazar
-      </button>
-      <i />
-      <button aria-label="Mundos posibles" onClick={worlds}>
-        <Earth size={17} /> Mundos
       </button>
     </div>
   )

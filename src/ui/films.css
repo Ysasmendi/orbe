@@ -11,6 +11,7 @@
 .film-shelf {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: max-content;
   gap: 16px;
   padding: 4px 26px 26px;
   overflow-y: auto;
@@ -291,6 +292,14 @@
 .film-title {
   animation: film-in 1.4s var(--ease);
 }
+.film-title::before,
+.film-chapter::before {
+  content: "";
+  position: absolute;
+  inset: -90px -60px;
+  z-index: -1;
+  background: radial-gradient(closest-side, #040a16b0, #040a1600);
+}
 .film-title h2 {
   font-size: clamp(40px, 6.4vw, 88px);
   line-height: 1;
@@ -519,9 +528,26 @@
     display: none;
   }
   .film-fact {
-    left: 20px;
-    top: 13%;
-    width: 190px;
+    left: 14px;
+    top: 64px;
+    width: calc(100% - 104px);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0 14px;
+    align-items: center;
+    padding: 9px 12px;
+  }
+  .app .film-fact strong {
+    grid-row: 1 / 3;
+    font-size: 25px;
+  }
+  .film-fact p {
+    font-size: 13px;
+    line-height: 1.3;
+    margin: 0 0 2px;
+  }
+  .film-fact :is(a, span) {
+    font-size: 10.5px;
   }
   .film-controls {
     width: calc(100% - 18px);
@@ -535,9 +561,9 @@
   .film-foot {
     bottom: calc(var(--bottom) + 58px + env(safe-area-inset-bottom));
   }
+  /* Fingers move the map. These buttons would cover the picture. */
   .film-mode .nav-tools {
-    top: 78px;
-    bottom: auto;
+    display: none;
   }
   .film-end > div {
     grid-template-columns: 1fr;
@@ -572,4 +598,9 @@
   .film-source {
     display: none;
   }
+}
+
+/* Reaching a hidden control with the keyboard must not push the picture. */
+.app.film-mode {
+  overflow: clip;
 }

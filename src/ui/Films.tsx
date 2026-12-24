@@ -21,7 +21,7 @@ import { Close, Dialog, IconButton, store } from "./common"
 import "./films.css"
 
 const clock = (s: number) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0")
-const cover = (film: Film) => ({ backgroundImage: `url("./films/${film.id}.jpg")` })
+const cover = (film: Film) => ({ backgroundImage: `url("./films/${film.id}.webp")` })
 /** Close enough for a shelf. The player knows the exact length. */
 function minutes(film: Film) {
   const lines = film.chapters.flatMap((c) => c.shots.flatMap((s) => s.lines))
@@ -49,9 +49,7 @@ export function FilmLibrary({ go, close }: { go: (film: Film) => void; close: ()
           <button key={film.id} aria-label={film.title} onClick={() => go(film)}>
             <span className="film-cover" style={cover(film)} aria-hidden />
             <span className="film-card">
-              <small>
-                {minutes(film)} min · {film.chapters.length} {t("capítulos", "chapters")}
-              </small>
+              <small>{minutes(film) + " min · " + film.chapters.length + t(" capítulos", " chapters")}</small>
               <strong>{film.title}</strong>
               <em>{film.subtitle}</em>
               <span>{film.intro}</span>
@@ -323,7 +321,7 @@ export function FilmPlayer({
           <div>
             {others.map((other) => (
               <button key={other.id} onClick={() => next(other)}>
-                <span style={{ backgroundImage: `url("./films/${other.id}.jpg")` }} aria-hidden />
+                <span style={{ backgroundImage: `url("./films/${other.id}.webp")` }} aria-hidden />
                 <small>{t("Ver ahora", "Watch now")}</small>
                 <strong>{other.title}</strong>
               </button>

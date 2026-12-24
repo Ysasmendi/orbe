@@ -53,6 +53,25 @@ Pulsa [**Mundos**](https://orbe.jaimedelatorre.com/#mundo) y las fronteras de ho
 
 Con las reglas iniciales reaparece cerca del 20 % de la longitud de las fronteras de hoy. En una Tierra sin montañas ni ríos sería el 15 %. La diferencia es mayor en las fronteras de montaña, que pasan del 13 % al 23 %. En las fluviales apenas cambia, del 22 % al 24 %. Es un juego con datos reales, no una prueba de por qué existe cada frontera. Las casillas miden unos 20 km y los costes son una elección de Orbe, tomada tras probar unas pocas combinaciones. Participan 188 países y territorios. Quedan fuera la Antártida y los más pequeños.
 
+## Documentales
+
+Abre [**Documentales**](https://orbe.jaimedelatorre.com/#documentales) y elige una película de unos cinco minutos. Se rueda en directo sobre el globo, con cámara dirigida, seis capítulos, datos en pantalla, subtítulos y la voz de tu dispositivo.
+
+[![El Everest y la línea entre China y Nepal en un documental de Orbe](public/discover/documentales.webp)](https://orbe.jaimedelatorre.com/#documental/el-techo-partido/34)
+
+| Documental | Qué cuenta |
+| --- | --- |
+| [La frontera que se mueve](https://orbe.jaimedelatorre.com/#documental/la-frontera-que-se-mueve) | Ríos y glaciares que cambian los países de sitio |
+| [La línea de las cumbres](https://orbe.jaimedelatorre.com/#documental/la-linea-de-las-cumbres) | Chile y Argentina, una frase de 1881 y un siglo de discusiones |
+| [El techo partido](https://orbe.jaimedelatorre.com/#documental/el-techo-partido) | Del Everest al Wakhan por las fronteras más altas |
+| [Un país dentro de otro](https://orbe.jaimedelatorre.com/#documental/un-pais-dentro-de-otro) | Llívia, Baarle, los enclaves de Bengala, Märket, Hans y las Diómedes |
+
+Mueve el mapa y la película se detiene. Puedes explorar, abrir la ficha de una frontera y volver con **Seguir el documental**. La barra espaciadora también pausa. El enlace guarda el segundo exacto. **Guion y fuentes** reúne todas las frases, cada una con la página en la que se apoya. Las que describen el mapa o son un comentario no llevan enlace.
+
+La voz es la que tenga instalada el dispositivo. Si no hay ninguna, los subtítulos cuentan toda la historia. Las fichas de las fronteras que aparecen en una película la ofrecen con **Ver el documental**.
+
+Cada película es un archivo de `src/films/` con frases, fuentes y encuadres. La duración y los movimientos de cámara se calculan a partir del texto en cada idioma. `tests/films.test.ts` comprueba que ninguna frase se quede sin fuente y que la cámara no dé saltos.
+
 ## Diez relatos, cien paradas
 
 Abre [**Relatos**](https://orbe.jaimedelatorre.com/#relatos) para seguir una historia sobre el globo. Elige un número, pulsa el nombre del lugar o avanza con las flechas de la ficha. **Ruta** aleja la cámara para situar las paradas. En el recorrido de la plata muestra la travesía de Cebú a Acapulco. La mira devuelve la cámara al lugar elegido. **Reproducir** avanza cada 30 segundos, se detiene cuando mueves el mapa y espera si cambias de pestaña.
@@ -121,6 +140,10 @@ npm run preview
 ```
 
 Sirve el contenido de `dist/` por HTTP o HTTPS. Los recursos usan rutas relativas y los destinos viven en el fragmento de la URL. La compilación añade en `traza/` una página pequeña por frontera para que los retos compartidos tengan título e imagen propios. `mundo.html` hace lo mismo con los mundos simulados. Funciona también en un subdirectorio, sin reescrituras de rutas. Ejemplos de entrada son `/#viaje/everest`, `/#frontera/ESP-FRA`, `/#pais/CHL` y `/#paisaje/q208081`.
+
+### Dos idiomas
+
+`index.html` está en español y `en.html`, que se genera al compilar, en inglés. Cada texto se escribe en los dos idiomas a la vez con `t("Cerrar", "Close")`, de `src/i18n.ts`. Los nombres que no cambian van con `same("Orbe")`. Los textos largos viven en dos archivos con la misma estructura, `algo.es.ts` y `algo.en.ts`, o en `datos.json` y `en/datos.json`, para descargar solo el idioma que se usa. `npm test` señala el archivo y la línea de cualquier texto que se quede en un solo idioma y comprueba que las cifras coinciden.
 
 ### Controles
 

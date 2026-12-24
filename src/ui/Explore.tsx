@@ -29,7 +29,11 @@ import {
   matchesTrace,
 } from "../explore"
 import type { Destination, Result, BorderFilter } from "../explore"
+import { t } from "../i18n"
 import { Close, Dialog, Stroke } from "./common"
+import { DiscoverIndex } from "./Discover"
+import { findFeatures } from "../discover"
+import type { Feature, FeatureHit } from "../discover/model"
 import { fetchBook } from "../records"
 import { chronicleSearch } from "../chronicleSearch"
 import { searchHistory } from "../stories"
@@ -38,9 +42,10 @@ import { panoramas } from "../globe/camera"
 import type { Panorama } from "../globe/camera"
 
 type Travel = { atlas: Atlas; go: (d: Destination) => void; close: () => void }
-type Tab = "viajes" | "fronteras" | "paises" | "paisajes" | "guardados"
+export type Tab = "indice" | "viajes" | "fronteras" | "paises" | "paisajes" | "guardados"
 export type CatalogStart = { tab: Tab; category?: BorderFilter }
-const tabs: Record<Tab, string> = {
+export const tabs: Record<Tab, string> = {
+  indice: t("Índice", "Index"),
   viajes: "Viajes",
   fronteras: "Fronteras",
   paises: "Países",
@@ -119,6 +124,7 @@ export function SearchBox({
   activate,
   past,
   panorama,
+  launch,
 }: {
   atlas?: Atlas
   go: Travel["go"]
@@ -126,6 +132,7 @@ export function SearchBox({
   open: boolean
   activate: () => void
   past: (value: HistoricalResult["history"]) => void
+  launch: (link: Feature["link"]) => void
   panorama?: (place: Panorama) => void
 }) {
   const ref = useRef<HTMLInputElement>(null)
@@ -151,7 +158,7 @@ export function SearchBox({
     }
   }, [atlas, open, historyIndex])
   const canShowRelief = !!panorama
-  const suggestions = useMemo<(Result | HistoricalResult | PanoramaOption)[]>(() => {
+  const suggestions = useMemo<(Result | HistoricalResult | PanoramaOption | FeatureHit)[]>(() => {
     if (!atlas || !search) return []
     if (!query.trim())
       return ["pirineos", "everest", "paralelo-49", "rio-bravo", "coreas"].map((id) =>
@@ -172,13 +179,15 @@ export function SearchBox({
       ...(canShowRelief ? findPanoramas(query) : []),
       ...atlasRows.slice(0, split),
       ...times,
+      ...findFeatures(query, 4).filter((hit) => canShowRelief || !hit.link.startsWith("#relieve")),
       ...atlasRows.slice(split, 5),
       ...history,
       ...atlasRows.slice(5),
     ].slice(0, 32)
   }, [query, atlas, search, historyIndex, canShowRelief])
-  function choose(result: Result | HistoricalResult | PanoramaOption) {
-    if ("panorama" in result) panorama?.(result.panorama)
+  function choose(result: Result | HistoricalResult | PanoramaOption | FeatureHit) {
+    if ("feature" in result) launch(result.link)
+    else if ("panorama" in result) panorama?.(result.panorama)
     else if ("history" in result) past(result.history)
     else go(result.target)
   }
@@ -252,7 +261,7 @@ export function SearchBox({
             {suggestions.map((r, i) =>
               !("target" in r) ? (
                 <button
-                  key={r.id}
+                  key={"feature" in r ? r.link + r.title : r.id}
                   id={"result-" + i}
                   role="option"
                   aria-selected={active === i}
@@ -261,7 +270,9 @@ export function SearchBox({
                   onClick={() => choose(r)}
                 >
                   <span className="result-symbol">
-                    {"panorama" in r ? (
+                    {"feature" in r ? (
+                      <r.feature.icon size={18} />
+                    ) : "panorama" in r ? (
                       <Mountain size={18} />
                     ) : "year" in r.history ? (
                       <Earth size={18} />
@@ -308,7 +319,9 @@ export function Catalog({
   saved,
   random,
   panorama,
+  open,
 }: Travel & {
+  open: (link: Feature["link"]) => void
   start: CatalogStart
   saved: string[]
   random: () => void
@@ -357,6 +370,20 @@ export function Catalog({
               .map((v) => describe(atlas, v))
     return present ? base.filter((r) => present.has(linkOf(r.target))) : base
   }, [tab, atlas, search, saved, filter, query, form, landscapes])
+  const places = (
+    <>
+      {chapters.map((c) => (
+        <button key={c.id} className="chapter" onClick={() => go({ kind: "chapter", id: c.id })}>
+          <img src={"./places/" + c.id + ".webp"} alt="" loading="lazy" decoding="async" />
+          <span className="chapter-region">
+            {c.type ? <Stroke small type={c.type} /> : <Compass size={14} />} {c.region}
+          </span>
+          <strong>{c.title}</strong>
+          <ArrowUpRight size={17} />
+        </button>
+      ))}
+    </>
+  )
   return (
     <Dialog title="Explorar el atlas" onClose={close} className="catalog">
       <div className="dialog-heading">
@@ -381,7 +408,7 @@ export function Catalog({
           </button>
         ))}
       </div>
-      {tab !== "viajes" && tab !== "guardados" && (
+      {tab !== "indice" && tab !== "viajes" && tab !== "guardados" && (
         <div className="catalog-filter">
           <label>
             <Search size={17} />
@@ -439,79 +466,75 @@ export function Catalog({
           )}
         </div>
       )}
-      <div
-        className="catalog-content"
-        ref={list}
-        onScroll={(e) => {
-          const el = e.currentTarget
-          if (limit < rows.length && el.scrollTop + el.clientHeight >= el.scrollHeight - 400)
-            setLimit((n) => n + 60)
-        }}
-      >
-        {tab === "viajes" ? (
-          <div className="gallery">
-            {panorama &&
-              panoramas.map((place) => (
-                <button
-                  key={place.id}
-                  className="chapter panorama"
-                  onClick={() => panorama(place)}
-                  aria-label={place.name + " en relieve"}
-                >
-                  <img src={"./places/relieve-" + place.id + ".webp"} alt="" decoding="async" />
-                  <span className="chapter-region">
-                    <Mountain size={14} /> Relieve 3D
-                  </span>
-                  <strong>{place.name}</strong>
-                  <Maximize size={16} />
-                </button>
-              ))}
-            {chapters.map((c) => (
-              <button key={c.id} className="chapter" onClick={() => go({ kind: "chapter", id: c.id })}>
-                <img src={"./places/" + c.id + ".webp"} alt="" loading="lazy" decoding="async" />
-                <span className="chapter-region">
-                  {c.type ? <Stroke small type={c.type} /> : <Compass size={14} />} {c.region}
-                </span>
-                <strong>{c.title}</strong>
-                <ArrowUpRight size={17} />
-              </button>
-            ))}
-          </div>
-        ) : (
-          <>
-            {tab === "fronteras" && types.includes(filter as Category) && (
-              <div className="group-explanation">
-                <Stroke type={filter as Category} />
-                <span>{categories[filter as Category].explanation}</span>
-              </div>
-            )}
-            {tab === "guardados" && saved.length === 0 ? (
-              <div className="empty-state">
-                <Bookmark />
-                <h3>Tu colección de lugares</h3>
-                <p>
-                  Pulsa el marcador de una ficha para volver a ese país, frontera, paisaje o viaje desde aquí.
-                </p>
-                <button onClick={() => setTab("viajes")}>
-                  Descubrir viajes <ArrowRight size={16} />
-                </button>
-              </div>
-            ) : (
-              <div className="catalog-rows">
-                {rows.slice(0, limit).map((r, i) => (
-                  <ResultRow key={linkOf(r.target)} result={r} index={i} go={go} />
+      {tab === "indice" ? (
+        <DiscoverIndex atlas={atlas} go={open} places={places} />
+      ) : (
+        <div
+          className="catalog-content"
+          ref={list}
+          onScroll={(e) => {
+            const el = e.currentTarget
+            if (limit < rows.length && el.scrollTop + el.clientHeight >= el.scrollHeight - 400)
+              setLimit((n) => n + 60)
+          }}
+        >
+          {tab === "viajes" ? (
+            <div className="gallery">
+              {panorama &&
+                panoramas.map((place) => (
+                  <button
+                    key={place.id}
+                    className="chapter panorama"
+                    onClick={() => panorama(place)}
+                    aria-label={place.name + " en relieve"}
+                  >
+                    <img src={"./places/relieve-" + place.id + ".webp"} alt="" decoding="async" />
+                    <span className="chapter-region">
+                      <Mountain size={14} /> Relieve 3D
+                    </span>
+                    <strong>{place.name}</strong>
+                    <Maximize size={16} />
+                  </button>
                 ))}
-                {!rows.length && <p className="empty-search">Sin coincidencias para esta búsqueda.</p>}
-              </div>
-            )}
-            {rows.length > limit && (
-              <button className="more-places" onClick={() => setLimit((n) => n + 60)}>
-                Mostrar más
-              </button>
-            )}
-          </>
-        )}
-      </div>
+              {places}
+            </div>
+          ) : (
+            <>
+              {tab === "fronteras" && types.includes(filter as Category) && (
+                <div className="group-explanation">
+                  <Stroke type={filter as Category} />
+                  <span>{categories[filter as Category].explanation}</span>
+                </div>
+              )}
+              {tab === "guardados" && saved.length === 0 ? (
+                <div className="empty-state">
+                  <Bookmark />
+                  <h3>Tu colección de lugares</h3>
+                  <p>
+                    Pulsa el marcador de una ficha para volver a ese país, frontera, paisaje o viaje desde
+                    aquí.
+                  </p>
+                  <button onClick={() => setTab("viajes")}>
+                    Descubrir viajes <ArrowRight size={16} />
+                  </button>
+                </div>
+              ) : (
+                <div className="catalog-rows">
+                  {rows.slice(0, limit).map((r, i) => (
+                    <ResultRow key={linkOf(r.target)} result={r} index={i} go={go} />
+                  ))}
+                  {!rows.length && <p className="empty-search">Sin coincidencias para esta búsqueda.</p>}
+                </div>
+              )}
+              {rows.length > limit && (
+                <button className="more-places" onClick={() => setLimit((n) => n + 60)}>
+                  Mostrar más
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
     </Dialog>
   )
 }

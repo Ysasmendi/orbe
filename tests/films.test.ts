@@ -114,7 +114,7 @@ test("Links open a film at a given second", () => {
 })
 
 test("Each film has a cover", () => {
-  for (const { id } of films) assert.ok(existsSync(`public/films/${id}.jpg`), id)
+  for (const { id } of films) assert.ok(existsSync(`public/films/${id}.webp`), id)
 })
 
 test("The voice speaks the language of the page and stays on the device", () => {
