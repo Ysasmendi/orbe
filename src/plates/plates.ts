@@ -336,8 +336,11 @@ const walls: Plate = {
       side: "ne",
       span: 2300,
       figure: ["727 km", "construidos entre 2017 y enero de 2021"],
-      text: "La frontera mide unos 3145 km y solo una parte tiene barrera. De esos 727 km, muchos sustituyeron vallas viejas. En 2026 las obras avanzaban a unos 19 km por semana, así que el total cambia cada mes.",
-      sources: [wiki("Muro de México y Estados Unidos", "Mexico%E2%80%93United_States_border_wall")],
+      text: "En 1994 la Operación Gatekeeper reforzó la vigilancia y las vallas junto a San Diego. La frontera mide unos 3145 km y solo una parte tiene barrera. De esos 727 km, muchos sustituyeron vallas viejas. En 2026 las obras avanzaban a unos 19 km por semana, así que el total cambia cada mes.",
+      sources: [
+        wiki("Muro de México y Estados Unidos", "Mexico%E2%80%93United_States_border_wall"),
+        wiki("Operación Gatekeeper", "Operation_Gatekeeper"),
+      ],
       link: "#frontera/MEX-USA",
     },
     {
@@ -378,9 +381,10 @@ const walls: Plate = {
       side: "nw",
       span: 60,
       figure: ["11 km", "de valla alrededor de la ciudad"],
-      text: "Melilla y Ceuta tienen las únicas fronteras terrestres de la Unión Europea en África. La valla de Melilla pasó de 3 a 6 m de alto en 2005. En junio de 2022 murieron al menos 23 personas al intentar cruzarla.",
+      text: "Melilla y Ceuta tienen las únicas fronteras terrestres de la Unión Europea en África. La valla de Melilla es de 1998 y pasó de 3 a 6 m de alto en 2005. En junio de 2022 murieron al menos 23 personas al intentar cruzarla.",
       sources: [
         wiki("Valla de Melilla", "Melilla_border_fence"),
+        ["CBC · Veinte años de vallas", "https://amp.cbc.ca/lite/story/1.4835930"],
         [
           "La Moncloa · Obras de 2019",
           "https://www.lamoncloa.gob.es/serviciosdeprensa/notasprensa/interior/paginas/2019/151119-ceutaymelilla.aspx",
@@ -397,9 +401,12 @@ const walls: Plate = {
       lon: 35.05,
       side: "sw",
       span: 220,
-      figure: ["708 km", "de recorrido previsto, con el 62 % hecho en 2012"],
-      text: "Israel lo justificó por los atentados de la segunda intifada. El 85 % del trazado no sigue la línea de 1949, sino que se adentra hasta 18 km en Cisjordania. La Corte Internacional de Justicia lo consideró contrario al derecho internacional en 2004.",
-      sources: [wiki("Barrera de Cisjordania", "Israeli_West_Bank_barrier")],
+      figure: ["712 km", "de recorrido previsto, con cerca del 65 % construido"],
+      text: "Israel aprobó el muro en 2002 y lo justificó por los atentados de la segunda intifada. El 85 % del trazado no sigue la línea de 1949, sino que se adentra hasta 18 km en Cisjordania. La Corte Internacional de Justicia lo consideró contrario al derecho internacional en 2004.",
+      sources: [
+        ["OCHA · La barrera de Cisjordania", "https://www.ochaopt.org/content/west-bank-barrier"],
+        wiki("Barrera de Cisjordania", "Israeli_West_Bank_barrier"),
+      ],
       link: "#pais/PSX",
     },
   ],
@@ -941,8 +948,8 @@ const silver: Plate = {
       side: "n",
       span: 1600,
       figure: ["2 flotas", "se reunían para volver juntas"],
-      text: "Los barcos de Veracruz y los de Tierra Firme se encontraban aquí. Desde el siglo XVI cruzaban el Atlántico en convoy para defenderse de los corsarios.",
-      sources: [],
+      text: "Los barcos de Veracruz y los de Tierra Firme se encontraban aquí. Felipe II restableció en 1561 el sistema de flotas, que cruzaban el Atlántico en convoy para defenderse de los corsarios.",
+      sources: [["EcuRed · Sistema de Flotas", "https://www.ecured.cu/Sistema_de_Flotas"]],
       link: "#relato/ruta-de-la-plata/havana",
     },
     {
