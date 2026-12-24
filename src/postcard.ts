@@ -1,8 +1,8 @@
 import { locale, same, t } from "./i18n"
 import { percent } from "./atlas"
 import type { Globe } from "./globe/engine"
-import { gainColors } from "./globe/sketch"
 import type { Tracer } from "./globe/tracer"
+import { gainColors } from "./palette"
 import type { Lab } from "./worlds/lab"
 
 const W = 1200,
