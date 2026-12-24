@@ -7,5 +7,6 @@ import "./ui/trace.css"
 import "./ui/worlds.css"
 import "./ui/sky.css"
 import "./ui/stories.css"
+import "./ui/discover.css"
 
 createRoot(document.getElementById("root")!).render(<App />)

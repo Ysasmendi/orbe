@@ -74,6 +74,7 @@ async function pins(page: Page) {
 
 test("draws a border, compares it, saves the picture and reopens the link", async ({ page }) => {
   await start(page)
+  await button(page, "Explorar").click()
   await button(page, "Traza tu frontera").click()
   await button(page, "España · Francia").click()
   await expect(page).toHaveURL(/#traza\/ESP-FRA$/)

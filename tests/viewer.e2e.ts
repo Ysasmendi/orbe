@@ -717,6 +717,7 @@ test("relief panoramas share a clean 3D view, restore borders, and remember the 
   await button(page, "Atlas").click()
   await page.keyboard.press("Escape")
   await button(page, "Explorar").click()
+  await button(page, "Viajes").click()
   await expect(page.locator(".panorama img")).toHaveCount(3)
   await expect
     .poll(() =>

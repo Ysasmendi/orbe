@@ -38,6 +38,7 @@ async function start(page: Page, hash = "") {
 
 test("simulates a world, changes its rules and compares it with today", async ({ page }) => {
   await start(page)
+  await button(page, "Explorar").click()
   await button(page, "Mundos posibles").click()
   await expect(page).toHaveURL(/#mundo\/210$/)
   await settled(page)
