@@ -1,6 +1,7 @@
 /* Panels within reach of the thumb. See src/touch.ts. */
 @media (max-width: 729px) and (min-height: 501px) and (pointer: coarse) {
   .app .details {
+    width: min(460px, 100vw - 16px);
     overscroll-behavior: contain;
   }
   .app .details[data-snap="full"] {
@@ -8,7 +9,7 @@
     z-index: 7;
   }
   .app .details[data-snap="peek"] {
-    max-height: 104px;
+    max-height: 124px;
   }
   .details[data-snap="peek"] .sheet-body {
     overflow: hidden;
@@ -16,6 +17,9 @@
   .app:has(.details[data-snap="full"])
     :is(.nav-tools, .search-wrapper, .layer-dock, .realm-bar, .sky-bar, .angle-readout) {
     visibility: hidden;
+  }
+  .app:has(.details[data-snap="peek"]) .nav-tools {
+    bottom: calc(146px + env(safe-area-inset-bottom));
   }
   .sheet-actions,
   .dialog-heading,

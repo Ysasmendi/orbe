@@ -18,6 +18,7 @@ export default defineConfig({
               name: "history",
               test: /src[\\/](?:epochs\.ts|stories[\\/](?:antiquity|empires|america|model|sources)\.ts)$/,
             },
+            { name: "icons", test: /node_modules[\\/]lucide-react[\\/]/ },
             { name: "three-core", test: /three\.core\.js$/ },
             { name: "three-webgl", test: /three\.module\.js$/ },
           ],

@@ -32,7 +32,6 @@ import { HOME, R, angular, clamp, coordinate, wrap } from "./geo"
 import { panoramas, reliefLevels } from "./globe/camera"
 import type { Pose, Viewport, Panorama } from "./globe/camera"
 import { sunBearing } from "./globe/lighting"
-import { Flight } from "./ui/Flight"
 import { Expedition } from "./globe/flight"
 import { Pilot, SPEEDS, readSpot } from "./globe/pilot"
 import type { Spot } from "./globe/pilot"
@@ -40,18 +39,14 @@ import { fetchProse, routeById, trackOf } from "./flights"
 import type { Note } from "./flights"
 import { borderTrack, heading } from "./flights/track"
 import { fetchBook } from "./records"
-import { Cockpit, FlightLibrary } from "./ui/Pilot"
 import type { Stop } from "./records"
 import { Tracer } from "./globe/tracer"
 import { nameSpots, readTrace, routeOf, writeTrace } from "./trace"
 import { postcard, worldcard } from "./postcard"
-import { TraceBoard, TraceLibrary, TraceResult } from "./ui/Trace"
 import type { Attempts } from "./ui/Trace"
 import { Lab } from "./worlds/lab"
 import { cleanName, firstPlan, readPlan } from "./worlds/plan"
 import type { Plan } from "./worlds/plan"
-import { Foundation, WorldBar, WorldPanel } from "./ui/Worlds"
-import { SkyPanel } from "./ui/Sky"
 import { skyText } from "./sky/text"
 import type { Moment, SkyClock } from "./sky/clock"
 import { Globe } from "./globe/engine"
@@ -67,8 +62,7 @@ import { NavControls } from "./ui/CameraControls"
 import { SearchBox, Catalog, tabs } from "./ui/Explore"
 import type { CatalogStart, Tab } from "./ui/Explore"
 import { Details } from "./ui/Details"
-import { Help } from "./ui/Help"
-import { OfflinePanel } from "./ui/Offline"
+import { later } from "./ui/later"
 import { useOffline } from "./offline/store"
 import { keepAwake, moveWithThumb } from "./touch"
 import { FirstVisit } from "./ui/FirstVisit"
@@ -94,6 +88,18 @@ import type { Stage } from "./studio/stage"
 import type { Discovery, Group } from "./layers"
 import type { Point, Position } from "./geo"
 
+const Help = later(() => import("./ui/Help").then((m) => m.Help))
+const Flight = later(() => import("./ui/Flight").then((m) => m.Flight))
+const FlightLibrary = later(() => import("./ui/Pilot").then((m) => m.FlightLibrary))
+const Cockpit = later(() => import("./ui/Pilot").then((m) => m.Cockpit))
+const TraceLibrary = later(() => import("./ui/Trace").then((m) => m.TraceLibrary))
+const TraceBoard = later(() => import("./ui/Trace").then((m) => m.TraceBoard))
+const TraceResult = later(() => import("./ui/Trace").then((m) => m.TraceResult))
+const WorldPanel = later(() => import("./ui/Worlds").then((m) => m.WorldPanel))
+const WorldBar = later(() => import("./ui/Worlds").then((m) => m.WorldBar))
+const Foundation = later(() => import("./ui/Worlds").then((m) => m.Foundation))
+const SkyPanel = later(() => import("./ui/Sky").then((m) => m.SkyPanel))
+const OfflinePanel = later(() => import("./ui/Offline").then((m) => m.OfflinePanel))
 const Studio = lazy(() => import("./studio/Studio"))
 type WindowName =
   | "layers"
@@ -1057,7 +1063,7 @@ export default function App() {
       }),
     [],
   )
-  const watching = tour || !!expedition || !!scene
+  const watching = tour || !!expedition || !!scene || !!air
   useEffect(() => (watching ? keepAwake() : undefined), [watching])
   // Dialogs fill a phone. Drawing behind them only spends battery.
   useEffect(() => {
