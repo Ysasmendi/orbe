@@ -151,7 +151,7 @@ test("the address of each tool can be read back", () => {
 })
 
 test("English names cover what an English reader would not recognise", () => {
-  const list = json("en/names") as Record<string, string>
+  const list = json("en/territories") as Record<string, string>
   const names = new Set([...raw.values()].flatMap((areas) => Object.keys(areas)))
   for (const name of Object.keys(list)) assert.ok(list[name].trim(), name)
   const marked =

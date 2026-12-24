@@ -1,6 +1,9 @@
+import { localized, same, t } from "../i18n"
 import { useState } from "react"
 import {
+  ArrowRight,
   ExternalLink,
+  Sparkles,
   BookOpen,
   Clock3,
   Earth,
@@ -21,7 +24,6 @@ import {
   Search,
   Touchpad,
 } from "lucide-react"
-import { same, t } from "../i18n"
 import { Close, Dialog, Stroke } from "./common"
 import { categories, types } from "../atlas"
 
@@ -213,6 +215,10 @@ const gestures = [
 ]
 const shortcuts = [
   ["/", t("Buscar", "Search")],
+  ["E", t("Abrir el índice", "Open the index")],
+  [t("Flechas", "Arrows"), t("Mover el globo", "Move the globe")],
+  [t("Intro", "Enter"), t("Elegir lo que hay en el centro", "Select what is at the centre")],
+  ["F6", t("Pasar de una zona a otra", "Go from one area to the next")],
   ["B", t("Fronteras", "Borders")],
   ["H", t("Ocultar controles", "Hide controls")],
   ["M", t("Música", "Music")],
@@ -222,12 +228,13 @@ const shortcuts = [
   [t("Mayús + ↑ ↓", "Shift + ↑ ↓"), t("Inclinar", "Tilt")],
   ["R", t("Vista inicial", "Opening view")],
   ["F", t("Pantalla completa", "Full screen")],
+  ["?", t("Esta ayuda", "This help")],
   [same("Esc"), t("Cerrar", "Close")],
 ]
 const sources = [
   [
     t("Capas del atlas · fuentes y licencias", "Atlas layers · sources and licences"),
-    "./layers/sources/sources.txt",
+    localized("./layers/sources/sources.txt"),
     t(
       "Fechas, criterios de selección, versiones y derechos de cada colección. Las fichas de fronteras y batallas incluyen lecturas complementarias.",
       "Dates, selection criteria, versions and rights for each collection. Border and battle panels include further reading.",
@@ -291,7 +298,7 @@ const sources = [
   ],
   [
     t("Copernicus Sentinel-2 · Detalle de cumbres", "Copernicus Sentinel-2 · Summit detail"),
-    "./layers/sources/sources.txt",
+    localized("./layers/sources/sources.txt"),
     t(
       "Contains modified Copernicus Sentinel data (2023, 2024, 2025). Recortes de quince paisajes a partir de las bandas de 10 m, ajustados para conservar el detalle en la nieve. Consulta las fechas en el enlace.",
       "Contains modified Copernicus Sentinel data (2023, 2024, 2025). Crops of fifteen landscapes from the 10 m bands, adjusted to keep detail in the snow. See the link for dates.",
@@ -435,7 +442,7 @@ const sources = [
   ],
 ]
 
-export function Help({ method, close }: { method: boolean; close: () => void }) {
+export function Help({ method, close, learn }: { method: boolean; close: () => void; learn: () => void }) {
   const [tab, setTab] = useState(method ? 1 : 0)
   return (
     <Dialog title={t("Acerca de Orbe", "About Orbe")} onClose={close} className="help-dialog">
@@ -453,6 +460,14 @@ export function Help({ method, close }: { method: boolean; close: () => void }) 
       <div className="help-body" key={tab}>
         {tab === 0 && (
           <>
+            <button className="help-learn" onClick={learn}>
+              <Sparkles size={22} />
+              <span>
+                <strong>{t("El mapa en un minuto", "The map in a minute")}</strong>
+                {t("Aprende probando, en cinco pasos.", "Learn by trying, in five steps.")}
+              </span>
+              <ArrowRight size={18} />
+            </button>
             {gestures.map(({ icon: Icon, title, body }) => (
               <section key={title}>
                 <Icon size={18} />
@@ -575,7 +590,7 @@ export function Help({ method, close }: { method: boolean; close: () => void }) 
               </a>
               .
             </p>
-            <a href="./creditos.txt" target="_blank" rel="noopener noreferrer">
+            <a href={localized("./creditos.txt")} target="_blank" rel="noopener noreferrer">
               {t("Créditos y licencias completos", "Full credits and licences")} <ExternalLink size={13} />
             </a>
           </>

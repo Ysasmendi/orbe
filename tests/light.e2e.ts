@@ -40,7 +40,7 @@ test.afterEach(async ({ page }) => expect(issues.get(page)).toEqual([]))
 test("the solar clock changes illumination, Ultra changes resolution and an offline journey uses natural textures", async ({
   page,
 }, info) => {
-  test.setTimeout(process.env.ORBE_CAPTURES ? 240000 : 180000)
+  test.setTimeout(process.env.ORBE_CAPTURES ? 360000 : 300000)
   await page.goto("./#viaje/everest")
   const canvas = page.locator(".globe canvas").first()
   await expect(page.locator(".globe")).toHaveAttribute("data-ready", "3d", { timeout: 30000 })
@@ -51,7 +51,7 @@ test("the solar clock changes illumination, Ultra changes resolution and an offl
   await expect(credit).toContainText("Copernicus 2024")
   // Software renderers use a reduced preview while tiles arrive. Compare
   // the two *settled* framebuffers, including after a shared view reload.
-  await expect.poll(width, { timeout: 45000 }).toBeGreaterThanOrEqual(viewport)
+  await expect.poll(width, { timeout: 90000 }).toBeGreaterThanOrEqual(viewport)
   const initial = await width()
   await page.waitForLoadState("networkidle")
   await shot(page, info, "alpine")
@@ -72,9 +72,9 @@ test("the solar clock changes illumination, Ultra changes resolution and an offl
   await expect(credit).toContainText("Copernicus 2024", { timeout: 45000 })
   await button(page, "Ajustes del mapa").click()
   await expect(page.locator(".solar-head time")).toHaveText("06:03")
-  await expect.poll(width, { timeout: 45000 }).toBe(initial)
+  await expect.poll(width, { timeout: 90000 }).toBe(initial)
   await page.getByRole("button", { name: "Ultra", exact: true }).click()
-  await expect.poll(width, { timeout: 45000 }).toBeGreaterThan(initial)
+  await expect.poll(width, { timeout: 90000 }).toBeGreaterThan(initial)
   // The Ultra density can be fractional. A one-pixel viewport overrun
   // shifts the topographic image relative to the projected boundary.
   expect(

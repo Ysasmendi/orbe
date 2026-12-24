@@ -98,8 +98,14 @@ export function Dialog({
   const element = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = element.current!
+    const before = document.activeElement
     dialog.showModal()
-    return () => dialog.close()
+    return () => {
+      dialog.close()
+      // Return to the button that opened it, unless something else took over.
+      if (before instanceof HTMLElement && before.isConnected && document.activeElement === document.body)
+        before.focus({ preventScroll: true })
+    }
   }, [])
   return (
     <dialog
@@ -138,5 +144,27 @@ export function store<T>(key: string, value: T) {
     return true
   } catch {
     return false
+  }
+}
+
+/** F6 goes around the parts of the screen, as in a desktop program. */
+export function nextRegion(backwards = false) {
+  const regions = [
+    ...document.querySelectorAll<HTMLElement>(
+      ".globe, .interface > header, .layer-dock, .world-panel, .details, .popover, .time-stack, .legend, .nav-tools, .interface > footer",
+    ),
+  ].filter((node) => node.checkVisibility({ visibilityProperty: true }))
+  if (!regions.length) return
+  const here = regions.findIndex((node) => node.contains(document.activeElement))
+  for (let i = 1; i <= regions.length; i++) {
+    const node =
+      regions[
+        (Math.max(here, backwards ? 0 : -1) + (backwards ? -i : i) + regions.length * 2) % regions.length
+      ]
+    const first = node.matches("[tabindex]")
+      ? node
+      : node.querySelector<HTMLElement>("button:not(:disabled), a[href], input, select")
+    first?.focus()
+    if (first && document.activeElement === first) return
   }
 }

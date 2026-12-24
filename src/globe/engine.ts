@@ -115,6 +115,9 @@ export class Globe {
   private last = 0
   private lastReport = 0
   private lastMove = 0
+  /** Milliseconds between the last picture and the frame after it. */
+  private frameCost = 0
+  private drawn = false
   private lastDraw = 0
   private lastPan = 0
   private clock = 0
@@ -230,6 +233,14 @@ export class Globe {
         this.rig.flying
       ),
     }
+  }
+
+  /** The country and the border at the centre of the map, for those who
+   * travel with the keyboard. */
+  centre() {
+    const { cx: x, cy: y } = this.rig.projection
+    const border = this.style.enabled ? this.borders.near({ x, y }, 22)?.pair : undefined
+    return { x, y, border, country: countryAt(this.areas, this.rig.pose) }
   }
 
   /** Hide every border and let the visitor draw one. */
@@ -492,9 +503,19 @@ export class Globe {
     // On a software GPU, drawing every small batch can stall the very
     // decoders feeding the view. Show progress, but keep the input path
     // immediate and present the final frame as soon as the queue drains.
+    // A machine that needs a second for each frame would do nothing else.
+    // Leave it three times as long to decode as it spends on drawing.
+    if (this.drawn) {
+      this.frameCost = elapsed
+      if (painter.lowPower) painter.tiles.patience = Math.min(8000, Math.max(1600, elapsed * 3))
+    }
+    this.drawn = false
     if (
       this.tilesChanged &&
-      (!this.ready || !painter.lowPower || !painter.tiles.previewing || now - this.lastDraw > 540)
+      (!this.ready ||
+        !painter.lowPower ||
+        !painter.tiles.previewing ||
+        now - this.lastDraw > Math.max(540, Math.min(6000, this.frameCost * 4)))
     ) {
       this.tilesChanged = false
       this.redraw()
@@ -556,6 +577,7 @@ export class Globe {
     if (detail !== this.lineDetail) this.dirty = true
     if (this.dirty || moved || drawWeather) {
       this.lastDraw = now
+      this.drawn = true
       this.prepare()
       // Resizing clears both canvases. Keep the previous frame until we can replace it.
       if (this.resizePending) this.resizeBuffers()
@@ -962,53 +984,56 @@ export class Globe {
     // The contact's own time: a slow frame delivers events late.
     this.lastTap = { point, time: e.timeStamp }
     clearTimeout(this.pickTimeout)
-    this.pickTimeout = setTimeout(() => {
-      if (this.expedition || this.tracer) return
-      if (this.board) {
-        this.board.pick()
+    this.pickTimeout = setTimeout(() => this.choose(point, p.touch ? 10 : 5), 250)
+  }
+
+  /** What there is at a point of the screen: a mark, a line or a country. */
+  private choose(point: Pixel, reach: number) {
+    if (this.expedition || this.tracer) return
+    if (this.board) {
+      this.board.pick()
+      return
+    }
+    if (this.lab || this.quest || this.sky) {
+      const story = this.lab instanceof Veil ? this.lab.near(point, reach - 2) : undefined
+      if (story !== undefined) {
+        this.events.stop(story)
         return
       }
-      if (this.lab || this.quest || this.sky) {
-        const story = this.lab instanceof Veil ? this.lab.near(point, p.touch ? 8 : 3) : undefined
-        if (story !== undefined) {
-          this.events.stop(story)
-          return
-        }
-        this.events.settle(this.locate(point) ?? undefined)
-        return
-      }
-      const stop = this.borders.overlays.nearStop(point, p.touch ? 10 : 5)
-      if (stop !== undefined) {
-        this.events.stop(stop)
-        return
-      }
-      const discovery = this.borders.overlays.near(point, p.touch ? 10 : 5)
-      if (discovery) {
-        this.events.discover(discovery)
-        return
-      }
-      if (!this.style.enabled && !this.style.overlay?.epoch?.year) {
-        this.events.pick()
-        return
-      }
-      const hit = this.borders.near(point, p.touch ? 10 : 5)
-      if (hit) {
-        this.events.pick({
-          kind: "border",
-          id: hit.pair,
-          section: this.style.byOrigin ? undefined : hit.index,
-        })
-        return
-      }
-      const place = this.locate(point)
-      const extra = this.style.overlay
-      if (extra?.epoch?.year) {
-        this.events.territory(place ?? undefined)
-        return
-      }
-      const country = place && countryAt(this.areas, place)
-      this.events.pick(country ? { kind: "country", id: country } : undefined)
-    }, 250)
+      this.events.settle(this.locate(point) ?? undefined)
+      return
+    }
+    const stop = this.borders.overlays.nearStop(point, reach)
+    if (stop !== undefined) {
+      this.events.stop(stop)
+      return
+    }
+    const discovery = this.borders.overlays.near(point, reach)
+    if (discovery) {
+      this.events.discover(discovery)
+      return
+    }
+    if (!this.style.enabled && !this.style.overlay?.epoch?.year) {
+      this.events.pick()
+      return
+    }
+    const hit = this.borders.near(point, reach)
+    if (hit) {
+      this.events.pick({
+        kind: "border",
+        id: hit.pair,
+        section: this.style.byOrigin ? undefined : hit.index,
+      })
+      return
+    }
+    const place = this.locate(point)
+    const extra = this.style.overlay
+    if (extra?.epoch?.year) {
+      this.events.territory(place ?? undefined)
+      return
+    }
+    const country = place && countryAt(this.areas, place)
+    this.events.pick(country ? { kind: "country", id: country } : undefined)
   }
 
   private trackPinch(factor: number, rotation: number, point: Pixel) {
@@ -1085,6 +1110,12 @@ export class Globe {
     if (e.key === "Enter" && this.board?.tapping) {
       e.preventDefault()
       this.board.tap(this.rig.pose, this.board.near({ x: this.rig.projection.cx, y: this.rig.projection.cy }))
+      return
+    }
+    if (e.key === "Enter" && !this.tracer && !this.expedition) {
+      e.preventDefault()
+      const { cx: x, cy: y } = this.rig.projection
+      this.choose({ x, y }, 22)
       return
     }
     if (e.key === "Enter" && this.tracer?.drawing) {

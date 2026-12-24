@@ -29,7 +29,7 @@ import {
   X,
 } from "lucide-react"
 import { useState } from "react"
-import { locale, t } from "../i18n"
+import { addressIn, lang, locale, remember, same, t } from "../i18n"
 import type { Category } from "../atlas"
 import { categories, types, originTypes } from "../atlas"
 import type { BorderFilter, Origin } from "../explore"
@@ -482,6 +482,24 @@ export function Settings({
               "This browser is using the view without WebGL. The 3D relief needs graphics acceleration.",
             )}
       </p>
+      <div className="languages" role="group" aria-label={t("Idioma", "Language")}>
+        {(["es", "en"] as const).map((code) => (
+          <a
+            key={code}
+            href={addressIn(code)}
+            lang={code}
+            hrefLang={code}
+            aria-current={code === lang ? "true" : undefined}
+            onClick={(e) => {
+              // The address may have changed since this was drawn.
+              e.currentTarget.href = addressIn(code)
+              remember(code)
+            }}
+          >
+            {code === "es" ? same("Español") : same("English")}
+          </a>
+        ))}
+      </div>
       <button className="settings-hide" onClick={offline}>
         <Download size={16} />
         {t("Instalar y usar sin conexión", "Install and use offline")}
