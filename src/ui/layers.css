@@ -705,3 +705,32 @@
     font-size: 11px;
   }
 }
+.plate-return {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: calc(var(--bottom) + 62px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  height: 44px;
+  border-radius: 24px;
+  white-space: nowrap;
+}
+.plate-return button {
+  height: 100%;
+  gap: 9px;
+  padding: 0 8px 0 18px;
+  font-weight: 650;
+  color: var(--cream);
+}
+.plate-return button + button {
+  padding: 0;
+  width: 42px;
+}
+
+@media (max-width: 760px) {
+  .plate-return {
+    bottom: calc(var(--bottom) + 104px);
+  }
+}

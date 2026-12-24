@@ -11,6 +11,7 @@ import {
   Mountain,
   Hand,
   Layers,
+  LayoutGrid,
   Maximize,
   MousePointer2,
   Move3d,
@@ -88,6 +89,14 @@ const gestures = [
     ),
   },
   {
+    icon: LayoutGrid,
+    title: t("Leer una lámina", "Read a plate"),
+    body: t(
+      "En «Láminas» hay seis mapas que cuentan una historia con datos y fuentes. Toca un lugar para abrir su ficha y pasa de uno a otro con las flechas. «Ver en el globo» te lleva hasta allí y «Volver a la lámina» te trae de vuelta. El botón de descarga guarda la lámina entera como póster.",
+      "“Plates” holds six maps that tell a story with data and sources. Select a place to open its card, and use the arrows to go from one to the next. “See it on the globe” takes you there and “Back to the plate” brings you back. The download button saves the whole plate as a poster.",
+    ),
+  },
+  {
     icon: Earth,
     title: t("Crear mundos posibles", "Create possible worlds"),
     body: t(
@@ -147,8 +156,8 @@ const gestures = [
     icon: Music,
     title: t("Escuchar el paisaje", "Listen to the landscape"),
     body: t(
-      "Música inicia la banda sonora. Pulsa el título para elegir una de las seis piezas o arrastra la barra para avanzar. La instrumentación varía con la vista y durante los vuelos. Activa Ambiente para oír viento, agua y algún trueno, incluso con la música pausada. Pulsa MP3 para descargar una interpretación de la pieza elegida.",
-      "Music starts the soundtrack. Select the title to choose one of six pieces, or drag the bar to skip ahead. The instruments change with the view and during flights. Turn on Ambience to hear wind, water and the odd rumble of thunder, even with the music paused. Select MP3 to download a performance of the current piece.",
+      "Música inicia la Partitura viva, que se compone mientras viajas. La melodía dibuja el relieve de tu pantalla, la longitud elige el tono, la luz y la altura lo aclaran o lo oscurecen, y en los mapas históricos solo tocan los instrumentos que ya existían, según fechas aproximadas. Ambiente añade viento, olas, ríos, lluvia o grillos según el lugar. Con Grabar mi viaje te llevas lo que has oído. Pulsa el título para escuchar una de las seis piezas de Orbe.",
+      "Music starts the Living score, which is composed as you travel. The melody traces the terrain on your screen, longitude picks the key, light and height brighten or darken it, and on historical maps you hear only the instruments that already existed, by approximate dates. Ambience adds wind, waves, rivers, rain or crickets to suit the place. Record my journey lets you keep what you have heard. Select the title to hear one of Orbe’s six pieces.",
     ),
   },
   {
