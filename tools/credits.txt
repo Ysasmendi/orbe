@@ -17,7 +17,9 @@ Países y territorios, límites terrestres, hidrografía, costas y accidentes
 geográficos de las colecciones físicas y culturales a escala 1:10 millones.
 Se adaptan los polígonos y las líneas. Se seleccionan, traducen y agrupan
 lugares para la búsqueda. En «Mundos posibles», las capitales sirven de punto de
-partida y los ríos principales se convierten en una cuadrícula.
+partida y los ríos principales se convierten en una cuadrícula. En la lámina del
+telón de acero, los límites de los estados federados alemanes reconstruyen la
+frontera entre las dos Alemanias.
 https://www.naturalearthdata.com/
 https://www.naturalearthdata.com/about/terms-of-use/
 
@@ -177,7 +179,11 @@ La partitura de Orbe es original. Sus seis movimientos se interpretan
 en el navegador. El arreglo reacciona al paisaje y al vuelo. El timbre
 orquestal combina síntesis, percusión y reverberación espacial con
 muestras de Versilian Studios Chamber Orchestra 2, Community Edition.
-El viento, las olas y los truenos se sintetizan en el dispositivo.
+La Partitura viva se compone en el navegador a partir del relieve de la vista.
+El viento, las olas, los ríos, la lluvia, los animales, el hielo y los truenos
+se sintetizan en el dispositivo. Son una ambientación y no grabaciones de cada
+lugar. La cuadrícula lugares.webp se deriva de la textura del globo (NASA Blue
+Marble y Natural Earth) y del catálogo de volcanes del Smithsonian.
 Sam Gossner y Simon Dalzell · CC0 1.0 Universal
 Selección de 124 grabaciones, recortadas, procesadas y mezcladas en mono.
 https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e
