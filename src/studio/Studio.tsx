@@ -1,3 +1,4 @@
+import { t } from "../i18n"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { Atlas } from "../atlas"
 import type { Pose } from "../globe/camera"
@@ -9,7 +10,7 @@ import { examples } from "./examples"
 import { copyTale, emptyTale } from "./format"
 import type { Mark, Tale } from "./format"
 import { Library } from "./Library"
-import { fetchTowns, placeFinder } from "./places"
+import { fetchTowns, placeFinder, townName } from "./places"
 import type { Finder } from "./places"
 import { Present } from "./Present"
 import type { Origin } from "./Present"
@@ -82,7 +83,7 @@ export default function Studio({
         if (!current) return
         const run = placeFinder(atlas, rows)
         setFinder({ run })
-        setTowns(rows.map(([name, , , lon, lat]) => ({ name, lon, lat })))
+        setTowns(rows.map(([name, other, , lon, lat]) => ({ name: townName(name, other), lon, lat })))
       })
       .catch(() => {
         if (!current) return
@@ -100,7 +101,7 @@ export default function Studio({
   }
   function edit(id: string, tale = open(id)?.tale) {
     if (!tale) {
-      notify("Esa historia no está en este navegador")
+      notify(t("Esa historia no está en este navegador", "That story is not in this browser"))
       return shelf()
     }
     begin.current = { index: 0 }
@@ -111,7 +112,13 @@ export default function Studio({
   function adopt(tale: Tale) {
     const id = freshId()
     const copy = copyTale(tale)
-    if (!keep(id, copy)) notify("Este navegador no deja guardar. Descarga el archivo al terminar")
+    if (!keep(id, copy))
+      notify(
+        t(
+          "Este navegador no deja guardar. Descarga el archivo al terminar",
+          "This browser does not allow saving. Download the file when you finish",
+        ),
+      )
     edit(id, copy)
   }
   function example(id: string) {
@@ -158,7 +165,13 @@ export default function Studio({
         globe={globe}
         setStage={setStage}
         stopped={stopped}
-        exitLabel={editing ? "Volver a editar" : origin === "shared" ? "Ir a Orbe" : "Volver a las historias"}
+        exitLabel={
+          editing
+            ? t("Volver a editar", "Back to editing")
+            : origin === "shared"
+              ? "Ir a Orbe"
+              : t("Volver a las historias", "Back to the stories")
+        }
         exit={() => {
           if (editing && id) setMode({ kind: "edit", id, tale })
           else if (origin === "shared") close()

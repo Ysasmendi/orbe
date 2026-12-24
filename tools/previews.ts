@@ -35,29 +35,33 @@ const worldPage = `<!doctype html>
 
 // The story itself is in the link, where no server can read it. The preview
 // can only say what kind of page it is, and that Orbe did not write it.
-const talePage = `<!doctype html>
-<html lang="es">
+const talePage = (english: boolean) => {
+  const t = (es: string, en: string) => (english ? en : es)
+  const home = t("./", "./en.html")
+  return `<!doctype html>
+<html lang="${t("es", "en")}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>La historia de un visitante · Orbe</title>
-<meta name="description" content="Una historia sobre el globo, hecha por un visitante con Orbe. Orbe no ha comprobado su contenido.">
+<title>${t("La historia de un visitante", "A visitor’s story")} · Orbe</title>
+<meta name="description" content="${t("Una historia sobre el globo, hecha por un visitante con Orbe. Orbe no ha comprobado su contenido.", "A story told on the globe, made by a visitor with Orbe. Orbe has not checked what it says.")}">
 <meta property="og:type" content="website">
-<meta property="og:locale" content="es_ES">
+<meta property="og:locale" content="${t("es_ES", "en_GB")}">
 <meta property="og:site_name" content="Orbe">
-<meta property="og:title" content="Alguien te cuenta una historia sobre el globo">
-<meta property="og:description" content="La ha hecho un visitante con Orbe. Orbe no ha comprobado su contenido.">
-<meta property="og:url" content="${site}historia.html">
+<meta property="og:title" content="${t("Alguien te cuenta una historia sobre el globo", "Somebody has a story to tell you on the globe")}">
+<meta property="og:description" content="${t("La ha hecho un visitante con Orbe. Orbe no ha comprobado su contenido.", "A visitor made it with Orbe. Orbe has not checked what it says.")}">
+<meta property="og:url" content="${site}${t("historia", "historia-en")}.html">
 <meta property="og:image" content="${site}studio/historia.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<script>location.replace("./" + (/^#[\\w-]+$/.test(location.hash) ? "#historia/" + location.hash.slice(1) : "#crear"))</script>
+<script>location.replace("${home}" + (/^#[\\w-]+$/.test(location.hash) ? "#historia/" + location.hash.slice(1) : "#crear"))</script>
 </head>
 <body style="background:#050914;color:#fcf4e2;font-family:sans-serif">
-<p><a style="color:#efca91" href="./#crear">Abrir Orbe</a></p>
+<p><a style="color:#efca91" href="${home}#crear">${t("Abrir Orbe", "Open Orbe")}</a></p>
 </body>
 </html>
 `
+}
 
 /** Whatever follows # never reaches a server, so every shared address had
  * the same preview. Write one small page per border that names it and then
@@ -68,7 +72,8 @@ export function previewPages(): Plugin {
     apply: "build",
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "mundo.html", source: worldPage })
-      this.emitFile({ type: "asset", fileName: "historia.html", source: talePage })
+      this.emitFile({ type: "asset", fileName: "historia.html", source: talePage(false) })
+      this.emitFile({ type: "asset", fileName: "historia-en.html", source: talePage(true) })
       const atlas = unpack(read("countries"), read("borders"))
       for (const border of Object.values(atlas.borders)) {
         if (!routeOf(border)) continue

@@ -1,3 +1,4 @@
+import { t } from "../i18n"
 import {
   useCallback,
   useEffect,
@@ -55,20 +56,56 @@ import { viewAround, viewOf } from "./shape"
 export type Town = { name: string; lon: number; lat: number }
 const icons = { move: Hand, place: MapPin, route: Route, pen: Pencil, area: Pentagon, text: Type }
 const tools: { tool: Tool; name: string; key: string; hint: string }[] = [
-  { tool: "move", name: "Mover", key: "V", hint: "Arrastra el globo. Toca un elemento para cambiarlo." },
-  { tool: "place", name: "Parada", key: "P", hint: "Toca el mapa donde quieras la parada." },
-  { tool: "route", name: "Ruta", key: "U", hint: "Toca el punto de salida." },
-  { tool: "pen", name: "Dibujar", key: "D", hint: "Arrastra para dibujar. Con dos dedos mueves el mapa." },
-  { tool: "area", name: "Zona", key: "Z", hint: "Toca el borde de la zona, punto a punto." },
-  { tool: "text", name: "Rótulo", key: "T", hint: "Toca donde quieras escribir sobre el mapa." },
+  {
+    tool: "move",
+    name: t("Mover", "Move"),
+    key: "V",
+    hint: t(
+      "Arrastra el globo. Toca un elemento para cambiarlo.",
+      "Drag the globe. Select an item to change it.",
+    ),
+  },
+  {
+    tool: "place",
+    name: t("Parada", "Stop"),
+    key: "P",
+    hint: t("Toca el mapa donde quieras la parada.", "Select the point on the map where you want the stop."),
+  },
+  {
+    tool: "route",
+    name: t("Ruta", "Route"),
+    key: "U",
+    hint: t("Toca el punto de salida.", "Select the starting point."),
+  },
+  {
+    tool: "pen",
+    name: t("Dibujar", "Draw"),
+    key: "D",
+    hint: t(
+      "Arrastra para dibujar. Con dos dedos mueves el mapa.",
+      "Drag to draw. Two fingers move the map.",
+    ),
+  },
+  {
+    tool: "area",
+    name: t("Zona", "Area"),
+    key: "Z",
+    hint: t("Toca el borde de la zona, punto a punto.", "Select the edge of the area, point by point."),
+  },
+  {
+    tool: "text",
+    name: t("Rótulo", "Label"),
+    key: "T",
+    hint: t("Toca donde quieras escribir sobre el mapa.", "Select where you want to write on the map."),
+  },
 ]
 const lights = [
-  { name: "Amanecer", hour: 6.6, Icon: Sunrise },
-  { name: "Día", hour: 12, Icon: Sun },
-  { name: "Atardecer", hour: 17.4, Icon: Sunset },
-  { name: "Noche", hour: 0, Icon: Moon },
+  { name: t("Amanecer", "Sunrise"), hour: 6.6, Icon: Sunrise },
+  { name: t("Día", "Day"), hour: 12, Icon: Sun },
+  { name: t("Atardecer", "Sunset"), hour: 17.4, Icon: Sunset },
+  { name: t("Noche", "Night"), hour: 0, Icon: Moon },
 ]
-const sizes = ["Pequeño", "Mediano", "Grande"]
+const sizes = [t("Pequeño", "Small"), t("Mediano", "Medium"), t("Grande", "Large")]
 
 /** The story being edited and the steps to undo. Typing a sentence counts as
  * one step, and moving the camera as none. */
@@ -152,8 +189,8 @@ function PlaceSearch({
         role="combobox"
         aria-expanded={open && results.length > 0}
         aria-controls="studio-places"
-        aria-label="Añadir un lugar por su nombre"
-        placeholder="Añadir un lugar…"
+        aria-label={t("Añadir un lugar por su nombre", "Add a place by name")}
+        placeholder={t("Añadir un lugar…", "Add a place…")}
         value={query}
         onFocus={() => setOpen(true)}
         onChange={(e) => {
@@ -182,12 +219,19 @@ function PlaceSearch({
                 <small>{found.detail}</small>
               </button>
               <button className="place-fresh" disabled={full} onClick={() => choose(found, true)}>
-                <Plus size={13} /> En otra escena
+                <Plus size={13} /> {t("En otra escena", "In a new scene")}
               </button>
             </div>
           ))}
           {!results.length && (
-            <p>{find ? "No está en la lista. Usa «Parada» y toca el mapa." : "Cargando los lugares…"}</p>
+            <p>
+              {find
+                ? t(
+                    "No está en la lista. Usa «Parada» y toca el mapa.",
+                    "It is not on the list. Use “Stop” and select a point on the map.",
+                  )
+                : t("Cargando los lugares…", "Loading the places…")}
+            </p>
           )}
         </div>
       )}
@@ -232,22 +276,38 @@ function MarkEditor({
   return (
     <div className="mark-editor">
       <div className="panel-head">
-        <IconButton label="Volver a la escena" tip="none" className="bare" onClick={done}>
+        <IconButton
+          label={t("Volver a la escena", "Back to the scene")}
+          tip="none"
+          className="bare"
+          onClick={done}
+        >
           <ChevronLeft size={18} />
         </IconButton>
         <strong>{kindNames[mark.kind]}</strong>
-        <IconButton label="Quitar del mapa" tip="none" className="bare" onClick={remove}>
+        <IconButton
+          label={t("Quitar del mapa", "Remove from the map")}
+          tip="none"
+          className="bare"
+          onClick={remove}
+        >
           <Trash2 size={16} />
         </IconButton>
       </div>
       <label className="field">
-        {mark.kind === "text" ? "Texto sobre el mapa" : "Nombre en el mapa"}
+        {mark.kind === "text"
+          ? t("Texto sobre el mapa", "Words on the map")
+          : t("Nombre en el mapa", "Name on the map")}
         <input
           ref={input}
           value={mark.text}
           maxLength={limits.label}
           placeholder={
-            mark.kind === "text" ? "Océano Atlántico" : mark.kind === "place" ? "Sevilla" : "Sin nombre"
+            mark.kind === "text"
+              ? t("Océano Atlántico", "Atlantic Ocean")
+              : mark.kind === "place"
+                ? t("Sevilla", "Seville")
+                : t("Sin nombre", "No name")
           }
           onChange={(e) => change({ text: e.currentTarget.value }, "text" + mark.id)}
           onKeyDown={(e) => {
@@ -256,7 +316,7 @@ function MarkEditor({
         />
       </label>
       {nearby.length > 0 && (
-        <div className="chips" aria-label="Ciudades cercanas">
+        <div className="chips" aria-label={t("Ciudades cercanas", "Nearby cities")}>
           {nearby.map((name) => (
             <button key={name} onClick={() => change({ text: name })}>
               {name}
@@ -265,8 +325,8 @@ function MarkEditor({
         </div>
       )}
       <div className="field">
-        Color
-        <div className="swatches" role="group" aria-label="Color">
+        {t("Color", "Colour")}
+        <div className="swatches" role="group" aria-label={t("Color", "Colour")}>
           {colors.map(({ name, value }, i) => (
             <button
               key={name}
@@ -281,29 +341,50 @@ function MarkEditor({
         </div>
       </div>
       <div className="field">
-        {single ? "Tamaño" : "Grosor"}
-        <div className="mode-selector" role="group" aria-label={single ? "Tamaño" : "Grosor"}>
-          {(single ? sizes : ["Fino", "Medio", "Grueso"]).map((name, i) => (
-            <button key={name} aria-pressed={mark.size === i} onClick={() => change({ size: i })}>
-              {name}
-            </button>
-          ))}
+        {single ? t("Tamaño", "Size") : t("Grosor", "Thickness")}
+        <div
+          className="mode-selector"
+          role="group"
+          aria-label={single ? t("Tamaño", "Size") : t("Grosor", "Thickness")}
+        >
+          {(single ? sizes : [t("Fino", "Thin"), t("Medio", "Medium"), t("Grueso", "Thick")]).map(
+            (name, i) => (
+              <button key={name} aria-pressed={mark.size === i} onClick={() => change({ size: i })}>
+                {name}
+              </button>
+            ),
+          )}
         </div>
       </div>
       <div className="field-row">
         <span>
-          Seguir viéndose después
-          <small>Aparece más tenue en las escenas siguientes.</small>
+          {t("Seguir viéndose después", "Stay in later scenes")}
+          <small>
+            {t(
+              "Aparece más tenue en las escenas siguientes.",
+              "It appears fainter in the scenes that follow.",
+            )}
+          </small>
         </span>
-        <Toggle label="Seguir viéndose después" enabled={mark.stay} onChange={(stay) => change({ stay })} />
+        <Toggle
+          label={t("Seguir viéndose después", "Stay in later scenes")}
+          enabled={mark.stay}
+          onChange={(stay) => change({ stay })}
+        />
       </div>
       <p className="panel-note">
         {mark.kind === "pen"
-          ? "Un dibujo no se puede deformar. Bórralo y vuelve a trazarlo."
+          ? t(
+              "Un dibujo no se puede deformar. Bórralo y vuelve a trazarlo.",
+              "A drawing cannot be reshaped. Remove it and draw it again.",
+            )
           : single
-            ? "Arrástrala en el mapa para moverla."
-            : "Arrastra los puntos blancos para cambiar la forma."}
-        {last && mark.stay && " Esta es la última escena."}
+            ? t("Arrástrala en el mapa para moverla.", "Drag it on the map to move it.")
+            : t(
+                "Arrastra los puntos blancos para cambiar la forma.",
+                "Drag the white dots to change the shape.",
+              )}
+        {last && mark.stay && t(" Esta es la última escena.", " This is the last scene.")}
       </p>
     </div>
   )
@@ -314,16 +395,20 @@ function MapSelect({ scene, change }: { scene: Scene; change: (map: string) => v
   const suggestion = wanted !== scene.map ? wanted : undefined
   const name = (id: string) => {
     const epoch = epochById.get(id)
-    return id === noMap ? "sin fronteras" : epoch?.year ? "de " + yearLabel(epoch.year) : "de hoy"
+    return id === noMap
+      ? t("sin fronteras", "without borders")
+      : epoch?.year
+        ? "de " + yearLabel(epoch.year)
+        : "de hoy"
   }
   return (
     <div className="field">
       <label>
-        Fronteras
+        {t("Fronteras", "Borders")}
         <select value={scene.map} onChange={(e) => change(e.currentTarget.value)}>
-          <option value="hoy">Las de hoy</option>
-          <option value={noMap}>Sin fronteras</option>
-          <optgroup label="Mapa mundial">
+          <option value="hoy">{t("Las de hoy", "Today’s")}</option>
+          <option value={noMap}>{t("Sin fronteras", "No borders")}</option>
+          <optgroup label={t("Mapa mundial", "World map")}>
             {epochs
               .filter((e) => e.year)
               .map((e) => (
@@ -332,7 +417,7 @@ function MapSelect({ scene, change }: { scene: Scene; change: (map: string) => v
                 </option>
               ))}
           </optgroup>
-          <optgroup label="Estados Unidos">
+          <optgroup label={t("Estados Unidos", "United States")}>
             {usEpochs.map((e) => (
               <option key={e.year} value={mapId(e)}>
                 {yearLabel(e.year)} · {e.name}
@@ -343,7 +428,7 @@ function MapSelect({ scene, change }: { scene: Scene; change: (map: string) => v
       </label>
       {suggestion && (
         <button className="chip" onClick={() => change(suggestion)}>
-          Usar el mapa {name(suggestion)}
+          {t("Usar el mapa", "Use the map")} {name(suggestion)}
         </button>
       )}
     </div>
@@ -460,7 +545,8 @@ export function Editor({
   }, [pose, locked, cover, area, globe, setScene])
   const addMark = useEffectEvent((next: Mark) => {
     if (cover) return
-    if (scene.marks.length >= limits.marks) return notify("Esta escena ya no admite más elementos")
+    if (scene.marks.length >= limits.marks)
+      return notify(t("Esta escena ya no admite más elementos", "This scene cannot hold any more items"))
     setScene((s) => ({ ...s, marks: [...s.marks, next] }))
     if (next.kind !== "pen" && innerWidth < 730) setPanel(true)
   })
@@ -472,7 +558,10 @@ export function Editor({
   // — Scenes —
   const full = tale.scenes.length >= limits.scenes
   function insert(fresh: Scene, after = at) {
-    if (full) return notify(`Una historia admite ${limits.scenes} escenas`)
+    if (full)
+      return notify(
+        t(`Una historia admite ${limits.scenes} escenas`, `A story can hold ${limits.scenes} scenes`),
+      )
     const scenes = [...live.current.scenes]
     scenes.splice(after + 1, 0, fresh)
     change({ ...live.current, scenes })
@@ -489,7 +578,7 @@ export function Editor({
     if (tale.scenes.length < 2) return
     change({ ...live.current, scenes: live.current.scenes.filter((_, i) => i !== at) })
     setIndex(Math.min(at, tale.scenes.length - 2))
-    notify("Escena quitada. Puedes deshacerlo")
+    notify(t("Escena quitada. Puedes deshacerlo", "Scene removed. You can undo it"))
   }
   const shift = (by: number) => {
     const scenes = [...live.current.scenes]
@@ -539,7 +628,8 @@ export function Editor({
     if (cover) setIndex(0)
     const to = cover ? 0 : at
     const own = tale.scenes[to]
-    if (own.marks.length >= limits.marks) return notify("Esta escena ya no admite más elementos")
+    if (own.marks.length >= limits.marks)
+      return notify(t("Esta escena ya no admite más elementos", "This scene cannot hold any more items"))
     const stops = [...own.marks.filter((m) => m.kind === "place").map((m) => m.points[0]), point]
     const view = viewAround(stops, shape, least)
     change({
@@ -593,8 +683,8 @@ export function Editor({
     else if (key === "backspace") board.back()
     else if (key === "+" || key === "=") globe.zoom(1 / 1.5)
     else if (key === "-") globe.zoom(1.5)
-    else if (!e.shiftKey && tools.some((t) => t.key.toLowerCase() === key))
-      hold(tools.find((t) => t.key.toLowerCase() === key)!.tool)
+    else if (!e.shiftKey && tools.some((item) => item.key.toLowerCase() === key))
+      hold(tools.find((item) => item.key.toLowerCase() === key)!.tool)
   })
   useEffect(() => {
     const key = (e: KeyboardEvent) => onKey(e)
@@ -602,15 +692,15 @@ export function Editor({
     return () => window.removeEventListener("keydown", key, true)
   }, [])
 
-  const active = tools.find((t) => t.tool === tool)!
+  const active = tools.find((item) => item.tool === tool)!
   const making = tool === "route" || tool === "area"
   const hint =
     making && draft.length
       ? board.ready
-        ? "Sigue tocando el mapa o termina."
+        ? t("Sigue tocando el mapa o termina.", "Keep adding points or finish.")
         : tool === "route"
-          ? "Toca el siguiente punto."
-          : "Toca otro punto del borde."
+          ? t("Toca el siguiente punto.", "Select the next point.")
+          : t("Toca otro punto del borde.", "Select another point on the edge.")
       : active.hint
   const strip = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -632,14 +722,14 @@ export function Editor({
             flush()
             leave()
           }}
-          aria-label="Volver a tus historias"
+          aria-label={t("Volver a tus historias", "Back to your stories")}
         >
-          <ChevronLeft size={17} /> <span>Historias</span>
+          <ChevronLeft size={17} /> <span>{t("Historias", "Stories")}</span>
         </button>
         <input
           className="make-title"
-          aria-label="Título de la historia"
-          placeholder="Título de tu historia"
+          aria-label={t("Título de la historia", "Title of the story")}
+          placeholder={t("Título de tu historia", "Title of your story")}
           value={tale.title}
           maxLength={limits.title}
           onChange={(e) => change({ ...tale, title: e.currentTarget.value }, "title")}
@@ -647,22 +737,35 @@ export function Editor({
         <span className={"make-status" + (stored ? "" : " unsaved")} role="status">
           {!stored ? (
             <>
-              <TriangleAlert size={14} /> Sin guardar. Descarga el archivo
+              <TriangleAlert size={14} />{" "}
+              {t("Sin guardar. Descarga el archivo", "Not saved. Download the file")}
             </>
           ) : tale !== first || canUndo ? (
             <>
-              <Check size={14} /> Guardada aquí
+              <Check size={14} /> {t("Guardada aquí", "Saved here")}
             </>
           ) : null}
         </span>
-        <IconButton label="Deshacer" tip="bottom" className="bare" disabled={!canUndo} onClick={undo}>
+        <IconButton
+          label={t("Deshacer", "Undo")}
+          tip="bottom"
+          className="bare"
+          disabled={!canUndo}
+          onClick={undo}
+        >
           <Undo2 size={17} />
         </IconButton>
-        <IconButton label="Rehacer" tip="bottom" className="bare" disabled={!canRedo} onClick={redo}>
+        <IconButton
+          label={t("Rehacer", "Redo")}
+          tip="bottom"
+          className="bare"
+          disabled={!canRedo}
+          onClick={redo}
+        >
           <Redo2 size={17} />
         </IconButton>
-        <button className="studio-second" onClick={() => share(true)} aria-label="Compartir">
-          <Share2 size={15} /> <span>Compartir</span>
+        <button className="studio-second" onClick={() => share(true)} aria-label={t("Compartir", "Share")}>
+          <Share2 size={15} /> <span>{t("Compartir", "Share")}</span>
         </button>
         <button
           className="studio-main"
@@ -670,15 +773,19 @@ export function Editor({
             flush()
             present(live.current)
           }}
-          aria-label="Presentar"
+          aria-label={t("Presentar", "Present")}
         >
-          <Play size={14} fill="currentColor" /> <span>Presentar</span>
+          <Play size={14} fill="currentColor" /> <span>{t("Presentar", "Present")}</span>
         </button>
       </header>
 
-      <aside className="make-panel glass" data-edge="left" aria-label={cover ? "Portada" : "Escena"}>
+      <aside
+        className="make-panel glass"
+        data-edge="left"
+        aria-label={cover ? t("Portada", "Cover") : t("Escena", "Scene")}
+      >
         <IconButton
-          label="Cerrar el panel"
+          label={t("Cerrar el panel", "Close the panel")}
           tip="none"
           className="bare panel-close"
           onClick={() => {
@@ -702,58 +809,73 @@ export function Editor({
         ) : cover ? (
           <>
             <div className="panel-head">
-              <strong>Portada</strong>
+              <strong>{t("Portada", "Cover")}</strong>
             </div>
             <label className="field">
-              Título
+              {t("Título", "Title")}
               <input
                 value={tale.title}
                 maxLength={limits.title}
-                placeholder="El viaje de…"
+                placeholder={t("El viaje de…", "The journey of…")}
                 onChange={(e) => change({ ...tale, title: e.currentTarget.value }, "title")}
               />
             </label>
             <label className="field">
-              Quién la firma
+              {t("Quién la firma", "Signed by")}
               <input
                 value={tale.author}
                 maxLength={limits.author}
-                placeholder="Tu nombre o el de tu clase, si quieres"
+                placeholder={t(
+                  "Tu nombre o el de tu clase, si quieres",
+                  "Your name or your class, if you like",
+                )}
                 onChange={(e) => change({ ...tale, author: e.currentTarget.value }, "author")}
               />
             </label>
             <label className="field">
-              Presentación
+              {t("Presentación", "Introduction")}
               <textarea
                 rows={4}
                 value={tale.intro}
                 maxLength={limits.intro}
-                placeholder="De qué trata, en dos o tres frases."
+                placeholder={t(
+                  "De qué trata, en dos o tres frases.",
+                  "What it is about, in two or three sentences.",
+                )}
                 onChange={(e) => change({ ...tale, intro: e.currentTarget.value }, "intro")}
               />
             </label>
             <label className="field">
-              Fuentes
+              {t("Fuentes", "Sources")}
               <textarea
                 rows={4}
                 value={tale.sources}
                 maxLength={limits.sources}
-                placeholder="Libros, páginas o personas que te han dado los datos."
+                placeholder={t(
+                  "Libros, páginas o personas que te han dado los datos.",
+                  "Books, pages or people that gave you the facts.",
+                )}
                 onChange={(e) => change({ ...tale, sources: e.currentTarget.value }, "sources")}
               />
             </label>
             <p className="panel-note">
-              Quien reciba la historia verá todo lo que escribas, también la firma.
+              {t(
+                "Quien reciba la historia verá todo lo que escribas, también la firma.",
+                "Whoever receives the story will see everything you write, including the signature.",
+              )}
             </p>
           </>
         ) : (
           <>
             <div className="panel-head">
               <strong>
-                Escena {at + 1} <small>de {tale.scenes.length}</small>
+                {t("Escena", "Scene")} {at + 1}{" "}
+                <small>
+                  {t("de", "of")} {tale.scenes.length}
+                </small>
               </strong>
               <IconButton
-                label="Adelantar la escena"
+                label={t("Adelantar la escena", "Move the scene earlier")}
                 tip="none"
                 className="bare"
                 disabled={!at}
@@ -762,7 +884,7 @@ export function Editor({
                 <ChevronLeft size={16} />
               </IconButton>
               <IconButton
-                label="Retrasar la escena"
+                label={t("Retrasar la escena", "Move the scene later")}
                 tip="none"
                 className="bare"
                 disabled={at === tale.scenes.length - 1}
@@ -771,7 +893,7 @@ export function Editor({
                 <ChevronRight size={16} />
               </IconButton>
               <IconButton
-                label="Duplicar la escena"
+                label={t("Duplicar la escena", "Duplicate the scene")}
                 tip="none"
                 className="bare"
                 disabled={full}
@@ -780,7 +902,7 @@ export function Editor({
                 <Copy size={15} />
               </IconButton>
               <IconButton
-                label="Quitar la escena"
+                label={t("Quitar la escena", "Remove the scene")}
                 tip="none"
                 className="bare"
                 disabled={tale.scenes.length < 2}
@@ -790,11 +912,11 @@ export function Editor({
               </IconButton>
             </div>
             <label className="field">
-              Título
+              {t("Título", "Title")}
               <input
                 value={scene.title}
                 maxLength={limits.sceneTitle}
-                placeholder="Qué pasa aquí"
+                placeholder={t("Qué pasa aquí", "What happens here")}
                 onChange={(e) => {
                   const title = e.currentTarget.value
                   setScene((s) => ({ ...s, title }), "title" + scene.id)
@@ -802,21 +924,21 @@ export function Editor({
               />
             </label>
             <label className="field">
-              Fecha
+              {t("Fecha", "Date")}
               <input
                 value={scene.date}
                 maxLength={limits.date}
-                placeholder="1519, marzo de 1912, 44 a. C.…"
+                placeholder={t("1519, marzo de 1912, 44 a. C.…", "1519, March 1912, 44 BC…")}
                 onChange={(e) => typeDate(e.currentTarget.value)}
               />
             </label>
             <label className="field">
-              Texto
+              {t("Texto", "Text")}
               <textarea
                 rows={5}
                 value={scene.text}
                 maxLength={limits.text}
-                placeholder="Cuéntalo con tus palabras."
+                placeholder={t("Cuéntalo con tus palabras.", "Tell it in your own words.")}
                 onChange={(e) => {
                   const text = e.currentTarget.value
                   setScene((s) => ({ ...s, text }), "text" + scene.id)
@@ -824,11 +946,18 @@ export function Editor({
               />
             </label>
             <MapSelect scene={scene} change={(map) => setScene((s) => ({ ...s, map }))} />
-            {failed && <p className="panel-note">Ese mapa no se ha podido cargar. Comprueba la conexión.</p>}
+            {failed && (
+              <p className="panel-note">
+                {t(
+                  "Ese mapa no se ha podido cargar. Comprueba la conexión.",
+                  "That map could not be loaded. Check your connection.",
+                )}
+              </p>
+            )}
             {globe.hardware && (
               <div className="field">
-                Luz
-                <div className="light-picker" role="group" aria-label="Luz">
+                {t("Luz", "Light")}
+                <div className="light-picker" role="group" aria-label={t("Luz", "Light")}>
                   {lights.map(({ name, hour, Icon }) => (
                     <button
                       key={name}
@@ -845,12 +974,13 @@ export function Editor({
             )}
             {joinable && (
               <button className="chip" onClick={join}>
-                <Route size={14} /> Unir con {before!.text || "la parada anterior"}
+                <Route size={14} /> {t("Unir con", "Join to")}{" "}
+                {before!.text || t("la parada anterior", "the previous stop")}
               </button>
             )}
             {scene.marks.length > 0 && (
               <div className="field">
-                En el mapa
+                {t("En el mapa", "On the map")}
                 <ul className="mark-list">
                   {scene.marks.map((m) => {
                     const Icon = icons[m.kind as Kind] ?? Circle
@@ -870,11 +1000,19 @@ export function Editor({
             <button className="view-lock" aria-pressed={locked} onClick={() => lock(!locked)}>
               {locked ? <Lock size={15} /> : <LockOpen size={15} />}
               <span>
-                {locked ? "Vista fija" : "La vista se guarda sola"}
+                {locked
+                  ? t("Vista fija", "View locked")
+                  : t("La vista se guarda sola", "The view saves itself")}
                 <small>
                   {locked
-                    ? "Puedes mover el mapa sin cambiar la escena."
-                    : "La escena se verá como dejes el mapa. Pulsa para fijarla."}
+                    ? t(
+                        "Puedes mover el mapa sin cambiar la escena.",
+                        "You can move the map without changing the scene.",
+                      )
+                    : t(
+                        "La escena se verá como dejes el mapa. Pulsa para fijarla.",
+                        "The scene will look the way you leave the map. Select to lock it.",
+                      )}
                 </small>
               </span>
             </button>
@@ -887,26 +1025,26 @@ export function Editor({
           <span>{hint}</span>
           {making && draft.length > 0 && (
             <button onClick={() => board.back()}>
-              <Undo2 size={14} /> Último punto
+              <Undo2 size={14} /> {t("Último punto", "Last point")}
             </button>
           )}
           {making && board.ready && (
             <button className="hint-done" onClick={board.finish}>
-              <Check size={14} /> Terminar
+              <Check size={14} /> {t("Terminar", "Finish")}
             </button>
           )}
         </div>
         <div className="make-tools glass">
-          <div role="toolbar" aria-label="Herramientas">
-            {tools.map(({ tool: t, name, key }) => {
-              const Icon = icons[t]
+          <div role="toolbar" aria-label={t("Herramientas", "Tools")}>
+            {tools.map(({ tool: each, name, key }) => {
+              const Icon = icons[each]
               return (
                 <button
-                  key={t}
-                  aria-pressed={tool === t}
+                  key={each}
+                  aria-pressed={tool === each}
                   aria-label={name}
                   title={`${name} (${key})`}
-                  onClick={() => hold(t)}
+                  onClick={() => hold(each)}
                 >
                   <Icon size={17} />
                   <span>{name}</span>
@@ -916,29 +1054,32 @@ export function Editor({
           </div>
           <PlaceSearch find={find} add={addPlace} full={full} />
         </div>
-        <div className="make-strip glass" role="group" aria-label="Escenas" ref={strip}>
+        <div className="make-strip glass" role="group" aria-label={t("Escenas", "Scenes")} ref={strip}>
           <button className="strip-panel" aria-expanded={panel} onClick={() => setPanel(!panel)}>
-            <PanelLeft size={16} /> Textos
+            <PanelLeft size={16} /> {t("Textos", "Text")}
           </button>
           <button className="strip-cover" aria-current={cover || undefined} onClick={() => setIndex(-1)}>
-            Portada
+            {t("Portada", "Cover")}
           </button>
           {tale.scenes.map((s, i) => (
             <button
               key={s.id}
-              aria-label={`Escena ${i + 1}${s.title ? ": " + s.title : ""}`}
+              aria-label={`${t("Escena", "Scene")} ${i + 1}${s.title ? ": " + s.title : ""}`}
               aria-current={(!cover && i === at) || undefined}
               onClick={() => setIndex(i)}
             >
               <b>{i + 1}</b>
               <span>
-                <strong>{s.title || "Sin título"}</strong>
-                <small>{s.date || (s.marks.length ? s.marks.length + " en el mapa" : "Vacía")}</small>
+                <strong>{s.title || t("Sin título", "Untitled")}</strong>
+                <small>
+                  {s.date ||
+                    (s.marks.length ? s.marks.length + t(" en el mapa", " on the map") : t("Vacía", "Empty"))}
+                </small>
               </span>
             </button>
           ))}
           <button className="strip-add" disabled={full} onClick={addScene}>
-            <Plus size={16} /> Escena
+            <Plus size={16} /> {t("Escena", "Scene")}
           </button>
         </div>
       </div>

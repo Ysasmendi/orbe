@@ -53,6 +53,19 @@ Pulsa [**Mundos**](https://orbe.jaimedelatorre.com/#mundo) y las fronteras de ho
 
 Con las reglas iniciales reaparece cerca del 20 % de la longitud de las fronteras de hoy. En una Tierra sin montañas ni ríos sería el 15 %. La diferencia es mayor en las fronteras de montaña, que pasan del 13 % al 23 %. En las fluviales apenas cambia, del 22 % al 24 %. Es un juego con datos reales, no una prueba de por qué existe cada frontera. Las casillas miden unos 20 km y los costes son una elección de Orbe, tomada tras probar unas pocas combinaciones. Participan 188 países y territorios. Quedan fuera la Antártida y los más pequeños.
 
+## Crea tu historia
+
+En **Explorar**, abre [**Crea tu historia**](https://orbe.jaimedelatorre.com/#crear) para contar un viaje, preparar una clase o recordar una vida sobre el globo.
+
+[![El estudio con una escena sobre el Danubio: textos a la izquierda, herramientas y escenas abajo](docs/crear.jpg)](https://orbe.jaimedelatorre.com/#crear)
+
+- **Con una lista de lugares** basta escribir uno por línea, como `Sevilla, 1519: Salen cinco naves`. Orbe los busca entre 7342 ciudades, los países y los paisajes, crea una escena para cada uno, los une con una ruta y elige el mapa de fronteras más cercano a cada fecha.
+- También puedes copiar un ejemplo, partir de uno de los relatos de Orbe o empezar de cero.
+- En cada escena caben paradas, rutas, dibujos, zonas y rótulos. La vista se guarda sola cuando mueves el globo. Todo se puede deshacer.
+- **Presentar** la muestra a pantalla completa. Las flechas cambian de escena, `P` reproduce y `F` cambia a pantalla completa.
+- **Compartir** mete la historia entera en un enlace o en un archivo. Va detrás del `#`, una parte de la dirección que el navegador no envía a ningún servidor.
+- Las historias de los visitantes llevan siempre el aviso «Historia de un visitante, sin comprobar por Orbe». Solo pueden contener texto sin formato y marcas sobre el mapa. Al abrir una se descarta cualquier otra cosa.
+
 ## Diez relatos, cien paradas
 
 Abre [**Relatos**](https://orbe.jaimedelatorre.com/#relatos) para seguir una historia sobre el globo. Elige un número, pulsa el nombre del lugar o avanza con las flechas de la ficha. **Ruta** aleja la cámara para situar las paradas. En el recorrido de la plata muestra la travesía de Cebú a Acapulco. La mira devuelve la cámara al lugar elegido. **Reproducir** avanza cada 30 segundos, se detiene cuando mueves el mapa y espera si cambias de pestaña.
@@ -122,6 +135,10 @@ npm run preview
 
 Sirve el contenido de `dist/` por HTTP o HTTPS. Los recursos usan rutas relativas y los destinos viven en el fragmento de la URL. La compilación añade en `traza/` una página pequeña por frontera para que los retos compartidos tengan título e imagen propios. `mundo.html` hace lo mismo con los mundos simulados. Funciona también en un subdirectorio, sin reescrituras de rutas. Ejemplos de entrada son `/#viaje/everest`, `/#frontera/ESP-FRA`, `/#pais/CHL` y `/#paisaje/q208081`.
 
+### Dos idiomas
+
+`index.html` está en español y `en.html`, que se genera al compilar, en inglés. Cada texto se escribe en los dos idiomas a la vez con `t("Cerrar", "Close")`, de `src/i18n.ts`. Los nombres que no cambian van con `same("Orbe")`. Los textos largos viven en dos archivos con la misma estructura, `algo.es.ts` y `algo.en.ts`, o en `datos.json` y `en/datos.json`, para descargar solo el idioma que se usa. `npm test` señala el archivo y la línea de cualquier texto que se quede en un solo idioma y comprueba que las cifras coinciden.
+
 ### Controles
 
 En un **trackpad**, desliza dos dedos en horizontal para girar y en vertical para acercar o alejar. También puedes pellizcar para ajustar el zoom sobre el punto señalado. Mantén **Mayús** y desliza dos dedos en vertical para cambiar la inclinación. Con Mayús y arrastre puedes combinar ambos ángulos.
@@ -174,7 +191,7 @@ La clasificación combina interpretación histórica con estimaciones sobre la f
 - El reloj solar simula un equinoccio en el meridiano central. Puedes elegir la hora o reproducir el día completo. La luz, la bruma, las nubes volumétricas y los reflejos en el agua son simulaciones. El tiempo meteorológico y las imágenes de satélite no son en directo.
 - Al acercarte, el navegador puede solicitar elevación a Mapzen Terrain Tiles en AWS, cobertura de suelo a ESA WorldCover a través de Terrascope y textura de Sentinel-2 a EOxCloudless 2016. Una máscara limita el uso de las imágenes a superficies naturales. La cobertura, su precisión y la resolución varían por zona. Pueden quedar trazas de actividad humana. Puedes quitar la **Textura satelital**. Hay teselas de detalle incluidas para una selección de vuelos. Si falla la red, se conserva la mejor vista local disponible.
 - En el Everest, el Teide, el Aneto, el Aconcagua, el Mont Blanc, el Kilimanjaro y el Fuji se añade una toma local de **Sentinel-2 de 2024 o 2025**, calculada a partir de las bandas de 10 m para conservar la textura en nieve y roca. Consulta las fechas de adquisición exactas en las fuentes. Los enlaces de un viaje admiten `/amanecer` y `/atardecer` al final.
-- Desactiva **Detalle en línea** para impedir nuevas solicitudes de cartografía a terceros. Los lugares guardados, tus trazados, el nivel de relieve y el volumen se conservan en el almacenamiento local de ese navegador. No hay cuentas, geolocalización ni analítica.
+- Desactiva **Detalle en línea** para impedir nuevas solicitudes de cartografía a terceros. Los lugares guardados, tus historias, tus trazados, el nivel de relieve y el volumen se conservan en el almacenamiento local de ese navegador. No hay cuentas, geolocalización ni analítica.
 - La música empieza tras una acción del usuario. Web Audio interpreta seis piezas originales de unos 25 minutos y medio en conjunto, con 124 muestras y 18 voces instrumentales de *Versilian Studios Chamber Orchestra 2 Community Edition*, síntesis y reverberación estéreo. La orquestación sigue la altura del terreno, la superficie, la latitud, la distancia, la hora y el vuelo. El viento, las olas y los truenos tienen volumen independiente de la música. El reproductor solo carga las grabaciones de la tabla al pedir una descarga.
 
 ## Escuchar fuera del mapa

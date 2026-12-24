@@ -1,3 +1,4 @@
+import { t } from "../i18n"
 import { useState } from "react"
 import {
   ExternalLink,
@@ -70,8 +71,11 @@ const gestures = [
   },
   {
     icon: PenTool,
-    title: "Crear tu propia historia",
-    body: "Abre «Crear» y escribe una lista de lugares, copia un ejemplo o empieza de cero. En cada escena pones paradas, rutas, dibujos y textos, y eliges la época y la luz. La vista se guarda al mover el mapa. «Presentar» la muestra a pantalla completa y se maneja con las flechas. «Compartir» la mete entera en un enlace o en un archivo. Se guarda solo en este navegador.",
+    title: t("Crear tu propia historia", "Create your own story"),
+    body: t(
+      "En «Explorar», abre «Crea tu historia» y escribe una lista de lugares, copia un ejemplo o empieza de cero. En cada escena pones paradas, rutas, dibujos y textos, y eliges la época y la luz. La vista se guarda al mover el mapa. «Presentar» la muestra a pantalla completa y se maneja con las flechas. «Compartir» la mete entera en un enlace o en un archivo. Se guarda solo en este navegador.",
+      "In “Explore”, open “Create your own story” and write a list of places, copy an example or start from scratch. In each scene you add stops, routes, drawings and words, and choose the period and the light. The view is saved as you move the map. “Present” shows it full screen, and the arrow keys move through it. “Share” puts the whole story in a link or in a file. It is saved only in this browser.",
+    ),
   },
   {
     icon: Clock3,

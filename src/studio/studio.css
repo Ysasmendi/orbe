@@ -2,7 +2,17 @@
    music lives in the header. */
 .studio-open
   .interface
-  > :is(header, .layer-dock, .legend, .nav-tools, footer, .popover, .world-panel, .hover-label) {
+  > :is(
+    header,
+    .layer-dock,
+    .legend,
+    .nav-tools,
+    .mobile-layers,
+    footer,
+    .popover,
+    .world-panel,
+    .hover-label
+  ) {
   visibility: hidden;
 }
 .studio-open .interface > header * {

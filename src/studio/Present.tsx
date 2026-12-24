@@ -1,3 +1,4 @@
+import { t } from "../i18n"
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 import {
   ChevronLeft,
@@ -29,10 +30,11 @@ export type Origin = "orbe" | "own" | "shared"
 const patience = (text: string) => Math.min(48, Math.max(8, 6 + text.split(/\s+/).length / 2.5)) * 1000
 
 function Notice({ origin }: { origin: Origin }) {
-  if (origin === "orbe") return <>Ejemplo de Orbe</>
+  if (origin === "orbe") return <>{t("Ejemplo de Orbe", "An example by Orbe")}</>
   return (
     <>
-      <ShieldQuestion size={14} aria-hidden /> Historia de un visitante, sin comprobar por Orbe
+      <ShieldQuestion size={14} aria-hidden />{" "}
+      {t("Historia de un visitante, sin comprobar por Orbe", "A visitor’s story, not checked by Orbe")}
     </>
   )
 }
@@ -157,7 +159,11 @@ export function Present({
           <Notice origin={origin} />
         </p>
         <IconButton
-          label={full ? "Salir de pantalla completa" : "Pantalla completa"}
+          label={
+            full
+              ? t("Salir de pantalla completa", "Leave full screen")
+              : t("Pantalla completa", "Full screen")
+          }
           tip="none"
           className="round glass"
           onClick={fullscreen}
@@ -169,61 +175,74 @@ export function Present({
         </IconButton>
       </div>
       {step < 0 && (
-        <section className="show-cover" aria-label="Portada">
-          <h1>{tale.title || "Historia sin título"}</h1>
+        <section className="show-cover" aria-label={t("Portada", "Cover")}>
+          <h1>{tale.title || t("Historia sin título", "Untitled story")}</h1>
           {tale.author && (
-            <p className="show-author">{origin === "orbe" ? tale.author : "Firmada como " + tale.author}</p>
+            <p className="show-author">
+              {origin === "orbe" ? tale.author : t("Firmada como ", "Signed as ") + tale.author}
+            </p>
           )}
           {tale.intro && <p className="show-intro">{tale.intro}</p>}
           <div className="show-actions">
             <button className="studio-main" onClick={() => go(0)}>
-              Empezar <ChevronRight size={17} />
+              {t("Empezar", "Begin")} <ChevronRight size={17} />
             </button>
             {copy && (
               <button className="studio-second" onClick={copy}>
-                <Copy size={15} /> {origin === "shared" ? "Guardar una copia y editarla" : "Usarla como base"}
+                <Copy size={15} />{" "}
+                {origin === "shared"
+                  ? t("Guardar una copia y editarla", "Save a copy and edit it")
+                  : t("Usarla como base", "Use it as a base")}
               </button>
             )}
           </div>
           {origin === "shared" && (
             <p className="show-warning">
-              Te la ha enviado otra persona. Orbe no la ha escrito ni ha comprobado lo que cuenta.
+              {t(
+                "Te la ha enviado otra persona. Orbe no la ha escrito ni ha comprobado lo que cuenta.",
+                "Somebody else sent you this. Orbe did not write it and has not checked what it says.",
+              )}
             </p>
           )}
         </section>
       )}
       {inside && (
-        <article className="show-card glass" data-edge="left" aria-label="Escena" aria-live="polite">
+        <article
+          className="show-card glass"
+          data-edge="left"
+          aria-label={t("Escena", "Scene")}
+          aria-live="polite"
+        >
           <div key={step} className="show-text">
             {scene.date && <p className="show-date">{scene.date}</p>}
             {scene.title && <h2>{scene.title}</h2>}
             {scene.text && <p className="show-body">{scene.text}</p>}
             {epoch && epoch.year !== 0 && (
               <p className="show-map">
-                Fronteras aproximadas de {yearLabel(epoch.year)}
-                {epoch.regional && " en Estados Unidos"}
-                {failed && ". El mapa no se ha podido cargar"}
+                {t("Fronteras aproximadas de", "Approximate borders of")} {yearLabel(epoch.year)}
+                {epoch.regional && t(" en Estados Unidos", " in the United States")}
+                {failed && t(". El mapa no se ha podido cargar", ". The map could not be loaded")}
               </p>
             )}
           </div>
         </article>
       )}
       {step >= last && (
-        <section className="show-cover show-end" aria-label="Final">
-          <h1>{tale.title || "Historia sin título"}</h1>
+        <section className="show-cover show-end" aria-label={t("Final", "End")}>
+          <h1>{tale.title || t("Historia sin título", "Untitled story")}</h1>
           {tale.sources && (
             <>
-              <h2 className="eyebrow">Fuentes que cita</h2>
+              <h2 className="eyebrow">{t("Fuentes que cita", "Sources cited")}</h2>
               <p className="show-sources">{tale.sources}</p>
             </>
           )}
           <div className="show-actions">
             <button className="studio-main" onClick={() => go(-1)}>
-              <RotateCcw size={15} /> Volver a verla
+              <RotateCcw size={15} /> {t("Volver a verla", "Watch again")}
             </button>
             {copy && (
               <button className="studio-second" onClick={copy}>
-                <PenTool size={15} /> Hacer mi versión
+                <PenTool size={15} /> {t("Hacer mi versión", "Make my own version")}
               </button>
             )}
             <button className="studio-second" onClick={leave}>
@@ -232,9 +251,9 @@ export function Present({
           </div>
         </section>
       )}
-      <nav className="show-nav glass" data-edge="bottom" aria-label="Escenas">
+      <nav className="show-nav glass" data-edge="bottom" aria-label={t("Escenas", "Scenes")}>
         <IconButton
-          label="Escena anterior"
+          label={t("Escena anterior", "Previous scene")}
           tip="none"
           className="bare"
           disabled={step < 0}
@@ -244,7 +263,7 @@ export function Present({
         </IconButton>
         <button
           className="show-play"
-          aria-label={playing ? "Pausar" : "Reproducir"}
+          aria-label={playing ? t("Pausar", "Pause") : t("Reproducir", "Play")}
           aria-pressed={playing}
           onClick={() => {
             if (!playing && step >= last) go(-1)
@@ -257,7 +276,7 @@ export function Present({
           {tale.scenes.map((s, i) => (
             <button
               key={s.id}
-              aria-label={`Escena ${i + 1}${s.title ? ": " + s.title : ""}`}
+              aria-label={`${t("Escena", "Scene")} ${i + 1}${s.title ? ": " + s.title : ""}`}
               aria-current={i === step || undefined}
               className={i <= step ? "seen" : undefined}
               onClick={() => go(i)}
@@ -269,7 +288,7 @@ export function Present({
         </span>
         {away && inside && area && (
           <IconButton
-            label="Volver a la vista de la escena"
+            label={t("Volver a la vista de la escena", "Return to the view of the scene")}
             tip="top"
             className="bare"
             onClick={() => {
@@ -281,7 +300,7 @@ export function Present({
           </IconButton>
         )}
         <IconButton
-          label="Escena siguiente"
+          label={t("Escena siguiente", "Next scene")}
           tip="none"
           className="bare"
           disabled={step >= last}

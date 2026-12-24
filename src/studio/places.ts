@@ -1,3 +1,4 @@
+import { english, t } from "../i18n.ts"
 import type { Atlas } from "../atlas.ts"
 import { normalize } from "../explore.ts"
 import type { Point } from "../geo.ts"
@@ -24,6 +25,9 @@ export function fetchTowns() {
   return pending
 }
 
+/** The other name of a town is the one used in English, when it differs. */
+export const townName = (spanish: string, other: string) => (english && other) || spanish
+
 /** Towns, countries, landscapes and the stops of Orbe's own stories. */
 export function placeFinder(atlas: Atlas, towns: Row[]) {
   const entries: Entry[] = []
@@ -31,13 +35,14 @@ export function placeFinder(atlas: Atlas, towns: Row[]) {
     const keys = names.map(normalize).filter(Boolean)
     entries.push({ found, keys, all: " " + keys.join(" ") + " " + normalize(found.detail) + " ", weight })
   }
-  for (const [name, other, code, lon, lat, rank] of towns) {
+  for (const [spanish, other, code, lon, lat, rank] of towns) {
+    const name = townName(spanish, other)
     const country = Object.hasOwn(atlas.countries, code) ? atlas.countries[code].name : ""
-    add({ name, detail: country, lon, lat, span: 260 }, [name, other], rank * 0.1)
+    add({ name, detail: country, lon, lat, span: 260 }, [spanish, other], rank * 0.1)
   }
   for (const c of atlas.names) {
     const { name, region, lon, lat, span } = c
-    add({ name, detail: "País · " + region, lon, lat, span }, [name, ...c.aliases], 0)
+    add({ name, detail: t("País · ", "Country · ") + region, lon, lat, span }, [name, ...c.aliases], 0)
   }
   for (const { name, landform, lon, lat, span, alias, centerCode } of Object.values(atlas.landscapes)) {
     const country = atlas.countries[centerCode]?.name
@@ -46,7 +51,7 @@ export function placeFinder(atlas: Atlas, towns: Row[]) {
   }
   for (const book of stories)
     for (const { place, lon, lat, span } of book.stops)
-      add({ name: place, detail: "Relato · " + book.title, lon, lat, span }, [place], 1)
+      add({ name: place, detail: t("Relato · ", "Story · ") + book.title, lon, lat, span }, [place], 1)
 
   return (text: string, most = 6): Found[] => {
     const query = normalize(text)

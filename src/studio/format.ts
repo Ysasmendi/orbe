@@ -1,3 +1,4 @@
+import { t, same } from "../i18n.ts"
 import { closestEpoch, epochById, epochs, mapId } from "../epochs.ts"
 import { clamp, wrap } from "../geo.ts"
 import type { Point } from "../geo.ts"
@@ -41,22 +42,22 @@ export type Scene = {
 export type Tale = { title: string; author: string; intro: string; sources: string; scenes: Scene[] }
 
 export const colors = [
-  { name: "Oro", value: "#ffd27a" },
-  { name: "Coral", value: "#ff8a66" },
-  { name: "Rojo", value: "#ff5d67" },
-  { name: "Rosa", value: "#ff9ad5" },
-  { name: "Violeta", value: "#c3a5ff" },
-  { name: "Azul", value: "#62d0ff" },
-  { name: "Verde", value: "#6fe3a4" },
-  { name: "Blanco", value: "#fff8e8" },
+  { name: t("Oro", "Gold"), value: "#ffd27a" },
+  { name: same("Coral"), value: "#ff8a66" },
+  { name: t("Rojo", "Red"), value: "#ff5d67" },
+  { name: t("Rosa", "Pink"), value: "#ff9ad5" },
+  { name: t("Violeta", "Violet"), value: "#c3a5ff" },
+  { name: t("Azul", "Blue"), value: "#62d0ff" },
+  { name: t("Verde", "Green"), value: "#6fe3a4" },
+  { name: t("Blanco", "White"), value: "#fff8e8" },
 ] as const
 const kinds: Kind[] = ["place", "route", "pen", "area", "text"]
 export const kindNames: Record<Kind, string> = {
-  place: "Parada",
-  route: "Ruta",
-  pen: "Dibujo",
-  area: "Zona",
-  text: "Rótulo",
+  place: t("Parada", "Stop"),
+  route: t("Ruta", "Route"),
+  pen: t("Dibujo", "Drawing"),
+  area: t("Zona", "Area"),
+  text: t("Rótulo", "Label"),
 }
 export const limits = {
   title: 90,
@@ -411,9 +412,11 @@ export async function readLink(hash: string) {
 // — Dates —
 /** The year that a date written by hand refers to. */
 export function yearOf(date: string) {
-  const before = /(\d{1,4})\s*(?:a\.?\s*(?:de\s+)?(?:c|n\.?\s*e)\b|antes de cristo)/i.exec(date)
+  const before = /(\d{1,4})\s*(?:a\.?\s*(?:de\s+)?(?:c|n\.?\s*e)\b|antes de cristo|b\.?\s*c(?:\.?\s*e)?\b)/i.exec(date)
   if (before) return -Number(before[1]) || undefined
-  const after = /(\d{1,4})\s*(?:d\.?\s*(?:de\s+)?(?:c|n\.?\s*e)\b|después de cristo)/i.exec(date)
+  const after =
+    /(\d{1,4})\s*(?:d\.?\s*(?:de\s+)?(?:c|n\.?\s*e)\b|después de cristo|a\.?\s*d\b|c\.?\s*e\b)/i.exec(date) ??
+    /\ba\.?\s*d\.?\s*(\d{1,4})/i.exec(date)
   if (after) return Number(after[1]) || undefined
   const years = date.match(/(?<!\d)\d{3,4}(?!\d)/g)
   return years ? Number(years[0]) || undefined : undefined

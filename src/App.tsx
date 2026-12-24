@@ -40,8 +40,8 @@ import type { Layers } from "./globe/renderer"
 import { IconButton, readStored, store, Stroke } from "./ui/common"
 import { Footer, Legend, Settings } from "./ui/MapControls"
 import { NavControls } from "./ui/CameraControls"
-import { SearchBox, Catalog } from "./ui/Explore"
-import type { CatalogStart } from "./ui/Explore"
+import { SearchBox, Catalog, tabs } from "./ui/Explore"
+import type { CatalogStart, Tab } from "./ui/Explore"
 import { Details } from "./ui/Details"
 import { Help } from "./ui/Help"
 import { Music } from "./ui/Music"
@@ -58,6 +58,7 @@ import { collection, groups, groupKeys, planetLink } from "./layers"
 import { epochByYear, epochById, mapId } from "./epochs"
 import type { Epoch } from "./epochs"
 import type { Start as StudioStart } from "./studio/Studio"
+import { t } from "./i18n"
 import { readLink } from "./studio/format"
 import type { Stage } from "./studio/stage"
 import type { Discovery, Group } from "./layers"
@@ -107,7 +108,7 @@ export default function App() {
   const [showingPhoto, setShowingPhoto] = useState(false)
   const [edition, setEdition] = useState<string>()
   const [panel, setPanel] = useState<WindowName>()
-  const [catalog, setCatalog] = useState<CatalogStart>({ tab: "viajes" })
+  const [catalog, setCatalog] = useState<CatalogStart>({ tab: "indice" })
   const [hover, setHover] = useState<Hover>()
   const [target, setTarget] = useState<Destination>()
   const [trail, setTrail] = useState<(Destination | { flight: string } | { world: string })[]>([])
@@ -812,15 +813,29 @@ export default function App() {
       setPanel("stories")
       return
     }
-    const [, key, values] = hash.split("/")
+    const [root, key, values] = hash.split("/")
     if (hash === "#crear" || hash.startsWith("#crear/")) return openStudio({ id: key })
     if (hash.startsWith("#historia/")) {
       void readLink(hash).then((tale) => {
         if (location.hash !== hash) return
         if (tale) return openStudio({ tale, link: hash })
         changeHash()
-        notify("El enlace de la historia está incompleto o dañado")
+        notify(
+          t(
+            "El enlace de la historia está incompleto o dañado",
+            "The link to the story is incomplete or damaged",
+          ),
+        )
       })
+      return
+    }
+    if (root === "#explorar" || root === "#capas" || root === "#musica") {
+      dismiss()
+      setDisplay("visible")
+      setHash(hash)
+      if (root === "#capas") showLayers(groupKeys.find((group) => group === key))
+      else if (root === "#musica") setPanel("music")
+      else openCatalog({ tab: key && Object.hasOwn(tabs, key) ? (key as Tab) : "indice" })
       return
     }
     if (hash.startsWith("#vuelo/") && reopenFlight(hash)) return
@@ -910,13 +925,20 @@ export default function App() {
     return () => document.removeEventListener("pointerdown", outside, true)
   }, [panel])
 
-  function openCatalog(start: CatalogStart = { tab: "viajes" }) {
+  function openCatalog(start: CatalogStart = { tab: "indice" }) {
     if (!atlas) {
       notify("Cargando el atlas…")
       return
     }
     setCatalog(start)
     setPanel("catalog")
+  }
+
+  /** Open anything by its address, even the one already in the address bar. */
+  function launch(link: string) {
+    close()
+    if (location.hash === link) window.dispatchEvent(new HashChangeEvent("hashchange"))
+    else location.hash = link
   }
 
   function random() {
@@ -1179,6 +1201,7 @@ export default function App() {
             go={visit}
             panorama={hardware ? panorama : undefined}
             past={(item) => ("year" in item ? time(item) : read(item))}
+            launch={launch}
             open={panel === "search"}
           />
           <div className="top-controls" data-window>
@@ -1252,16 +1275,6 @@ export default function App() {
         )}
         {!sheet && !expedition && !tracer && !lab && (
           <LayerDock
-            create={() => openStudio({})}
-            trace={() => {
-              if (!atlas) return notify("Cargando el atlas…")
-              open("trace")
-            }}
-            tracing={panel === "trace"}
-            worlds={() => {
-              if (!atlas) return notify("Cargando el atlas…")
-              startWorld(firstPlan)
-            }}
             state={world}
             open={panel === "layers"}
             layers={() => (panel === "layers" ? close() : showLayers())}
@@ -1499,8 +1512,14 @@ export default function App() {
         )}
         {atlas && panel === "catalog" && (
           <Catalog
-            {...{ atlas, saved, random, close }}
+            {...{ atlas, saved, random }}
+            key={catalog.tab}
+            close={() => {
+              if (location.hash.startsWith("#explorar")) changeHash()
+              close()
+            }}
             go={visit}
+            open={launch}
             start={catalog}
             panorama={hardware ? panorama : undefined}
           />

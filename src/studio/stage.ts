@@ -98,5 +98,6 @@ export function samePose(a: Pose, b: Pose) {
 
 export function showScene(globe: Globe, tale: Tale, index: number, area: Viewport) {
   const pose = poseFor(tale, index, globe.rig.height, area)
-  return globe.rig.show(globe.hardware ? pose : { ...pose, tilt: 0 })
+  // A copy, because the camera keeps changing its own.
+  return { ...globe.rig.show(globe.hardware ? pose : { ...pose, tilt: 0 }) }
 }

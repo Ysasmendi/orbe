@@ -27,6 +27,7 @@ python tools/chronicles.py
 python public/layers/sources/history.py tools/data
 python tools/phenomena.py tools/data
 python tools/landscapes.py
+python tools/cities.py
 python tools/terrain.py
 python tools/stars.py
 python tools/plates.py
@@ -47,6 +48,8 @@ node tools/record.mjs --all
 - **history.py** crea un archivo por fecha con polígonos y fronteras compartidas. Se publica junto a las [licencias de las capas](../public/layers/sources/sources.txt) y el manifiesto con las versiones usadas. De 1900 a 2019, CShapes 2.0 limita el uso a fines no comerciales.
 - **phenomena.py** combina los catálogos de volcanes, fallas, terremotos e impactos con los nombres de [epicentres.psv](epicentres.psv) y las selecciones de [battle.psv](battle.psv) y [extinct.psv](extinct.psv). Si la respuesta de un catálogo vivo cambia, revisa el contenido y los criterios de selección antes de renovar la suma SHA-256. Guarda una copia local de la edición utilizada.
 - **landscapes.py** selecciona y normaliza nombres y encuadres de la geografía física. Incluye ríos, islas, cumbres, mares y otras formas del relieve. Los identificadores se basan en Wikidata o en los registros de Natural Earth.
+- **cities.py** escribe en `public/atlas/cities.json` los nombres de las ciudades que se pueden buscar al crear una historia. Proceden de la capa de lugares poblados de Natural Earth.
+- **studio.mjs** toma las imágenes de los ejemplos del estudio y la de los enlaces compartidos. Necesita la vista previa abierta.
 - **terrain.py** crea la máscara de tierra, colores y sombreado multiescala, y la pirámide de textura y elevación de `public/earth/`. Se conservan `land.tif` y `pigments.tif` como caché. Si cambias materias primas o la paleta, genera en un nuevo directorio de datos o aparta las cachés correspondientes antes de volver a ejecutar. El argumento `--base-only` después del directorio limita la salida a las texturas globales.
 - **stars.py** usa una semilla fija para el fondo de estrellas. **plates.py** toma los encuadres de `src/explore.ts` y recorta el mismo ráster de color para las tarjetas.
 - **itineraries.ts** selecciona las teselas de las vistas cercanas. **itineraries.py** descarga las que faltan de AWS y Terrascope, comprime la elevación en intervalos de dos metros y neutraliza las clases urbanas y agrícolas. Solo se registran recursos válidos en `src/globe/regions.json`. La disponibilidad externa puede variar. Con `python tools/itineraries.py tools/data --local` se actualiza el índice utilizando únicamente los archivos ya presentes. Usa `--layer dem` o `--layer cover` para descargar solo elevación o cobertura. Si una fuente limita la frecuencia, respeta su pausa antes de volver a intentarlo.

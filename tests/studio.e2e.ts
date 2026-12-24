@@ -51,10 +51,11 @@ const stored = (page: Page) =>
     const key = Object.keys(localStorage).find((k) => k.startsWith("orbe:historia:"))
     return key ? (JSON.parse(localStorage.getItem(key)!).tale as Tale) : undefined
   })
-const marks = async (page: Page, scene = 0) => (await stored(page))?.scenes[scene].marks ?? []
+const marks = async (page: Page, scene = 0) => (await stored(page))?.scenes[scene]?.marks ?? []
 
 test("a list of places becomes a story that can be presented", async ({ page }) => {
   await start(page)
+  await button(page, "Explorar").click()
   await button(page, "Crea tu historia").click()
   await page.getByRole("button", { name: /^Con una lista de lugares/ }).click()
   await page.getByLabel("Título", { exact: true }).fill("Un viaje a las Indias")
@@ -66,10 +67,10 @@ test("a list of places becomes a story that can be presented", async ({ page }) 
 
   await expect(page.locator(".make-title")).toHaveValue("Un viaje a las Indias")
   await expect(strip(page).getByRole("button", { name: /^Escena \d/ })).toHaveCount(3)
-  await expect(page.getByLabel("Fronteras")).toHaveValue("1500")
+  await expect(page.locator(".make-panel select")).toHaveValue("1500")
   await strip(page).getByRole("button", { name: "Escena 2: La Habana" }).click()
-  await expect(page.getByLabel("Texto", { exact: true })).toHaveValue("Una parada.")
-  await expect(page.getByLabel("Fronteras")).toHaveValue("1530")
+  await expect(page.locator(".make-panel textarea")).toHaveValue("Una parada.")
+  await expect(page.locator(".make-panel select")).toHaveValue("1530")
   await expect(page.locator(".mark-list")).toContainText("Ruta")
 
   await button(page, "Presentar").click()
@@ -137,7 +138,7 @@ test("stops, routes and drawings are placed, moved, undone and kept", async ({ p
   await button(page, "Volver a tus historias").click()
   await expect(page.locator(".tale-list")).toContainText("Mi barrio")
   await button(page, "Cerrar").click()
-  await expect(button(page, "Crea tu historia")).toBeVisible()
+  await expect(button(page, "Explorar")).toBeVisible()
   await expect(page.locator(".studio-open")).toHaveCount(0)
 })
 
@@ -211,6 +212,17 @@ test("a shared story opens as plain text, with a notice, and can be copied", asy
   await other.goto(link)
   await expect(other.locator(".show-cover h1")).toHaveText("Historia " + nasty, { timeout: 30000 })
   await other.close()
+})
+
+test("the studio and its examples also speak English", async ({ page }) => {
+  await start(page, "en.html#crear/ejemplo-danubio")
+  await expect(page.locator(".show-cover h1")).toHaveText("The Danube, one river and ten countries")
+  await expect(page.getByText("An example by Orbe")).toBeVisible()
+  await button(page, "Use it as a base").click()
+  await page.getByLabel("Add a place by name").fill("cologne")
+  await expect(page.locator(".place-results")).toContainText("Cologne")
+  await button(page, "Share").click()
+  await expect(page.getByLabel("Link to the story")).toHaveValue(/historia-en\.html#1/)
 })
 
 test("a broken link explains what happened", async ({ page }) => {

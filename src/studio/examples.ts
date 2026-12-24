@@ -1,3 +1,4 @@
+import { t, same } from "../i18n.ts"
 import type { Point } from "../geo.ts"
 import { epochById, mapId } from "../epochs.ts"
 import type { Story } from "../stories/model.ts"
@@ -29,27 +30,37 @@ const scene = (change: Partial<Scene>, least?: number) =>
 const voyage = (): Tale => {
   const map = "1530"
   return {
-    title: "La primera vuelta al mundo",
-    author: "Orbe",
-    intro:
+    title: t("La primera vuelta al mundo", "The first voyage around the world"),
+    author: same("Orbe"),
+    intro: t(
       "Cinco naves salen a buscar las islas de las especias por el oeste. Tres años después vuelve una, con dieciocho de sus hombres. El recorrido es orientativo.",
-    sources:
+      "Five ships set out to reach the Spice Islands by sailing west. Three years later one returns, with eighteen of its men. The route is approximate.",
+    ),
+    sources: t(
       "Instituto Geográfico Nacional, exposición «La primera vuelta al mundo», 2019 (ign.es).\nWikipedia, «Timeline of the Magellan expedition».\nMapa de 1530: Historical Basemaps, de A. Ourednik.",
+      "Instituto Geográfico Nacional, exhibition “La primera vuelta al mundo”, 2019 (ign.es).\nWikipedia, “Timeline of the Magellan expedition”.\nMap of 1530: Historical Basemaps, by A. Ourednik.",
+    ),
     scenes: [
       scene(
         {
-          title: "Cinco naves en el Guadalquivir",
-          date: "20 de septiembre de 1519",
-          text: "La flota de Fernando de Magallanes deja Sanlúcar de Barrameda con unos 250 hombres. Lleva un encargo de la Corona de Castilla. Tiene que llegar a las Molucas, las islas del clavo, sin pasar por las aguas reservadas a Portugal.",
+          title: t("Cinco naves en el Guadalquivir", "Five ships on the Guadalquivir"),
+          date: t("20 de septiembre de 1519", "20 September 1519"),
+          text: t(
+            "La flota de Fernando de Magallanes deja Sanlúcar de Barrameda con unos 250 hombres. Lleva un encargo de la Corona de Castilla. Tiene que llegar a las Molucas, las islas del clavo, sin pasar por las aguas reservadas a Portugal.",
+            "Ferdinand Magellan’s fleet leaves Sanlúcar de Barrameda with some 250 men. It sails for the Crown of Castile. It has to reach the Moluccas, the islands of cloves, without entering the waters reserved for Portugal.",
+          ),
           map,
-          marks: [stop(-6.35, 36.77, "Sanlúcar de Barrameda")],
+          marks: [stop(-6.35, 36.77, same("Sanlúcar de Barrameda"))],
         },
         1500,
       ),
       scene({
-        title: "Dos semanas en la bahía",
-        date: "13 de diciembre de 1519",
-        text: "Tras cruzar el Atlántico, las naves descansan cerca del actual Río de Janeiro. Después siguen la costa hacia el sur y entran en cada bahía por si fuera el paso al otro océano.",
+        title: t("Dos semanas en la bahía", "Two weeks in the bay"),
+        date: t("13 de diciembre de 1519", "13 December 1519"),
+        text: t(
+          "Tras cruzar el Atlántico, las naves descansan cerca del actual Río de Janeiro. Después siguen la costa hacia el sur y entran en cada bahía por si fuera el paso al otro océano.",
+          "After crossing the Atlantic, the ships rest near present-day Rio de Janeiro. Then they follow the coast south and enter every bay, in case it is the way through to the other ocean.",
+        ),
         map,
         marks: [
           route([
@@ -62,13 +73,16 @@ const voyage = (): Tale => {
             [-40.5, -23.6],
             [-43.2, -23],
           ]),
-          stop(-43.2, -23, "Bahía de Río de Janeiro"),
+          stop(-43.2, -23, t("Bahía de Río de Janeiro", "Rio de Janeiro Bay")),
         ],
       }),
       scene({
-        title: "Un invierno y un motín",
-        date: "De abril a octubre de 1520",
-        text: "En la bahía de San Julián hace frío, la comida escasea y varios capitanes se rebelan. Magallanes sofoca el motín. La Santiago naufraga mientras explora la costa. Quedan cuatro naves.",
+        title: t("Un invierno y un motín", "A winter and a mutiny"),
+        date: t("De abril a octubre de 1520", "April to October 1520"),
+        text: t(
+          "En la bahía de San Julián hace frío, la comida escasea y varios capitanes se rebelan. Magallanes sofoca el motín. La Santiago naufraga mientras explora la costa. Quedan cuatro naves.",
+          "In the bay of San Julián it is cold, food is short and several captains rebel. Magellan puts down the mutiny. The Santiago is wrecked while exploring the coast. Four ships are left.",
+        ),
         map,
         marks: [
           route([
@@ -82,13 +96,16 @@ const voyage = (): Tale => {
             [-65.6, -47.4],
             [-67.6, -49.3],
           ]),
-          stop(-67.6, -49.3, "San Julián", { color: 1 }),
+          stop(-67.6, -49.3, same("San Julián"), { color: 1 }),
         ],
       }),
       scene({
-        title: "El paso",
-        date: "Del 21 de octubre al 27 de noviembre de 1520",
-        text: "Encuentran una entrada entre acantilados y tardan más de un mes en recorrer un laberinto de canales. La San Antonio abandona la expedición y regresa a España. Las otras tres salen a un mar que hoy llamamos Pacífico.",
+        title: t("El paso", "The strait"),
+        date: t("Del 21 de octubre al 27 de noviembre de 1520", "21 October to 27 November 1520"),
+        text: t(
+          "Encuentran una entrada entre acantilados y tardan más de un mes en recorrer un laberinto de canales. La San Antonio abandona la expedición y regresa a España. Las otras tres salen a un mar que hoy llamamos Pacífico.",
+          "They find an opening between cliffs and take more than a month to thread a maze of channels. The San Antonio deserts the expedition and returns to Spain. The other three come out into a sea that we now call the Pacific.",
+        ),
         map,
         view: { lat: -53, lon: -71.2, tilt: 34, bearing: 0, km: 780, shape },
         marks: [
@@ -104,13 +121,16 @@ const voyage = (): Tale => {
             [-73.6, -53.1],
             [-74.9, -52.6],
           ]),
-          label(-70.2, -54.7, "Tierra del Fuego"),
+          label(-70.2, -54.7, same("Tierra del Fuego")),
         ],
       }),
       scene({
-        title: "Más de tres meses sin puerto",
-        date: "6 de marzo de 1521",
-        text: "Nadie a bordo sabía lo ancho que era este océano. Se acaba el agua buena y muchos enferman. Al fin ven las islas Marianas, donde pueden conseguir comida fresca.",
+        title: t("Más de tres meses sin puerto", "More than three months without a port"),
+        date: t("6 de marzo de 1521", "6 March 1521"),
+        text: t(
+          "Nadie a bordo sabía lo ancho que era este océano. Se acaba el agua buena y muchos enferman. Al fin ven las islas Marianas, donde pueden conseguir comida fresca.",
+          "Nobody on board knew how wide this ocean was. The good water runs out and many fall ill. At last they sight the Mariana Islands, where they can get fresh food.",
+        ),
         map,
         marks: [
           route([
@@ -124,15 +144,18 @@ const voyage = (): Tale => {
             [160, 12.5],
             [144.8, 13.45],
           ]),
-          stop(144.8, 13.45, "Islas Marianas"),
-          label(-125, 8, "Océano Pacífico", { size: 2, color: 5 }),
+          stop(144.8, 13.45, t("Islas Marianas", "Mariana Islands")),
+          label(-125, 8, t("Océano Pacífico", "Pacific Ocean"), { size: 2, color: 5 }),
         ],
       }),
       scene(
         {
-          title: "La muerte de Magallanes",
-          date: "27 de abril de 1521",
-          text: "En Cebú hacen tratos con el gobernante de la isla. Magallanes interviene en un conflicto con sus vecinos de Mactán y muere en el combate. Pocos días después, otros 26 hombres mueren en una emboscada en Cebú.",
+          title: t("La muerte de Magallanes", "The death of Magellan"),
+          date: t("27 de abril de 1521", "27 April 1521"),
+          text: t(
+            "En Cebú hacen tratos con el gobernante de la isla. Magallanes interviene en un conflicto con sus vecinos de Mactán y muere en el combate. Pocos días después, otros 26 hombres mueren en una emboscada en Cebú.",
+            "In Cebu they make agreements with the ruler of the island. Magellan steps into a conflict with its neighbours on Mactan and dies in the fighting. A few days later, another 26 men are killed in an ambush in Cebu.",
+          ),
           map,
           marks: [
             route([
@@ -142,16 +165,19 @@ const voyage = (): Tale => {
               [125, 9.9],
               [123.95, 10.2],
             ]),
-            stop(123.95, 10.2, "Mactán y Cebú", { color: 2, size: 2 }),
+            stop(123.95, 10.2, t("Mactán y Cebú", "Mactan and Cebu"), { color: 2, size: 2 }),
           ],
         },
         1800,
       ),
       scene(
         {
-          title: "Las islas del clavo",
-          date: "8 de noviembre de 1521",
-          text: "Con dos naves llegan a Tidore y cargan especias. La Trinidad hace agua y tiene que quedarse. La Victoria parte el 21 de diciembre con Juan Sebastián Elcano al mando.",
+          title: t("Las islas del clavo", "The islands of cloves"),
+          date: t("8 de noviembre de 1521", "8 November 1521"),
+          text: t(
+            "Con dos naves llegan a Tidore y cargan especias. La Trinidad hace agua y tiene que quedarse. La Victoria parte el 21 de diciembre con Juan Sebastián Elcano al mando.",
+            "With two ships they reach Tidore and load spices. The Trinidad springs a leak and has to stay. The Victoria leaves on 21 December under the command of Juan Sebastián Elcano.",
+          ),
           map,
           marks: [
             route([
@@ -168,15 +194,18 @@ const voyage = (): Tale => {
               [126.6, 2.6],
               [127.35, 0.7],
             ]),
-            stop(127.35, 0.7, "Tidore", { color: 6, size: 2 }),
+            stop(127.35, 0.7, same("Tidore"), { color: 6, size: 2 }),
           ],
         },
         1400,
       ),
       scene({
-        title: "La vuelta por el sur",
-        date: "Mayo de 1522",
-        text: "Elcano decide volver por el oeste, lejos de los puertos portugueses. La Victoria atraviesa el Índico sin escalas y rodea África con la tripulación hambrienta.",
+        title: t("La vuelta por el sur", "Home by the south"),
+        date: t("Mayo de 1522", "May 1522"),
+        text: t(
+          "Elcano decide volver por el oeste, lejos de los puertos portugueses. La Victoria atraviesa el Índico sin escalas y rodea África con la tripulación hambrienta.",
+          "Elcano decides to return by sailing west, far from the Portuguese ports. The Victoria crosses the Indian Ocean without a stop and rounds Africa with a starving crew.",
+        ),
         map,
         marks: [
           route([
@@ -191,14 +220,17 @@ const voyage = (): Tale => {
             [40, -38],
             [18.4, -35.4],
           ]),
-          stop(18.4, -34.6, "Cabo de Buena Esperanza"),
-          label(78, -16, "Océano Índico", { size: 2, color: 5 }),
+          stop(18.4, -34.6, t("Cabo de Buena Esperanza", "Cape of Good Hope")),
+          label(78, -16, t("Océano Índico", "Indian Ocean"), { size: 2, color: 5 }),
         ],
       }),
       scene({
-        title: "Dieciocho",
-        date: "6 de septiembre de 1522",
-        text: "En Cabo Verde los portugueses descubren de dónde viene la nave y apresan a parte de la tripulación. La Victoria escapa y entra en Sanlúcar con dieciocho de los hombres que habían salido. Han dado la primera vuelta al mundo.",
+        title: t("Dieciocho", "Eighteen"),
+        date: t("6 de septiembre de 1522", "6 September 1522"),
+        text: t(
+          "En Cabo Verde los portugueses descubren de dónde viene la nave y apresan a parte de la tripulación. La Victoria escapa y entra en Sanlúcar con dieciocho de los hombres que habían salido. Han dado la primera vuelta al mundo.",
+          "In Cape Verde the Portuguese find out where the ship has come from and seize part of the crew. The Victoria escapes and enters Sanlúcar with eighteen of the men who had set out. They have made the first voyage around the world.",
+        ),
         map,
         marks: [
           route([
@@ -209,7 +241,7 @@ const voyage = (): Tale => {
             [-19.5, 12],
             [-23.6, 14.8],
           ]),
-          stop(-23.6, 14.9, "Santiago de Cabo Verde", { color: 1 }),
+          stop(-23.6, 14.9, t("Santiago de Cabo Verde", "Santiago, Cape Verde"), { color: 1 }),
           route([
             [-23.6, 14.9],
             [-27, 22],
@@ -218,7 +250,7 @@ const voyage = (): Tale => {
             [-12, 37.2],
             [-6.35, 36.77],
           ]),
-          stop(-6.35, 36.77, "Sanlúcar", { size: 2 }),
+          stop(-6.35, 36.77, same("Sanlúcar"), { size: 2 }),
         ],
       }),
     ],
@@ -270,41 +302,55 @@ const reach = (from: Point, to: Point) => {
 const river = (): Tale => {
   const water = { color: 5, size: 2 }
   return {
-    title: "El Danubio, un río y diez países",
-    author: "Orbe",
-    intro: "Una clase de geografía en seis escenas. Cada una termina con una pregunta para mirar el mapa.",
-    sources:
+    title: t("El Danubio, un río y diez países", "The Danube, one river and ten countries"),
+    author: same("Orbe"),
+    intro: t(
+      "Una clase de geografía en seis escenas. Cada una termina con una pregunta para mirar el mapa.",
+      "A geography lesson in six scenes. Each one ends with a question to answer by looking at the map.",
+    ),
+    sources: t(
       "Comisión Internacional para la Protección del Danubio, «Facts & Figures» (icpdr.org).\nCámara de Industria y Comercio de Ulm, «Danube River Facts» (ihk.de/ulm).\nEl trazado del río es una simplificación de Natural Earth.",
+      "International Commission for the Protection of the Danube River, “Facts & Figures” (icpdr.org).\nUlm Chamber of Industry and Commerce, “Danube River Facts” (ihk.de/ulm).\nThe line of the river is simplified from Natural Earth.",
+    ),
     scenes: [
       scene({
-        title: "Nace en la Selva Negra",
-        date: "Alemania",
-        text: "En Donaueschingen se juntan dos arroyos y el río toma su nombre. Le quedan más de 2800 kilómetros hasta el mar Negro.\n\nPregunta: ¿por qué va hacia el este si el mar del Norte está más cerca?",
+        title: t("Nace en la Selva Negra", "It begins in the Black Forest"),
+        date: t("Alemania", "Germany"),
+        text: t(
+          "En Donaueschingen se juntan dos arroyos y el río toma su nombre. Le quedan más de 2800 kilómetros hasta el mar Negro.\n\nPregunta: ¿por qué va hacia el este si el mar del Norte está más cerca?",
+          "At Donaueschingen two streams meet and the river takes its name. It still has more than 2800 kilometres to go to the Black Sea.\n\nQuestion: why does it flow east if the North Sea is closer?",
+        ),
         view: { lat: 47.9, lon: 9.1, tilt: 48, bearing: 20, km: 230, shape },
         marks: [
           newMark("pen", reach([8.5, 47.95], [12.1, 49.02]), { ...water, stay: true }),
-          stop(8.5, 47.95, "Donaueschingen"),
+          stop(8.5, 47.95, same("Donaueschingen")),
         ],
       }),
       scene({
-        title: "Dos capitales vecinas",
-        date: "Austria y Eslovaquia",
-        text: "Viena y Bratislava están a unos 55 kilómetros una de otra. Pocas capitales del mundo se encuentran tan cerca.\n\nPregunta: ¿qué cadena de montañas queda al sur del río antes de llegar a Viena?",
+        title: t("Dos capitales vecinas", "Two neighbouring capitals"),
+        date: t("Austria y Eslovaquia", "Austria and Slovakia"),
+        text: t(
+          "Viena y Bratislava están a unos 55 kilómetros una de otra. Pocas capitales del mundo se encuentran tan cerca.\n\nPregunta: ¿qué cadena de montañas queda al sur del río antes de llegar a Viena?",
+          "Vienna and Bratislava are about 55 kilometres apart. Few capitals in the world are so close.\n\nQuestion: which mountain range lies south of the river before it reaches Vienna?",
+        ),
         view: { lat: 48.1, lon: 15.6, tilt: 42, bearing: 0, km: 380, shape },
         marks: [
           newMark("pen", reach([12.1, 49.02], [17.2, 48.06]), { ...water, stay: true }),
-          stop(16.37, 48.21, "Viena"),
-          stop(17.11, 48.15, "Bratislava"),
+          stop(16.37, 48.21, t("Viena", "Vienna")),
+          stop(17.11, 48.15, same("Bratislava")),
         ],
       }),
       scene({
-        title: "El río gira hacia el sur",
-        date: "Hungría",
-        text: "Al norte de Budapest, el Danubio tuerce y cruza la llanura húngara de norte a sur. Buda queda en una orilla y Pest en la otra.\n\nPregunta: ¿qué diferencia ves entre el relieve de la llanura y el de sus bordes?",
+        title: t("El río gira hacia el sur", "The river turns south"),
+        date: t("Hungría", "Hungary"),
+        text: t(
+          "Al norte de Budapest, el Danubio tuerce y cruza la llanura húngara de norte a sur. Buda queda en una orilla y Pest en la otra.\n\nPregunta: ¿qué diferencia ves entre el relieve de la llanura y el de sus bordes?",
+          "North of Budapest, the Danube bends and crosses the Hungarian plain from north to south. Buda lies on one bank and Pest on the other.\n\nQuestion: what difference can you see between the relief of the plain and that of its edges?",
+        ),
         view: { lat: 47, lon: 19, tilt: 28, bearing: 0, km: 520, shape },
         marks: [
           newMark("pen", reach([17.2, 48.06], [18.75, 45.95]), { ...water, stay: true }),
-          stop(19.05, 47.5, "Budapest"),
+          stop(19.05, 47.5, same("Budapest")),
           newMark(
             "area",
             [
@@ -316,36 +362,45 @@ const river = (): Tale => {
               [19.2, 46],
             ],
             {
-              text: "Gran Llanura",
+              text: t("Gran Llanura", "Great Plain"),
               color: 6,
             },
           ),
         ],
       }),
       scene({
-        title: "La cuarta capital",
-        date: "Serbia",
-        text: "En Belgrado llega el Sava, uno de sus grandes afluentes. Viena, Bratislava, Budapest y Belgrado son las cuatro capitales que toca el Danubio.\n\nPregunta: ¿por qué crees que hay ciudades importantes donde se juntan dos ríos?",
+        title: t("La cuarta capital", "The fourth capital"),
+        date: same("Serbia"),
+        text: t(
+          "En Belgrado llega el Sava, uno de sus grandes afluentes. Viena, Bratislava, Budapest y Belgrado son las cuatro capitales que toca el Danubio.\n\nPregunta: ¿por qué crees que hay ciudades importantes donde se juntan dos ríos?",
+          "At Belgrade it is joined by the Sava, one of its great tributaries. Vienna, Bratislava, Budapest and Belgrade are the four capitals on the Danube.\n\nQuestion: why do you think there are important cities where two rivers meet?",
+        ),
         view: { lat: 44.9, lon: 20.2, tilt: 30, bearing: 0, km: 420, shape },
         marks: [
           newMark("pen", reach([18.75, 45.95], [20.46, 44.83]), { ...water, stay: true }),
-          stop(20.46, 44.81, "Belgrado"),
+          stop(20.46, 44.81, t("Belgrado", "Belgrade")),
         ],
       }),
       scene({
-        title: "Las Puertas de Hierro",
-        date: "Serbia y Rumanía",
-        text: "El río se estrecha para pasar entre los Cárpatos y los Balcanes. En esta garganta hace de frontera entre Serbia y Rumanía.\n\nPregunta: ¿qué ventaja tiene un desfiladero así para construir una presa?",
+        title: t("Las Puertas de Hierro", "The Iron Gates"),
+        date: t("Serbia y Rumanía", "Serbia and Romania"),
+        text: t(
+          "El río se estrecha para pasar entre los Cárpatos y los Balcanes. En esta garganta hace de frontera entre Serbia y Rumanía.\n\nPregunta: ¿qué ventaja tiene un desfiladero así para construir una presa?",
+          "The river narrows to pass between the Carpathians and the Balkans. In this gorge it forms the border between Serbia and Romania.\n\nQuestion: what makes a gorge like this a good place to build a dam?",
+        ),
         view: { lat: 44.62, lon: 22.2, tilt: 52, bearing: 20, km: 130, shape },
         marks: [
           newMark("pen", reach([20.46, 44.83], [22.9, 43.98]), { ...water, stay: true }),
-          stop(22.45, 44.68, "Puertas de Hierro", { color: 1 }),
+          stop(22.45, 44.68, t("Puertas de Hierro", "Iron Gates"), { color: 1 }),
         ],
       }),
       scene({
-        title: "Un delta en el mar Negro",
-        date: "Rumanía y Ucrania",
-        text: "Al final, el Danubio se reparte en brazos y deja en el mar el barro que ha traído. Su cuenca abarca tierras de 19 países, y en ella viven más de 80 millones de personas.\n\nPregunta: ¿qué pasaría en el delta si alguien contaminase el río en Alemania?",
+        title: t("Un delta en el mar Negro", "A delta on the Black Sea"),
+        date: t("Rumanía y Ucrania", "Romania and Ukraine"),
+        text: t(
+          "Al final, el Danubio se reparte en brazos y deja en el mar el barro que ha traído. Su cuenca abarca tierras de 19 países, y en ella viven más de 80 millones de personas.\n\nPregunta: ¿qué pasaría en el delta si alguien contaminase el río en Alemania?",
+          "At the end, the Danube splits into branches and leaves in the sea the mud it has carried. Its basin takes in land in 19 countries, and more than 80 million people live there.\n\nQuestion: what would happen in the delta if somebody polluted the river in Germany?",
+        ),
         view: { lat: 44.7, lon: 26.7, tilt: 30, bearing: 0, km: 520, shape },
         marks: [
           newMark("pen", reach([22.9, 43.98], [29.66, 45.16]), { ...water, stay: true }),
@@ -359,11 +414,11 @@ const river = (): Tale => {
               [29.05, 44.75],
             ],
             {
-              text: "Delta",
+              text: same("Delta"),
               color: 6,
             },
           ),
-          label(31, 43.9, "Mar Negro", { color: 5 }),
+          label(31, 43.9, t("Mar Negro", "Black Sea"), { color: 5 }),
         ],
       }),
     ],
@@ -373,26 +428,38 @@ const river = (): Tale => {
 const family = (): Tale => {
   const map = "1914"
   return {
-    title: "La maleta de la bisabuela",
-    author: "Una familia inventada",
-    intro: "Un viaje familiar para copiar y llenar con el vuestro. Las personas y los hechos son inventados.",
-    sources: "Historia inventada por Orbe como ejemplo. El mapa de 1914 es de CShapes 2.0.",
+    title: t("La maleta de la bisabuela", "Great-grandmother’s suitcase"),
+    author: t("Una familia inventada", "An invented family"),
+    intro: t(
+      "Un viaje familiar para copiar y llenar con el vuestro. Las personas y los hechos son inventados.",
+      "A family journey to copy and fill with your own. The people and the events are invented.",
+    ),
+    sources: t(
+      "Historia inventada por Orbe como ejemplo. El mapa de 1914 es de CShapes 2.0.",
+      "A story invented by Orbe as an example. The map of 1914 is from CShapes 2.0.",
+    ),
     scenes: [
       scene(
         {
-          title: "La casa de Monforte",
+          title: t("La casa de Monforte", "The house in Monforte"),
           date: "1912",
-          text: "Carmen tenía diecinueve años y un hermano en América que escribía cada Navidad. En la última carta venía un billete de barco.",
+          text: t(
+            "Carmen tenía diecinueve años y un hermano en América que escribía cada Navidad. En la última carta venía un billete de barco.",
+            "Carmen was nineteen and had a brother in America who wrote every Christmas. In his last letter there was a ticket for the ship.",
+          ),
           map,
-          marks: [stop(-7.51, 42.52, "Monforte de Lemos", { color: 3 })],
+          marks: [stop(-7.51, 42.52, same("Monforte de Lemos"), { color: 3 })],
         },
         260,
       ),
       scene(
         {
-          title: "Un tren hasta el puerto",
-          date: "Marzo de 1912",
-          text: "Era la primera vez que veía el mar. En la maleta llevaba dos vestidos, un mantel y las cartas.",
+          title: t("Un tren hasta el puerto", "A train to the port"),
+          date: t("Marzo de 1912", "March 1912"),
+          text: t(
+            "Era la primera vez que veía el mar. En la maleta llevaba dos vestidos, un mantel y las cartas.",
+            "It was the first time she had seen the sea. In her suitcase she had two dresses, a tablecloth and the letters.",
+          ),
           map,
           marks: [
             route(
@@ -404,15 +471,18 @@ const family = (): Tale => {
               ],
               { color: 3 },
             ),
-            stop(-8.72, 42.24, "Vigo", { color: 3 }),
+            stop(-8.72, 42.24, same("Vigo"), { color: 3 }),
           ],
         },
         230,
       ),
       scene({
-        title: "Tres semanas de océano",
-        date: "Abril de 1912",
-        text: "Compartió camarote con otras tres mujeres. Una de ellas, Rosa, sería su amiga toda la vida.",
+        title: t("Tres semanas de océano", "Three weeks of ocean"),
+        date: t("Abril de 1912", "April 1912"),
+        text: t(
+          "Compartió camarote con otras tres mujeres. Una de ellas, Rosa, sería su amiga toda la vida.",
+          "She shared a cabin with three other women. One of them, Rosa, would be her friend for life.",
+        ),
         map,
         marks: [
           route(
@@ -428,15 +498,18 @@ const family = (): Tale => {
             ],
             { color: 3 },
           ),
-          stop(-58.38, -34.6, "Buenos Aires", { color: 3, size: 2 }),
-          label(-28, 5, "Océano Atlántico", { color: 5 }),
+          stop(-58.38, -34.6, same("Buenos Aires"), { color: 3, size: 2 }),
+          label(-28, 5, t("Océano Atlántico", "Atlantic Ocean"), { color: 5 }),
         ],
       }),
       scene(
         {
-          title: "La panadería de Rosario",
+          title: t("La panadería de Rosario", "The bakery in Rosario"),
           date: "1924",
-          text: "Allí nacieron sus tres hijos. El mantel de la maleta todavía se pone en los cumpleaños.",
+          text: t(
+            "Allí nacieron sus tres hijos. El mantel de la maleta todavía se pone en los cumpleaños.",
+            "Her three children were born there. The tablecloth from the suitcase still comes out for birthdays.",
+          ),
           map,
           marks: [
             route(
@@ -446,7 +519,7 @@ const family = (): Tale => {
               ],
               { color: 3 },
             ),
-            stop(-60.65, -32.95, "Rosario", { color: 3, size: 2 }),
+            stop(-60.65, -32.95, same("Rosario"), { color: 3, size: 2 }),
           ],
         },
         520,
@@ -456,9 +529,24 @@ const family = (): Tale => {
 }
 
 export const examples: Example[] = [
-  { id: "vuelta-al-mundo", use: "Contar un viaje", title: "La primera vuelta al mundo", tale: voyage },
-  { id: "danubio", use: "Preparar una clase", title: "El Danubio, un río y diez países", tale: river },
-  { id: "bisabuela", use: "Recordar una vida", title: "La maleta de la bisabuela", tale: family },
+  {
+    id: "vuelta-al-mundo",
+    use: t("Contar un viaje", "Tell a journey"),
+    title: t("La primera vuelta al mundo", "The first voyage around the world"),
+    tale: voyage,
+  },
+  {
+    id: "danubio",
+    use: t("Preparar una clase", "Prepare a lesson"),
+    title: t("El Danubio, un río y diez países", "The Danube, one river and ten countries"),
+    tale: river,
+  },
+  {
+    id: "bisabuela",
+    use: t("Recordar una vida", "Remember a life"),
+    title: t("La maleta de la bisabuela", "Great-grandmother’s suitcase"),
+    tale: family,
+  },
 ]
 
 /** Orbe's own stories, as a start for the visitor's version. */
@@ -492,7 +580,14 @@ export function taleOf(book: Story): Tale {
     title: book.title,
     author: "",
     intro: book.intro,
-    sources: cleanText("A partir del relato «" + book.title + "» de Orbe.\n" + sources, limits.sources, true),
+    sources: cleanText(
+      t("A partir del relato «", "Based on the story “") +
+        book.title +
+        t("» de Orbe.\n", "” by Orbe.\n") +
+        sources,
+      limits.sources,
+      true,
+    ),
     scenes,
   }
 }

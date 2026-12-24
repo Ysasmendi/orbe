@@ -26,7 +26,7 @@ export class Board {
   private readonly events?: Events
   private state: BoardState = { tool: "move", draft: [] }
   private listeners = new Set<() => void>()
-  private moving?: { mark: Mark; index: number }
+  private moving?: { mark: Mark; index: number; moved?: boolean }
   private started = -REVEAL
   private color?: number
 
@@ -98,14 +98,17 @@ export class Board {
   private own(id?: string) {
     return this.shown.find(({ mark, own }) => own && mark.id === id)?.mark
   }
-  /** The point of the selected mark under the pointer, ready to be moved. */
+  /** The point under the pointer, ready to be moved. A stop or a label can be
+   * pulled at once. Lines have to be selected first, to see their points. */
   grip(point: { x: number; y: number }, extra = 0) {
     if (!this.editing || this.state.tool !== "move") return false
     const { selected } = this.state
-    const mark = this.own(selected)
-    const handle = this.near(point, extra, (h) => h.id === selected && h.index !== undefined)
-    if (!mark || handle?.index === undefined) return false
-    this.moving = { mark, index: handle.index }
+    const handle =
+      this.near(point, extra, (h) => h.id === selected && h.index !== undefined) ??
+      this.near(point, 0, (h) => this.own(h.id)?.points.length === 1)
+    const mark = this.own(handle?.id)
+    if (!mark) return false
+    this.moving = { mark, index: handle?.index ?? 0 }
     return true
   }
   drag({ lon, lat }: Position) {
@@ -113,14 +116,14 @@ export class Board {
     const { mark, index } = this.moving
     const points = mark.points.map((p, i) => (i === index ? tidy([lon, lat], this.kmPerPixel) : p))
     const next = { ...mark, points }
-    this.moving = { mark: next, index }
+    this.moving = { mark: next, index, moved: true }
     this.shown = this.shown.map((s) => (s.mark.id === mark.id ? { ...s, mark: next } : s))
     this.report()
   }
   drop() {
     const { moving } = this
     this.moving = undefined
-    if (moving && this.own(moving.mark.id) === moving.mark) this.events?.change(moving.mark)
+    if (moving?.moved && this.own(moving.mark.id) === moving.mark) this.events?.change(moving.mark)
   }
 
   private add(kind: Kind, points: Point[]) {

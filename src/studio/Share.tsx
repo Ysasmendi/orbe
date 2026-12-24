@@ -1,10 +1,11 @@
+import { locale, t } from "../i18n"
 import { useEffect, useState } from "react"
 import { FileDown, Link2, Send } from "lucide-react"
 import { Close, Dialog } from "../ui/common"
 import { fileName, writeFile, writeLink } from "./format"
 import type { Tale } from "./format"
 
-const count = new Intl.NumberFormat("es-ES")
+const count = new Intl.NumberFormat(locale)
 /** Beyond this many characters, warn before sending the link. */
 const long = 4000
 
@@ -25,7 +26,9 @@ export function Share({
     void writeLink(tale).then((hash) => {
       if (!current) return
       // The page only exists in a build. It adds a preview to the link.
-      const page = import.meta.env.DEV ? hash : hash.replace("#historia/", "./historia.html#")
+      const page = import.meta.env.DEV
+        ? hash
+        : hash.replace("#historia/", t("./historia.html#", "./historia-en.html#"))
       setAddress(new URL(page, location.href.split("#")[0]).href)
     })
     return () => {
@@ -38,24 +41,26 @@ export function Share({
     link.download = fileName(tale)
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
-    notify("Archivo descargado")
+    notify(t("Archivo descargado", "File downloaded"))
   }
   return (
-    <Dialog title="Compartir la historia" onClose={close} className="tale-share">
+    <Dialog title={t("Compartir la historia", "Share the story")} onClose={close} className="tale-share">
       <div className="dialog-heading">
-        <h2>Compartir la historia</h2>
-        <Close label="Cerrar" onClick={close} />
+        <h2>{t("Compartir la historia", "Share the story")}</h2>
+        <Close label={t("Cerrar", "Close")} onClick={close} />
       </div>
       <div className="share-body">
         <section>
-          <h3>Con un enlace</h3>
+          <h3>{t("Con un enlace", "With a link")}</h3>
           <p>
-            La historia entera viaja dentro del enlace. Quien lo tenga puede verla y hacer su copia. Si luego
-            la cambias, tendrás que enviar un enlace nuevo.
+            {t(
+              "La historia entera viaja dentro del enlace. Quien lo tenga puede verla y hacer su copia. Si luego la cambias, tendrás que enviar un enlace nuevo.",
+              "The whole story travels inside the link. Anyone who has it can watch the story and make a copy. If you change it later, you will have to send a new link.",
+            )}
           </p>
           <input
             readOnly
-            aria-label="Enlace de la historia"
+            aria-label={t("Enlace de la historia", "Link to the story")}
             value={address}
             onFocus={(e) => e.currentTarget.select()}
           />
@@ -63,39 +68,53 @@ export function Share({
             <button
               className="studio-main"
               disabled={!address}
-              onClick={() => void copyText(address, "Enlace de la historia copiado")}
+              onClick={() =>
+                void copyText(address, t("Enlace de la historia copiado", "Link to the story copied"))
+              }
             >
-              <Link2 size={16} /> Copiar el enlace
+              <Link2 size={16} /> {t("Copiar el enlace", "Copy the link")}
             </button>
             {typeof navigator.share === "function" && (
               <button
                 className="studio-second"
                 disabled={!address}
                 onClick={() =>
-                  void navigator.share({ title: tale.title || "Una historia", url: address }).catch(() => {})
+                  void navigator
+                    .share({ title: tale.title || t("Una historia", "A story"), url: address })
+                    .catch(() => {})
                 }
               >
-                <Send size={15} /> Enviar
+                <Send size={15} /> {t("Enviar", "Send")}
               </button>
             )}
           </div>
           {address.length > long && (
             <p className="share-long" role="note">
-              Este enlace es largo, de {count.format(address.length)} caracteres. Alguna aplicación podría
-              cortarlo. Pruébalo antes o envía el archivo.
+              {t("Este enlace es largo, de", "This is a long link, with")} {count.format(address.length)}{" "}
+              {t(
+                "caracteres. Alguna aplicación podría cortarlo. Pruébalo antes o envía el archivo.",
+                "characters. Some apps may cut it short. Try it first or send the file.",
+              )}
             </p>
           )}
         </section>
         <section>
-          <h3>Con un archivo</h3>
-          <p>Sirve también como copia de seguridad. Se abre desde «Crear», en «Abrir un archivo».</p>
+          <h3>{t("Con un archivo", "With a file")}</h3>
+          <p>
+            {t(
+              "Sirve también como copia de seguridad. Se abre desde «Crea tu historia», en «Abrir un archivo».",
+              "It also works as a backup. Open it from “Create your own story”, with “Open a file”.",
+            )}
+          </p>
           <button className="studio-second" onClick={download}>
-            <FileDown size={16} /> Descargar el archivo
+            <FileDown size={16} /> {t("Descargar el archivo", "Download the file")}
           </button>
         </section>
         <p className="tale-note">
-          Orbe no guarda ni revisa lo que envías. Quien la abra verá el aviso «Historia de un visitante, sin
-          comprobar por Orbe».
+          {t(
+            "Orbe no guarda ni revisa lo que envías. Quien la abra verá el aviso «Historia de un visitante, sin comprobar por Orbe».",
+            "Orbe neither stores nor reviews what you send. Whoever opens it will see the notice “A visitor’s story, not checked by Orbe”.",
+          )}
         </p>
       </div>
     </Dialog>
