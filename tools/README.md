@@ -27,6 +27,7 @@ python tools/chronicles.py
 python public/layers/sources/history.py tools/data
 python tools/phenomena.py tools/data
 python tools/landscapes.py
+python tools/cities.py
 python tools/terrain.py
 python tools/night.py tools/data
 python tools/plates.py
@@ -48,6 +49,8 @@ node tools/record.mjs --all
 - **history.py** crea un archivo por fecha con polígonos y fronteras compartidas. Se publica junto a las [licencias de las capas](../public/layers/sources/sources.txt) y el manifiesto con las versiones usadas. De 1900 a 2019, CShapes 2.0 limita el uso a fines no comerciales.
 - **phenomena.py** combina los catálogos de volcanes, fallas, terremotos e impactos con los nombres de [epicentres.psv](epicentres.psv) y las selecciones de [battle.psv](battle.psv) y [extinct.psv](extinct.psv). Si la respuesta de un catálogo vivo cambia, revisa el contenido y los criterios de selección antes de renovar la suma SHA-256. Guarda una copia local de la edición utilizada.
 - **landscapes.py** selecciona y normaliza nombres y encuadres de la geografía física. Incluye ríos, islas, cumbres, mares y otras formas del relieve. Los identificadores se basan en Wikidata o en los registros de Natural Earth.
+- **cities.py** escribe en `public/atlas/cities.json` los nombres de las ciudades que se pueden buscar al crear una historia. Proceden de la capa de lugares poblados de Natural Earth.
+- **studio.mjs** toma las imágenes de los ejemplos del estudio y la de los enlaces compartidos. Necesita la vista previa abierta.
 - **terrain.py** crea la máscara de tierra, colores y sombreado multiescala, y la pirámide de textura y elevación de `public/earth/`. Se conservan `land.tif` y `pigments.tif` como caché. Si cambias materias primas o la paleta, genera en un nuevo directorio de datos o aparta las cachés correspondientes antes de volver a ejecutar. El argumento `--base-only` después del directorio limita la salida a las texturas globales.
 - **phone.py** crea las copias ligeras `public/earth/*-phone.webp` que descargan los móviles. Ejecútalo después de cambiar cualquiera de las imágenes de partida.
 - **night.py** genera las luces nocturnas `night.webp`, el catálogo de estrellas `stars.bin` y la Vía Láctea `galaxy.webp`. Lee de AWS una versión reducida de cinco composiciones mensuales de VIIRS. Necesita en la carpeta de datos `stars.8.json` y `mw.json`, del paquete `d3-celestial` 0.7.35. Se queda con la mediana de los meses para descartar incendios y auroras. Cada estrella ocupa seis bytes, que `src/globe/stars.ts` interpreta.
