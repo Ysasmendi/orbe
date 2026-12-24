@@ -9,15 +9,15 @@
   display: flex;
   align-items: center;
   height: 42px;
-  border-radius: 24px;
+  border-radius: var(--corner-pill);
   color: var(--cream);
 }
 .layer-dock button {
   height: 100%;
   gap: 8px;
   padding: 0 16px;
-  border-radius: 24px;
-  font-size: 13px;
+  border-radius: var(--corner-pill);
+  font-size: var(--text-ui);
   font-weight: 650;
 }
 .layer-dock i {
@@ -35,8 +35,8 @@
   place-items: center;
   background: var(--gold);
   color: #18222c;
-  border-radius: 9px;
-  font-size: 11px;
+  border-radius: var(--corner-s);
+  font-size: var(--text-label);
   min-width: 17px;
   height: 17px;
 }
@@ -49,7 +49,7 @@
 .world-panel {
   z-index: 5;
   top: calc(var(--top) + 122px);
-  border-radius: 18px;
+  border-radius: var(--corner-l);
   display: flex;
   flex-direction: column;
   width: 300px;
@@ -59,10 +59,10 @@
   overscroll-behavior: contain;
   --glass: rgba(11, 19, 32, 0.955);
   box-shadow: 0 18px 70px #0005;
-  animation: enter 0.2s var(--ease);
+  animation: enter var(--quick) var(--ease);
 }
 .world-panel .pop-title {
-  font-size: 17px;
+  font-size: var(--text-lead);
   margin-bottom: 8px;
   padding: 0;
   gap: 8px;
@@ -81,7 +81,7 @@
   gap: 7px;
   justify-content: space-between;
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: var(--text-ui);
   font-weight: 650;
 }
 .layer-row.plain {
@@ -96,7 +96,7 @@
   margin-left: -7px;
   padding: 5px 7px;
   text-align: left;
-  border-radius: 9px;
+  border-radius: var(--corner-s);
 }
 .layer-row button svg:last-child {
   margin-left: auto;
@@ -104,7 +104,7 @@
 }
 .world-panel p,
 .layer-note {
-  font-size: 12px;
+  font-size: var(--text-small);
   line-height: 1.55;
   color: #bdc7d7;
   margin: 8px 0;
@@ -120,7 +120,7 @@
   gap: 6px;
   align-items: center;
   color: var(--gold);
-  font-size: 12px;
+  font-size: var(--text-small);
   font-weight: 650;
   margin-top: 9px;
 }
@@ -134,7 +134,7 @@
   gap: 9px;
   padding: 0 12px;
   min-height: 40px;
-  border-radius: 11px;
+  border-radius: var(--corner-m);
   border: 1px solid var(--edge);
   margin: 6px 0 0;
   color: var(--secondary);
@@ -149,7 +149,7 @@
   border: 0;
   background: none;
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--text-ui);
 }
 .layer-list {
   overflow: auto;
@@ -162,10 +162,10 @@
   width: 100%;
   text-align: left;
   padding: 9px 5px;
-  border-radius: 8px;
+  border-radius: var(--corner-s);
   justify-content: space-between;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--text-ui);
 }
 .layer-list button span {
   display: grid;
@@ -174,7 +174,7 @@
 }
 .layer-list small,
 .layer-list svg {
-  font-size: 11px;
+  font-size: var(--text-label);
   color: var(--secondary);
 }
 .app:has(.world-panel) :is(.legend, .mobile-layers) {
@@ -190,26 +190,26 @@
   align-items: first baseline;
   justify-content: space-between;
   gap: 15px;
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 .fact-grid span {
   color: var(--secondary);
 }
 .fact-grid b {
   text-align: right;
-  font-size: 13px;
+  font-size: var(--text-ui);
   font-weight: 650;
   color: var(--cream);
 }
 .year-link {
   width: 100%;
-  border-radius: 11px;
+  border-radius: var(--corner-m);
   border: 1px solid #e8c4864d;
   background: #edb5660b;
   color: var(--gold);
   margin-top: 16px;
   padding: 12px;
-  font-size: 13px;
+  font-size: var(--text-ui);
   font-weight: 660;
   gap: 8px;
 }
@@ -232,7 +232,7 @@
   overflow: auto;
   z-index: 2;
   --glass: rgba(10, 18, 31, 0.91);
-  border-radius: 21px;
+  border-radius: var(--corner-l);
   padding: 13px 15px 14px;
 }
 .time-title {
@@ -252,7 +252,7 @@
 .map-select:has(select:focus-visible) {
   outline: 2px solid var(--gold);
   outline-offset: 3px;
-  border-radius: 6px;
+  border-radius: var(--corner-xs);
 }
 .map-select select {
   position: absolute;
@@ -261,12 +261,12 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  font-size: 16px;
+  font-size: var(--text-lead);
   color: var(--text);
   background: #101927;
 }
 .time-title .long-year {
-  font-size: 25px;
+  font-size: var(--text-head);
 }
 .time-title strong {
   font: 500 32px/1 var(--serif);
@@ -280,13 +280,13 @@
   padding-left: 6px;
   margin-right: auto;
   flex: 0 1 auto;
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 650;
   line-height: 1.3;
 }
 .time-title small {
   color: var(--secondary);
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 500;
   margin-top: 2px;
   text-decoration: underline;
@@ -300,9 +300,9 @@
   align-items: center;
   gap: 4px;
   border: 1px solid var(--edge);
-  border-radius: 20px;
+  border-radius: var(--corner-l);
   padding: 8px 13px;
-  font-size: 12px;
+  font-size: var(--text-small);
   line-height: 1;
   font-weight: 600;
 }
@@ -349,7 +349,7 @@
 .ticks:has(input:focus-visible) .tick-rule {
   outline: 2px solid var(--gold);
   outline-offset: 1px;
-  border-radius: 12px;
+  border-radius: var(--corner-m);
 }
 .tick-rule {
   display: flex;
@@ -379,7 +379,7 @@
   width: 2px;
   height: 6px;
   background: #a4a9b5;
-  border-radius: 5px;
+  border-radius: var(--corner-xs);
 }
 .tick-rule i.tick--1::before {
   background: #9098a4;
@@ -410,7 +410,7 @@
   position: absolute;
   white-space: nowrap;
   transform: translateX(-50%);
-  font-size: 12px;
+  font-size: var(--text-small);
   height: 25px;
   min-width: 32px;
   line-height: 1;
@@ -428,13 +428,13 @@
 }
 .era-text {
   padding: 10px 8px;
-  font-size: 15px;
+  font-size: var(--text-read);
   line-height: 1.5;
   color: var(--cream);
 }
 .era-text p + p {
   margin-top: 6px;
-  font-size: 12px;
+  font-size: var(--text-small);
   color: var(--secondary);
 }
 .era-text a {
@@ -455,9 +455,9 @@
   border: 1px solid #eec58c50;
   padding: 6px 10px;
   color: var(--gold);
-  border-radius: 17px;
+  border-radius: var(--corner-l);
   gap: 7px;
-  font-size: 12px;
+  font-size: var(--text-small);
   text-align: left;
   font-weight: 640;
 }
@@ -466,7 +466,7 @@
 }
 .time-hint {
   margin: 6px 2px 0;
-  font-size: 12px;
+  font-size: var(--text-small);
   color: #b9c9de;
   text-align: center;
 }
@@ -511,7 +511,7 @@
   .layer-dock button {
     padding: 0 14px;
     gap: 7px;
-    font-size: 12px;
+    font-size: var(--text-small);
   }
   .world-panel {
     top: calc(var(--top) + 158px);
@@ -522,7 +522,7 @@
     max-height: calc(100dvh - var(--top) - var(--bottom) - 163px);
   }
   .layer-search input {
-    font-size: 16px;
+    font-size: var(--text-lead);
   }
   .app:has(.world-panel) :is(.nav-tools, footer, .time-machine),
   .popup:not(:has(.world-panel)) .layer-dock {
@@ -539,14 +539,14 @@
   }
   .time-title strong {
     padding-left: 0;
-    font-size: 25px;
+    font-size: var(--text-head);
   }
   .time-title button[aria-expanded] {
-    font-size: 12px;
+    font-size: var(--text-small);
   }
   .time-title small,
   .time-hint {
-    font-size: 10px;
+    font-size: var(--text-label);
   }
   .time-scrub {
     gap: 4px;
@@ -558,7 +558,7 @@
     visibility: hidden;
   }
   .compare {
-    font-size: 11px;
+    font-size: var(--text-label);
     padding: 7px 8px;
   }
   .history-mode .time-title .bare {
@@ -577,7 +577,7 @@
     display: none;
   }
   .time-title button span {
-    font-size: 11px;
+    font-size: var(--text-label);
   }
   .time-scrub {
     gap: 0;
@@ -591,7 +591,7 @@
     height: 35px;
   }
   .layer-dock button {
-    font-size: 12px;
+    font-size: var(--text-small);
     padding: 0 9px;
     gap: 5px;
   }
@@ -643,23 +643,23 @@
     gap: 1px;
   }
   .time-title .map-select strong {
-    font-size: 24px;
+    font-size: var(--text-head);
     padding-left: 0;
   }
   .time-title .map-select .long-year {
-    font-size: 19px;
+    font-size: var(--text-title);
   }
   .time-title small {
-    font-size: 11px;
+    font-size: var(--text-label);
   }
   .time-title .era-title span {
-    font-size: 12px;
+    font-size: var(--text-small);
   }
   .years .level-1 {
     display: none;
   }
   .time-hint {
-    font-size: 11px;
+    font-size: var(--text-label);
     margin-top: 3px;
   }
 }
@@ -686,23 +686,23 @@
     grid-column: span 2;
   }
   .time-title .map-select strong {
-    font-size: 24px;
+    font-size: var(--text-head);
   }
   .time-title .map-select .long-year {
-    font-size: 21px;
+    font-size: var(--text-title);
   }
   .time-title .share-time {
     grid-column: 4;
   }
   .time-title .compare {
     padding: 7px 10px;
-    font-size: 12px;
+    font-size: var(--text-small);
   }
   .time-scrub {
     margin-top: 3px;
   }
   .years button {
-    font-size: 11px;
+    font-size: var(--text-label);
   }
 }
 .plate-return {
@@ -714,7 +714,7 @@
   display: flex;
   align-items: center;
   height: 44px;
-  border-radius: 24px;
+  border-radius: var(--corner-pill);
   white-space: nowrap;
 }
 .plate-return button {

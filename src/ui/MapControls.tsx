@@ -29,7 +29,7 @@ import {
   X,
 } from "lucide-react"
 import { useState } from "react"
-import { addressIn, lang, locale, same, t } from "../i18n"
+import { addressIn, lang, locale, remember, same, t } from "../i18n"
 import type { Category } from "../atlas"
 import { categories, types, originTypes } from "../atlas"
 import type { BorderFilter, Origin } from "../explore"
@@ -493,6 +493,7 @@ export function Settings({
             onClick={(e) => {
               // The address may have changed since this was drawn.
               e.currentTarget.href = addressIn(code)
+              remember(code)
             }}
           >
             {code === "es" ? same("Español") : same("English")}

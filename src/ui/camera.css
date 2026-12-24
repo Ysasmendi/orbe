@@ -87,17 +87,17 @@
   display: grid;
   gap: 4px;
   width: 142px;
-  font-size: 12px;
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
   background: #0c1525ed;
   border: 1px solid var(--edge);
   box-shadow: 0 4px 12px #070d1840;
   color: #ccd5e4;
   padding: 10px 12px;
-  border-radius: 13px;
+  border-radius: var(--corner-m);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.18s;
+  transition: opacity var(--quick);
 }
 .angle-readout span {
   display: flex;
@@ -107,7 +107,7 @@
 .angle-readout b {
   color: var(--gold);
   font-weight: 650;
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 .angle-readout.visible {
   opacity: 1;
@@ -125,7 +125,7 @@
 .zoom-tools {
   flex-direction: column;
   width: var(--round);
-  border-radius: 30px;
+  border-radius: var(--corner-pill);
 }
 .zoom-tools button {
   width: calc(var(--round) - 2px);
@@ -223,7 +223,7 @@
     grid-auto-flow: column;
     gap: 16px;
     padding: 6px 12px;
-    border-radius: 20px;
+    border-radius: var(--corner-l);
     top: auto;
     bottom: calc(100% + 9px);
     right: 0;

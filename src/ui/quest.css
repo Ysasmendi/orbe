@@ -19,10 +19,10 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 19px;
+  border-radius: var(--corner-l);
   --glass: rgba(9, 17, 29, 0.93);
   box-shadow: 0 12px 50px #0106134d;
-  animation: enter 0.24s var(--ease);
+  animation: enter var(--calm) var(--ease);
 }
 .quest-head {
   flex-shrink: 0;
@@ -38,7 +38,7 @@
 .quest-progress {
   margin-top: 5px;
   padding-right: 8px;
-  font-size: 12.5px;
+  font-size: var(--text-ui);
   font-weight: 620;
 }
 .quest-progress b {
@@ -81,13 +81,13 @@
   padding: 15px 18px 18px;
 }
 .quest-pages h2 {
-  font-size: 25px;
+  font-size: var(--text-head);
   line-height: 1.13;
   text-wrap: balance;
 }
 .quest-pages > p {
   margin-top: 9px;
-  font-size: 13.5px;
+  font-size: var(--text-body);
   line-height: 1.55;
   color: #dbe2ec;
   text-wrap: pretty;
@@ -106,10 +106,10 @@
 .quest-go {
   gap: 8px;
   padding: 10px 17px;
-  border-radius: 21px;
+  border-radius: var(--corner-l);
   background: linear-gradient(108deg, #f8dca8, #e0af72);
   color: #182336;
-  font-size: 13.5px;
+  font-size: var(--text-body);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -121,7 +121,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 12.5px;
+  font-size: var(--text-ui);
   font-weight: 640;
 }
 .quest-supplies span {
@@ -133,7 +133,7 @@
   height: 13px;
   border-radius: 3px;
   background: var(--gold);
-  transition: background 0.3s;
+  transition: background var(--calm);
 }
 .quest-supplies i[data-spent] {
   background: #ffffff1f;
@@ -159,7 +159,7 @@
   justify-content: flex-start;
   gap: 11px;
   padding: 8px 6px;
-  border-radius: 9px;
+  border-radius: var(--corner-s);
   text-align: left;
 }
 .quest-clues button:not(:disabled):hover {
@@ -176,17 +176,17 @@
   display: block;
 }
 .quest-clues strong {
-  font-size: 13px;
+  font-size: var(--text-ui);
   font-weight: 660;
   color: var(--cream);
 }
 .quest-clues small {
-  font-size: 11.5px;
+  font-size: var(--text-small);
   line-height: 1.35;
   color: var(--secondary);
 }
 .quest-clues b {
-  font-size: 12.5px;
+  font-size: var(--text-ui);
   color: var(--gold);
   font-variant-numeric: tabular-nums;
 }
@@ -196,7 +196,7 @@
   border-left: 2px solid #f1c47a80;
   border-radius: 0 9px 9px 0;
   background: #ffdca00d;
-  font-size: 13px;
+  font-size: var(--text-ui);
   line-height: 1.5;
 }
 .quest-notes .trace-hint {
@@ -235,16 +235,16 @@
   aspect-ratio: 1.61;
   object-fit: cover;
   border: 1px solid var(--edge);
-  border-radius: 12px;
+  border-radius: var(--corner-m);
 }
 .quest-book figcaption {
   position: absolute;
   left: 9px;
   bottom: 8px;
   padding: 3px 8px;
-  border-radius: 9px;
+  border-radius: var(--corner-s);
   background: #07111ec9;
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 640;
 }
 .quest-bar {
@@ -258,8 +258,8 @@
   align-items: center;
   gap: 12px;
   padding: 11px 13px 11px 17px;
-  border-radius: 24px;
-  font-size: 13px;
+  border-radius: var(--corner-pill);
+  font-size: var(--text-ui);
   font-weight: 600;
   line-height: 1.4;
   --glass: rgba(9, 17, 29, 0.91);
@@ -297,7 +297,7 @@
   margin-top: 11px;
   padding: 12px 13px;
   border: 1px solid var(--edge);
-  border-radius: 13px;
+  border-radius: var(--corner-m);
   font: 430 15px/1.5 var(--serif);
   text-align: left;
   color: #eaeef5;
@@ -317,7 +317,7 @@
   gap: 7px;
   padding: 12px 8px 11px;
   border: 1px solid var(--edge);
-  border-radius: 13px;
+  border-radius: var(--corner-m);
 }
 .quest-letters button:not(:disabled):hover {
   border-color: var(--gold);
@@ -341,8 +341,8 @@
 .quest-asked li {
   padding: 5px 10px;
   border: 1px solid #f1c47a66;
-  border-radius: 12px;
-  font-size: 12.5px;
+  border-radius: var(--corner-m);
+  font-size: var(--text-ui);
   font-weight: 620;
   color: var(--cream);
 }
@@ -352,7 +352,7 @@
   align-items: center;
   gap: 12px;
   margin: 10px 0 4px;
-  font-size: 13px;
+  font-size: var(--text-ui);
   line-height: 1.45;
 }
 .quest-total strong {
@@ -372,7 +372,7 @@
   width: 100%;
   margin-top: 8px;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: var(--text-ui);
 }
 .quest-score :is(th, td) {
   padding: 5px 0;
@@ -390,7 +390,7 @@
   display: flex;
   gap: 8px;
   margin-top: 11px;
-  font-size: 13px;
+  font-size: var(--text-ui);
   font-weight: 660;
   line-height: 1.45;
 }
@@ -403,9 +403,9 @@
   margin-top: 12px;
   padding: 10px 13px;
   border: 1px solid #f1c47a80;
-  border-radius: 12px;
+  border-radius: var(--corner-m);
   background: #ffdca014;
-  font-size: 13px;
+  font-size: var(--text-ui);
   line-height: 1.45;
 }
 .quest-medal svg {
@@ -425,7 +425,7 @@
 .quest-pages > .quest-sources,
 .quest-sources {
   margin-top: 12px;
-  font-size: 12px;
+  font-size: var(--text-small);
   line-height: 1.6;
   color: var(--secondary);
 }
@@ -502,8 +502,8 @@
 .quest-curtain .quest-go {
   margin-top: 26px;
   padding: 13px 24px;
-  border-radius: 26px;
-  font-size: 15px;
+  border-radius: var(--corner-pill);
+  font-size: var(--text-read);
 }
 
 .app .quest-lobby {
@@ -545,14 +545,14 @@
   margin-top: 16px;
   padding: 10px 11px 10px 17px;
   border: 1px solid #f1c47a80;
-  border-radius: 24px;
-  font-size: 13.5px;
+  border-radius: var(--corner-pill);
+  font-size: var(--text-body);
 }
 .quest-resume span {
   margin-right: auto;
 }
 .quest-resume button:not(.quest-go) {
-  font-size: 13px;
+  font-size: var(--text-ui);
   color: var(--secondary);
 }
 .quest-row {
@@ -567,7 +567,7 @@
   justify-content: flex-start;
   gap: 14px;
   padding: 14px 17px;
-  border-radius: 16px;
+  border-radius: var(--corner-l);
   text-align: left;
 }
 .quest-daily {
@@ -599,7 +599,7 @@
   font: 600 19px/1.22 var(--serif);
 }
 :is(.quest-daily, .quest-shelf) small {
-  font-size: 12px;
+  font-size: var(--text-small);
   font-weight: 640;
 }
 .quest-shelf small {
@@ -609,7 +609,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 16px;
+  font-size: var(--text-lead);
 }
 .quest-meter {
   display: block;
@@ -635,7 +635,7 @@
   position: relative;
   min-height: 158px;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: var(--corner-m);
   background: #131e30;
 }
 .quest-routes button:disabled {
@@ -650,7 +650,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.5s var(--ease);
+  transition: transform var(--slow) var(--ease);
 }
 .quest-routes button:not(:disabled):hover img {
   transform: scale(1.05);
@@ -676,7 +676,7 @@
   color: var(--cream);
 }
 .quest-routes small {
-  font-size: 11.5px;
+  font-size: var(--text-small);
   line-height: 1.4;
   color: #ccd5e2;
 }
@@ -705,14 +705,14 @@
   gap: 9px;
   padding: 15px 17px 16px;
   border: 1px solid var(--edge);
-  border-radius: 16px;
+  border-radius: var(--corner-l);
 }
 .quest-modes strong {
   font: 570 18px/1.2 var(--serif);
   color: var(--cream);
 }
 .quest-modes p {
-  font-size: 13px;
+  font-size: var(--text-ui);
   line-height: 1.5;
   color: #ccd5e2;
 }
@@ -724,8 +724,8 @@
   gap: 8px;
   padding: 9px 14px;
   border: 1px solid var(--edge);
-  border-radius: 20px;
-  font-size: 13px;
+  border-radius: var(--corner-l);
+  font-size: var(--text-ui);
   font-weight: 650;
   color: var(--cream);
 }
@@ -741,8 +741,8 @@
 .quest-chips button {
   padding: 6px 11px;
   border: 1px solid var(--edge);
-  border-radius: 15px;
-  font-size: 12px;
+  border-radius: var(--corner-m);
+  font-size: var(--text-small);
   font-weight: 640;
 }
 .quest-chips button:hover {
@@ -761,7 +761,7 @@
 .quest-summary-body > p,
 .quest-duel-body > p {
   margin-top: 8px;
-  font-size: 13.5px;
+  font-size: var(--text-body);
   line-height: 1.55;
 }
 .quest-duel-body > p {
@@ -781,7 +781,7 @@
   gap: 11px;
   min-height: 42px;
   border-top: 1px solid var(--line);
-  font-size: 13.5px;
+  font-size: var(--text-body);
   font-weight: 600;
 }
 .quest-stages li > span:nth-child(2) {
@@ -792,7 +792,7 @@
 .quest-found i {
   width: 12px;
   height: 12px;
-  border-radius: 4px;
+  border-radius: var(--corner-xs);
   flex-shrink: 0;
 }
 .quest-stages b {
@@ -816,7 +816,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: var(--text-ui);
 }
 .quest-key {
   display: grid;
@@ -884,7 +884,7 @@
   display: block;
 }
 .quest-medals small {
-  font-size: 12px;
+  font-size: var(--text-small);
   line-height: 1.45;
   color: var(--secondary);
 }
@@ -900,7 +900,7 @@
     transform: none;
   }
   .quest-bar > span {
-    font-size: 12px;
+    font-size: var(--text-small);
   }
 }
 @media (max-width: 729px) {
@@ -917,7 +917,7 @@
     padding: 17px 17px 11px;
   }
   .quest-lobby .dialog-heading h2 {
-    font-size: 29px;
+    font-size: var(--text-head);
   }
   .quest-hall,
   .quest-summary-body,
@@ -973,7 +973,7 @@
     padding: 11px 15px 14px;
   }
   .quest-pages h2 {
-    font-size: 22px;
+    font-size: var(--text-title);
   }
   .quest-reveal > .quest-go {
     margin: 9px 13px 12px;
@@ -986,14 +986,14 @@
   .quest-hud > .quest-bar {
     padding: 9px 11px 9px 13px;
     gap: 9px;
-    font-size: 12.5px;
+    font-size: var(--text-ui);
   }
   .quest-bar .quest-go {
     padding: 10px 13px;
-    font-size: 13px;
+    font-size: var(--text-ui);
   }
   .quest-curtain p:not(.eyebrow) {
-    font-size: 16.5px;
+    font-size: var(--text-lead);
   }
 }
 @media (orientation: landscape) and (max-height: 500px) {
@@ -1016,10 +1016,10 @@
   }
   .quest-curtain h2 {
     margin: 6px 0;
-    font-size: 30px;
+    font-size: var(--text-head);
   }
   .quest-curtain p:not(.eyebrow) {
-    font-size: 15px;
+    font-size: var(--text-read);
   }
   .quest-curtain .quest-go {
     margin-top: 13px;
