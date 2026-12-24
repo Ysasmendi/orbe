@@ -495,8 +495,16 @@ export class Journey {
       0.7,
       1.15,
     )
-    tone("halo", soprano, 0.1, length + 1.35, (0.055 + 0.04 * mood.orbit + 0.03 * mood.ice) * swell, 1.1, 1.4)
-    tone("halo", crown, 0.24, length + 1.4, (0.03 + 0.03 * mood.orbit) * swell, 1, 1.5)
+    tone(
+      "halo",
+      soprano,
+      0.1,
+      length + 1.35,
+      (0.05 + 0.016 * mood.orbit + 0.008 * mood.ice) * swell,
+      1.1,
+      1.4,
+    )
+    tone("halo", crown, 0.24, length + 1.4, (0.028 + 0.01 * mood.orbit) * swell, 1, 1.5)
     tone("bass", low, 0, length + 0.35, 0.3 * bed, 0.45, 0.8)
     tone("cello", tenor, 0.04, length + 0.45, 0.3 * bed, 0.5, 0.95)
     tone("viola", alto, 0.09, length + 0.6, 0.25 * bed, 0.8, 0.85)
