@@ -68,7 +68,9 @@ export function Records({ border, time, fly, film, trace, event }: { border: Bor
       </button>
       {film && (
         <button className="trace-start" onClick={film}>
-          <Clapperboard size={16} /> {t("Ver el documental", "Watch the documentary")}
+          <Clapperboard size={16} />
+          {t("Ver el documental", "Watch the documentary")}
+          <ChevronRight size={17} />
         </button>
       )}
       {trace && (

@@ -1511,3 +1511,9 @@ footer {
     display: none;
   }
 }
+@media (max-width: 420px) {
+  /* Saved places are also a tab of the index, so the name of the atlas gets the room. */
+  .top-controls .saved-btn {
+    display: none;
+  }
+}

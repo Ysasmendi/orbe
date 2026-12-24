@@ -1977,7 +1977,7 @@ export default function App() {
                 <Compass size={19} />
               </IconButton>
             )}
-            {!elsewhere && (
+            {!elsewhere && !sky && (
               <IconButton
                 label={skyText.title}
                 className="round glass sky-btn"
