@@ -16,6 +16,8 @@ import { drawWorld } from "./worldmap.ts"
 import type { Lab } from "../worlds/lab.ts"
 import { drawQuest } from "./questmap.ts"
 import type { Sketch } from "../quest/sketch.ts"
+import { drawFilm } from "../films/paint.ts"
+import type { Scenery } from "../films/director.ts"
 import { drawBoard } from "./boardmap.ts"
 import type { Board } from "../studio/board.ts"
 import { drawSky } from "./skymarks.ts"
@@ -35,6 +37,7 @@ export type BorderStyle = {
   tracer?: Tracer
   world?: Lab
   quest?: Sketch
+  film?: Scenery
   sky?: SkyClock
   relief: boolean
 }
@@ -213,8 +216,9 @@ export class Boundaries {
 
   draw(atlas: Atlas | undefined, areas: Areas, view: Projection, tiles: TileCache, style: BorderStyle) {
     this.drawBorders(atlas, areas, view, tiles, style)
-    if (style.sky)
-      drawSky(this.ctx, view, (points) => this.path(points, view, tiles, style.relief), style.sky)
+    const project = (points: Point[]) => this.path(points, view, tiles, style.relief)
+    if (style.sky) drawSky(this.ctx, view, project, style.sky)
+    if (style.film) drawFilm(this.ctx, view, tiles, project, style.relief, style.film)
   }
 
   private drawBorders(
@@ -314,7 +318,8 @@ export class Boundaries {
       const width = lineWidth + (rank === 2 ? 1.15 - 0.52 * close : 0)
       const opacity =
         (rank === 0 ? 0.34 : rank === 1 && contrast ? 0.64 : 1) *
-        (style.overlay?.faults.length || style.overlay?.points.length ? 0.65 : 1)
+        (style.overlay?.faults.length || style.overlay?.points.length ? 0.65 : 1) *
+        (style.film ? 0.5 : 1)
       const backing = new Path2D()
       for (const g of group) backing.addPath(g.path)
       drawPath(ctx, backing, "#071627", width + 1.6 - 0.41 * close, opacity * 0.65)

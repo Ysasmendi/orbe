@@ -91,6 +91,25 @@ Pulsa [**Mundos**](https://orbe.jaimedelatorre.com/#mundo) y las fronteras de ho
 
 Con las reglas iniciales reaparece cerca del 20 % de la longitud de las fronteras de hoy. En una Tierra sin montañas ni ríos sería el 15 %. La diferencia es mayor en las fronteras de montaña, que pasan del 13 % al 23 %. En las fluviales apenas cambia, del 22 % al 24 %. Es un juego con datos reales, no una prueba de por qué existe cada frontera. Las casillas miden unos 20 km y los costes son una elección de Orbe, tomada tras probar unas pocas combinaciones. Participan 188 países y territorios. Quedan fuera la Antártida y los más pequeños.
 
+## Documentales
+
+Abre [**Documentales**](https://orbe.jaimedelatorre.com/#documentales) y elige una película de unos cinco minutos. Se rueda en directo sobre el globo, con cámara dirigida, seis capítulos, datos en pantalla, subtítulos y la voz de tu dispositivo.
+
+[![El Everest y la línea entre China y Nepal en un documental de Orbe](public/discover/documentales.webp)](https://orbe.jaimedelatorre.com/#documental/el-techo-partido/34)
+
+| Documental | Qué cuenta |
+| --- | --- |
+| [La frontera que se mueve](https://orbe.jaimedelatorre.com/#documental/la-frontera-que-se-mueve) | Ríos y glaciares que cambian los países de sitio |
+| [La línea de las cumbres](https://orbe.jaimedelatorre.com/#documental/la-linea-de-las-cumbres) | Chile y Argentina, una frase de 1881 y un siglo de discusiones |
+| [El techo partido](https://orbe.jaimedelatorre.com/#documental/el-techo-partido) | Del Everest al Wakhan por las fronteras más altas |
+| [Un país dentro de otro](https://orbe.jaimedelatorre.com/#documental/un-pais-dentro-de-otro) | Llívia, Baarle, los enclaves de Bengala, Märket, Hans y las Diómedes |
+
+Mueve el mapa y la película se detiene. Puedes explorar, abrir la ficha de una frontera y volver con **Seguir el documental**. La barra espaciadora también pausa. El enlace guarda el segundo exacto. **Guion y fuentes** reúne todas las frases, cada una con la página en la que se apoya. Las que describen el mapa o son un comentario no llevan enlace.
+
+La voz es la que tenga instalada el dispositivo. Si no hay ninguna, los subtítulos cuentan toda la historia. Las fichas de las fronteras que aparecen en una película la ofrecen con **Ver el documental**.
+
+Cada película es un archivo de `src/films/` con frases, fuentes y encuadres. La duración y los movimientos de cámara se calculan a partir del texto en cada idioma. `tests/films.test.ts` comprueba que ninguna frase se quede sin fuente y que la cámara no dé saltos.
+
 ## Crea tu historia
 
 En **Explorar**, abre [**Crea tu historia**](https://orbe.jaimedelatorre.com/#crear) para contar un viaje, preparar una clase o recordar una vida sobre el globo.

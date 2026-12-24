@@ -33,7 +33,7 @@ import { panoramas, reliefLevels } from "./globe/camera"
 import type { Pose, Viewport, Panorama } from "./globe/camera"
 import { sunBearing } from "./globe/lighting"
 import { Flight } from "./ui/Flight"
-import { Expedition } from "./globe/flight"
+import { Course, Expedition } from "./globe/flight"
 import { Pilot, SPEEDS, readSpot } from "./globe/pilot"
 import type { Spot } from "./globe/pilot"
 import { fetchProse, routeById, trackOf } from "./flights"
@@ -73,6 +73,11 @@ import { atRest } from "./score"
 
 import { Timeline } from "./ui/Timeline"
 import { StoryLibrary, StoryReader } from "./ui/Stories"
+import { Director, filmLink } from "./films/director"
+import { chapterAbout, filmAbout, readFilm } from "./films/index"
+import { compile } from "./films/timeline"
+import type { Film } from "./films/model"
+import { FilmLibrary, FilmPlayer } from "./ui/Films"
 import { overview, readScene, stopFrame } from "./stories/index"
 import { storyLink } from "./stories/model"
 import type { Scene } from "./stories/model"
@@ -103,6 +108,7 @@ type WindowName =
   | "method"
   | "stories"
   | "trace"
+  | "films"
   | "pilot"
 type Hover = Parameters<ConstructorParameters<typeof Globe>[3]["hover"]>[0]
 const startPose = { ...HOME, bearing: 0, tilt: 0, range: 23500 }
@@ -150,7 +156,9 @@ export default function App() {
   const [catalog, setCatalog] = useState<CatalogStart>({ tab: "indice" })
   const [hover, setHover] = useState<Hover>()
   const [target, setTarget] = useState<Destination>()
-  const [trail, setTrail] = useState<(Destination | { flight: string } | { world: string })[]>([])
+  const [trail, setTrail] = useState<
+    (Destination | { flight: string } | { world: string } | { film: string })[]
+  >([])
   const [shown, setShown] = useState<Category[]>(types)
   const [enabled, setEnabled] = useState(true)
   const [byOrigin, setByOrigin] = useState(false)
@@ -203,6 +211,7 @@ export default function App() {
   const daylight = useRef<Layers | undefined>(undefined)
   const [attempts, setAttempts] = useState(savedAttempts)
   const [lab, setLab] = useState<Lab>()
+  const [film, setFilm] = useState<Director>()
   const [sky, setSky] = useState<SkyClock>()
   const skyRequest = useRef(0)
   const [site, setSite] = useState<Position>()
@@ -302,7 +311,7 @@ export default function App() {
         relief: layers.relief || panoramic,
         overlay: stage
           ? stage.overlay
-          : quest || tracer || lab || sky || expedition || panoramic
+          : tracer || lab || film || quest || sky || expedition || panoramic
             ? undefined
             : from
               ? { ...overlay, pin: from.mark }
@@ -312,10 +321,11 @@ export default function App() {
         ? { ...layers, relief: true, clouds: false, contours: false, cycle: false, hour: 15 }
         : stage
           ? { ...layers, clouds: false, hour: stage.hour }
-          : quest || tracer || lab
+          : tracer || lab || film || quest
             ? { ...layers, clouds: false }
             : layers,
-      (sheet || !!scene || !!tracer || !!lab || !!quest || !!sky || !!stage || !!welcome) && !hidden,
+      (sheet || !!scene || !!tracer || !!lab || !!film || !!quest || !!sky || !!stage || !!welcome) &&
+        !hidden,
       spin,
     )
   }, [
@@ -333,6 +343,7 @@ export default function App() {
     expedition,
     tracer,
     lab,
+    film,
     quest,
     stage,
     sky,
@@ -598,6 +609,55 @@ export default function App() {
     changeHash()
     map.current?.rig.reset()
   }
+  function stopFilm() {
+    if (!film) return
+    film.close()
+    if (map.current) map.current.film = undefined
+    map.current?.rig.cancel()
+    setFilm(undefined)
+  }
+  function startFilm(next: Film, time = 0, play = true) {
+    const globe = map.current
+    if (!globe || !atlas) return
+    interrupt()
+    stopExpedition()
+    close()
+    world.reset()
+    setHover(undefined)
+    setDisplay("visible")
+    setTarget(undefined)
+    setFrom(undefined)
+    setTrail([])
+    setEnabled(true)
+    setShown(types)
+    globe.rig.sheet = true
+    const director = new Director(next, atlas, globe.rig, globe.hardware, readStored("voice", true), time)
+    globe.film = director
+    setFilm(director)
+    setHash(filmLink(next, time))
+    if (play) director.play()
+  }
+  // A copied address opens the film at the moment it was paused.
+  useEffect(() => {
+    if (!film) return
+    let moment = ""
+    return film.subscribe(() => {
+      const link = film.link()
+      if (film.playing || link === moment) return
+      moment = link
+      setHash(link)
+    })
+  }, [film])
+  /** Open the film that visits a border at the chapter about it. */
+  function filmOf(pair: string) {
+    const about = filmAbout(pair)
+    if (!about || !atlas) return
+    const chapter = chapterAbout(about, pair)
+    return () => {
+      const course = (id: string) => new Course(atlas.borders[id])
+      startFilm(about, compile(about, course, () => []).chapters[chapter].start)
+    }
+  }
   function stopSky() {
     skyRequest.current++
     if (!sky) return
@@ -682,6 +742,7 @@ export default function App() {
     if (quest) setHash("#expedicion")
     else if (tracer) setHash(tracer.link())
     else if (lab) setHash(lab.link())
+    else if (film) setHash(film.link())
     else if (expedition) setHash(expedition.link())
     else if (epoch) setHash(timeHash(epoch))
     else if (discovery) setHash(planetLink(discovery))
@@ -714,6 +775,7 @@ export default function App() {
     setStudio(undefined)
     stopTrace()
     stopWorld()
+    stopFilm()
     stopSky()
     const globe = map.current
     if (globe?.expedition) {
@@ -1034,6 +1096,7 @@ export default function App() {
   function visit(next: Destination, back = false, automatic = false) {
     if (!atlas) return
     if (lab) setTrail([{ world: lab.link() }])
+    if (film) setTrail([{ film: film.link() }])
     stopExpedition()
     world.reset()
     if (!back && target && linkOf(target) !== linkOf(next)) {
@@ -1112,12 +1175,18 @@ export default function App() {
     setHash("#relieve/" + place.id)
   }
 
+  function reopenFilm(link: string, play = false) {
+    const found = readFilm(link)
+    if (found) startFilm(found.film, found.time, play)
+    return !!found
+  }
   const known = (code: string) => !!atlas && Object.hasOwn(atlas.countries, code)
   function back() {
     const prev = trail[trail.length - 1]
     if (!prev) return
     setTrail(trail.slice(0, -1))
     if ("flight" in prev) reopenFlight(prev.flight)
+    else if ("film" in prev) reopenFilm(prev.film)
     else if ("world" in prev) startWorld(readPlan(prev.world, known))
     else visit(prev, true)
   }
@@ -1129,9 +1198,10 @@ export default function App() {
     if (welcome) return welcomePick.current?.(s)
     if (hidden || panel || tracer || studio || !atlas) return
     if (s) visit(s)
-    else if (!epoch) dismiss()
+    else if (!epoch && !film) dismiss()
   }
 
+  const launched = useRef(false)
   const followLink = useEffectEvent(() => {
     if (!atlas) return
     const hash = location.hash
@@ -1187,6 +1257,17 @@ export default function App() {
       return
     }
     if (hash.startsWith("#vuelo/") && reopenFlight(hash)) return
+    if (hash === "#documentales") {
+      dismiss()
+      setHash(hash)
+      setPanel("films")
+      return
+    }
+    // Someone who presses a title wants to watch. An address opened from
+    // elsewhere waits, because browsers do not let it speak yet.
+    const pressed = launched.current
+    launched.current = false
+    if (hash.startsWith("#documental/") && reopenFilm(hash, pressed)) return
     if (hash === "#volar") {
       dismiss()
       setDisplay("visible")
@@ -1270,6 +1351,7 @@ export default function App() {
       panel === "help" ||
       panel === "method" ||
       panel === "stories" ||
+      panel === "films" ||
       panel === "trace" ||
       panel === "pilot"
     )
@@ -1315,6 +1397,7 @@ export default function App() {
   /** Open anything by its address, even the one already in the address bar. */
   function launch(link: string) {
     close()
+    launched.current = true
     if (location.hash === link) window.dispatchEvent(new HashChangeEvent("hashchange"))
     else location.hash = link
   }
@@ -1344,6 +1427,7 @@ export default function App() {
   async function copy() {
     if (epoch) setHash(timeHash(epoch))
     if (expedition) setHash(expedition.link())
+    if (film) setHash(film.link())
     if (air) setHash("#volar/" + air.id + "/" + air.pilot.spot())
     await writeClipboard(location.href, t("Enlace copiado", "Link copied"))
   }
@@ -1443,6 +1527,7 @@ export default function App() {
         panel === "method" ||
         panel === "help" ||
         panel === "stories" ||
+        panel === "films" ||
         panel === "trace" ||
         panel === "pilot"
       if (tracer && !isDialog && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
@@ -1472,7 +1557,7 @@ export default function App() {
         else if (tracer) leaveTrace()
         else if (site) setSite(undefined)
         else if (lab?.snapshot().founding) lab.setFounding(false)
-        else if (lab || sky) dismiss()
+        else if (lab || film || sky) dismiss()
         else if (expedition) finishFlight()
         else if (scene && epoch) time(epoch)
         else if (epoch) leaveTime()
@@ -1485,6 +1570,11 @@ export default function App() {
       if (lab && k === " " && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault()
         lab.play()
+        return
+      }
+      if (film && k === " " && !(e.target instanceof HTMLButtonElement)) {
+        e.preventDefault()
+        film.toggle()
         return
       }
       if (sky && k === " " && !(e.target instanceof HTMLButtonElement)) {
@@ -1544,6 +1634,7 @@ export default function App() {
         (tracer ? " trace-mode" : "") +
         (lab ? " realm-mode" : "") +
         (quest ? " quest-mode" : "") +
+        (film ? " film-mode" : "") +
         (studio ? " studio-mode" : "") +
         (stage ? " studio-open" : "") +
         (sky ? " sky-mode" : "") +
@@ -1716,7 +1807,7 @@ export default function App() {
             />
           </Suspense>
         )}
-        {!sheet && !expedition && !tracer && !lab && !air && !sky && !quest && (
+        {!sheet && !expedition && !tracer && !lab && !film && !quest && !air && !sky && (
           <LayerDock
             state={world}
             open={panel === "layers"}
@@ -1740,6 +1831,15 @@ export default function App() {
               close()
             }}
             go={read}
+          />
+        )}
+        {panel === "films" && (
+          <FilmLibrary
+            close={() => {
+              if (location.hash === "#documentales") changeHash()
+              close()
+            }}
+            go={(next) => startFilm(next)}
           />
         )}
         {atlas && panel === "trace" && (
@@ -1823,6 +1923,16 @@ export default function App() {
             compare={compareTrace}
             close={leaveTrace}
             layout={traceArea}
+          />
+        ) : film ? (
+          <FilmPlayer
+            key={film.film.id}
+            director={film}
+            layout={frameStory}
+            close={dismiss}
+            copy={copy}
+            next={startFilm}
+            covered={!!panel || !!plate}
           />
         ) : lab ? (
           <>
@@ -1931,6 +2041,7 @@ export default function App() {
                 if (target.kind === "border") flyBorder(target.id, target.section, undefined, undefined, stop)
               },
               time,
+              film: target.kind === "border" ? filmOf(target.id) : undefined,
               trace: traceable ? () => void startTrace(target.id) : undefined,
             }}
             {...{ target, atlas, bookmark, copy, tour, setTour }}
@@ -1967,7 +2078,7 @@ export default function App() {
         <NavControls {...{ globe, home, pose, setPose, hardware }} />
         <Footer
           {...{ pose, hide, random }}
-          selected={sheet || !!epoch || !!expedition || !!tracer || !!lab || !!quest || !!sky}
+          selected={sheet || !!epoch || !!expedition || !!tracer || !!lab || !!film || !!quest || !!sky}
           onlineIssue={localOnly}
           explore={() => openCatalog()}
           help={() => open("help")}
