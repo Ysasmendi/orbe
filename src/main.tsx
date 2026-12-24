@@ -6,7 +6,9 @@ import "./ui/flight.css"
 import "./ui/trace.css"
 import "./ui/worlds.css"
 import "./ui/invisible.css"
+import "./ui/sky.css"
 import "./ui/stories.css"
 import "./ui/discover.css"
+import "./ui/first.css"
 
 createRoot(document.getElementById("root")!).render(<App />)

@@ -147,8 +147,48 @@ Solar System Scope · Earth Clouds · CC BY 4.0
 Mapa de nubes en escala de grises, remuestreado y animado.
 https://www.solarsystemscope.com/textures/
 https://creativecommons.org/licenses/by/4.0/
-El fondo de estrellas se genera por procedimiento y el cielo diurno se
-calcula en el navegador. No se representan el tiempo ni la hora en directo.
+El cielo diurno se calcula en el navegador. Las nubes se mueven, pero no
+representan el tiempo de hoy.
+
+Banco Mundial · Light Every Night · CC BY 4.0
+Luces de las ciudades. Mediana de cinco compuestos mensuales de radiancia
+nocturna VIIRS/DNB (septiembre, octubre y noviembre de 2024, febrero y marzo
+de 2025), con el fondo de auroras y nieve restado, remuestreada y coloreada.
+Sensor VIIRS de los satélites Suomi NPP y NOAA-20, NASA y NOAA. Compuestos de
+Earth Observation Group, Payne Institute for Public Policy, Colorado School
+of Mines.
+https://registry.opendata.aws/wb-light-every-night/
+https://eogdata.mines.edu/products/vnl/
+https://creativecommons.org/licenses/by/4.0/
+
+d3-celestial 0.7.35 · BSD de 3 cláusulas
+Posición, brillo y color de 13.910 estrellas y contorno de la Vía Láctea.
+El grano dentro de ese contorno se genera por procedimiento.
+https://github.com/ofrohn/d3-celestial
+Copyright (c) 2015, Olaf Frohn. All rights reserved.
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+1. Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+this list of conditions and the following disclaimer in the documentation
+and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors
+may be used to endorse or promote products derived from this software without
+specific prior written permission.
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+El Sol, la Luna, las estaciones y los eclipses de «Cielo» se calculan con
+Astronomy Engine. Las auroras son una ilustración de su zona habitual.
 
 Mapzen Terrain Tiles · AWS Open Data
 Modelo de altitud Terrarium. Se han recortado y cuantizado teselas en torno
@@ -716,3 +756,29 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+----------------------------------------
+
+astronomy-engine 2.1.19
+
+MIT License
+
+Copyright (c) 2019-2023 Don Cross <cosinekitty@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

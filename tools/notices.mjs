@@ -34,6 +34,14 @@ for (const name of packages) {
   const { version } = JSON.parse(await read(root + "package.json"))
   notices.push(name + " " + version + "\n\n" + (await read(root + "LICENSE")).trim())
 }
+// Astronomy Engine publishes its licence in the header of the source.
+{
+  const root = "node_modules/astronomy-engine/"
+  const { version } = JSON.parse(await read(root + "package.json"))
+  const header = (await read(root + "esm/astronomy.js")).split("*/")[0]
+  const licence = header.slice(header.indexOf("MIT License")).replaceAll(/^ {4}/gm, "").trim()
+  notices.push("astronomy-engine " + version + "\n\n" + licence)
+}
 await writeFile(
   new URL("public/creditos.txt", base),
   notices.join("\n\n----------------------------------------\n\n") + "\n",
