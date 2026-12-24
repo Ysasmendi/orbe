@@ -14,7 +14,7 @@ Todo lo que se puede hacer está en [**Explorar**](https://orbe.jaimedelatorre.c
 
 El **buscador** (`/`, o `Ctrl` o `Cmd` y `K`) reúne lugares, fronteras, épocas y cosas que hacer. Entiende las erratas más comunes, como `Portugla`, y recuerda tus últimas búsquedas en ese navegador. La flecha de volver del navegador regresa al lugar anterior.
 
-El idioma se cambia en **Ajustes del mapa** sin perder el sitio.
+El idioma se cambia con el botón **EN** o **ES** de arriba, sin perder el sitio.
 
 ## Panorámicas en relieve
 
