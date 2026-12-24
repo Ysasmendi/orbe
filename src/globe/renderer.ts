@@ -32,14 +32,20 @@ import { visibleCells, transitionEdges, skirtEdges } from "./quadtree.ts"
 import type { Raster } from "./tiles.ts"
 import type { Cell } from "./quadtree.ts"
 import { coverWeights, textureGrain } from "./cover.ts"
-import { ShadowField, solarVector, vaporVolume } from "./lighting.ts"
+import { ShadowField, vaporVolume } from "./lighting.ts"
+import { Firmament } from "./firmament.ts"
+import type { Heavens } from "../sky/heavens.ts"
 import vertexShader from "./terrain.vert.glsl?raw"
-import sky from "./sky.glsl?raw"
+import skyShader from "./sky.glsl?raw"
+import airShader from "./air.glsl?raw"
+import orbitShader from "./orbit.glsl?raw"
 import regionalShader from "./regional.glsl?raw"
 import fragmentShader from "./terrain.frag.glsl?raw"
 import atmosphereShader from "./atmosphere.frag.glsl?raw"
 import { palette } from "../worlds/rules.ts"
 import type { Lab } from "../worlds/lab.ts"
+
+const sky = skyShader + airShader
 
 export type Layers = {
   clouds: boolean
@@ -50,6 +56,10 @@ export type Layers = {
   motion: boolean
   natural: boolean
   ultra: boolean
+  /** Fewer pixels and simpler light, for modest devices. */
+  lite: boolean
+  lamps: boolean
+  aurora: boolean
   hour: number
   cycle: boolean
 }
@@ -62,6 +72,9 @@ export const initialLayers: Layers = {
   motion: true,
   natural: true,
   ultra: false,
+  lite: false,
+  lamps: true,
+  aurora: true,
   hour: 15,
   cycle: false,
 }
@@ -75,6 +88,9 @@ export type RenderState = {
   detail?: number
   refresh: boolean
   world?: Lab
+  heavens: Heavens
+  /** Even light over the whole disc, for maps read on the night side too. */
+  studio?: boolean
 }
 export interface Painter {
   lowPower: boolean
@@ -126,6 +142,7 @@ export class GlobeRenderer implements Painter {
   private ratio = 1
   private coarse = false
   private density = 0
+  private sharpness = 1
   private pool: Mesh<BufferGeometry, ShaderMaterial>[] = []
   private textures = new Map<Raster, Texture>()
   private empty = new Texture()
@@ -134,6 +151,7 @@ export class GlobeRenderer implements Painter {
   private heights = new DataTexture(this.field.pixels, this.field.size, this.field.size, RGFormat)
   private vapor = new Data3DTexture(vaporVolume(), 64, 64, 64)
   private halo: Mesh<SphereGeometry, ShaderMaterial>
+  private firmament: Firmament
   private visible: Cell[] = []
   private worldPixels?: Uint8Array
   private shared = {
@@ -163,6 +181,12 @@ export class GlobeRenderer implements Painter {
     worldPalette: { value: this.empty },
     worldFront: { value: -1 },
     worldChosen: { value: -1 },
+    fine: { value: 1 },
+    moon: { value: new Vector4() },
+    studio: { value: 0 },
+    orbital: { value: 0 },
+    nightMap: { value: this.empty },
+    lamps: { value: 0 },
   }
   readonly tiles: TileCache
 
@@ -170,7 +194,7 @@ export class GlobeRenderer implements Painter {
     canvas: HTMLCanvasElement,
     context: WebGL2RenderingContext,
     redraw: () => void,
-    { still = false } = {},
+    { still = false, backdrop = true } = {},
   ) {
     this.renderer = new WebGLRenderer({
       canvas,
@@ -222,6 +246,10 @@ export class GlobeRenderer implements Painter {
           grain: this.shared.grain,
           drift: this.shared.drift,
           showClouds: this.shared.showClouds,
+          fine: this.shared.fine,
+          moon: this.shared.moon,
+          studio: this.shared.studio,
+          orbital: this.shared.orbital,
         },
         transparent: true,
         depthWrite: false,
@@ -230,6 +258,8 @@ export class GlobeRenderer implements Painter {
     )
     this.halo.frustumCulled = false
     this.scene.add(this.halo)
+    this.firmament = new Firmament(this.scene, this.shared, sky, redraw)
+    this.firmament.enabled = backdrop
   }
 
   private sizeBuffer(w: number, h: number, density: number) {
@@ -239,6 +269,8 @@ export class GlobeRenderer implements Painter {
     this.density = density
     const pixels = (length: number) => Math.max(1, Math.floor(length * density))
     this.renderer.setSize(pixels(w), pixels(h), false)
+    // Stars keep their size on the screen at any density.
+    this.sharpness = Math.max(0.8, density)
   }
 
   resize(w: number, h: number, ratio: number) {
@@ -308,7 +340,8 @@ export class GlobeRenderer implements Painter {
         },
         side: DoubleSide,
         vertexShader: elevationShader + vertexShader,
-        fragmentShader: elevationShader + sky + regionalShader + fragmentShader,
+        fragmentShader:
+          elevationShader + sky + regionalShader + fragmentShader.replace("//#orbit", orbitShader),
       })
       const mesh = new Mesh(this.geometry(0), material)
       mesh.frustumCulled = false
@@ -375,7 +408,18 @@ export class GlobeRenderer implements Painter {
     u.worldChosen.value = selected === undefined ? -1 : selected + 1
   }
 
-  draw({ view, layers, time, moving, detail = 1, allowDownload, refresh, world }: RenderState) {
+  draw({
+    view,
+    layers,
+    time,
+    moving,
+    detail = 1,
+    allowDownload,
+    refresh,
+    world,
+    heavens,
+    studio,
+  }: RenderState) {
     if (!this.tiles.base) return
     this.settle(world)
     const { width: w, height: h, cx, cy, range, eye, up, back } = view
@@ -409,8 +453,19 @@ export class GlobeRenderer implements Painter {
     const u = this.shared
     u.localView.value = 1 - smooth(500, 6600, range)
     u.regional.value = smooth(240, 1100, range) * (1 - smooth(9800, 20700, range))
-    u.sun.value.fromArray(solarVector(view.origin.lon, layers.hour))
+    u.sun.value.fromArray(heavens.sun)
+    u.moon.value.set(...(heavens.moon ?? [0, 0, 0]), heavens.moon ? 1 : 0)
+    u.studio.value = studio ? 1 : 0
+    u.orbital.value = smooth(8800, 15500, range)
+    const night = this.tiles.night
+    u.nightMap.value = night ? this.texture(night, false, true) : this.empty
+    u.lamps.value = night && layers.lamps ? 1 : 0
     u.highQuality.value = layers.ultra && !coarse && !this.lowPower
+    u.fine.value = this.lowPower || layers.lite || coarse ? 0 : u.highQuality.value ? 2 : 1
+    this.firmament.update(view, heavens, {
+      pixel: this.sharpness,
+      aurora: layers.aurora && u.fine.value > 0 && u.orbital.value > 0 && !studio,
+    })
     u.interactive.value = coarse || detail < 0.7 || (moving && range > 1600 && !u.highQuality.value)
     u.weather.value = this.tiles.clouds ? this.texture(this.tiles.clouds, false, true) : this.empty
     u.cloudOpacity.value = this.tiles.clouds && layers.clouds ? smooth(1300, 10700, range) : 0
@@ -421,7 +476,7 @@ export class GlobeRenderer implements Painter {
     u.overview.value = overviewWeight(range)
     const base = this.tiles.base
     u.worldColor.value = u.overview.value ? this.texture(base.color!, false, true) : this.empty
-    u.worldHeight.value = u.overview.value ? this.texture(base.height, true, true) : this.empty
+    u.worldHeight.value = this.texture(base.height, true, true)
     this.tiles.mesh.reset(u.soften.value, base.height.data, u.overview.value)
     u.lens.value = view.lens
     u.distanceToTarget.value = range
@@ -540,6 +595,17 @@ export class GlobeRenderer implements Painter {
     this.renderer.info.reset()
   }
 
+  /** Only the stars, for the picture shown while the globe loads. */
+  drawSky(view: Projection, heavens: Heavens) {
+    this.shared.sun.value.fromArray(heavens.sun)
+    this.halo.visible = false
+    this.pool.forEach((patch) => {
+      patch.visible = false
+    })
+    this.firmament.update(view, heavens, { pixel: this.sharpness * 3.2, aurora: false })
+    this.renderer.render(this.scene, this.camera)
+  }
+
   destroy() {
     this.settle()
     this.tiles.dispose()
@@ -550,6 +616,7 @@ export class GlobeRenderer implements Painter {
     this.grain.dispose()
     this.heights.dispose()
     this.vapor.dispose()
+    this.firmament.destroy()
     this.halo.material.dispose()
     this.halo.geometry.dispose()
     this.scene.clear()

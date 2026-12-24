@@ -82,8 +82,7 @@ export function trimTileCache(
   }
 }
 
-export const demUrl = (id: string) =>
-  "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/" + id + ".png"
+export const demUrl = (id: string) => "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/" + id + ".png"
 
 // EOxCloudless 2016, CC BY 4.0. WMTS addresses rows before columns.
 // The unsuffixed layer is intentional. Later vintages have different terms.
@@ -161,6 +160,8 @@ export class TileCache {
   readHeight: HeightReader | true = true
   base?: Surface
   clouds?: Raster
+  /** City lights, on the same grid as the clouds. */
+  night?: Raster
   detail = true
   natural = false
   showingOptical = false
@@ -274,6 +275,12 @@ export class TileCache {
         })
         .catch(() => {})
     }
+    raster("./earth/night.webp", signal, false, "low")
+      .then((lights) => {
+        this.night = lights
+        this.invalidate()
+      })
+      .catch(() => {})
     raster(planet("clouds"), signal, false, "low")
       .then((c) => {
         this.clouds = c
@@ -307,6 +314,7 @@ export class TileCache {
     if (this.base) this.drop(this.base)
     this.base = undefined
     if (this.clouds) this.release(this.clouds)
+    if (this.night) this.release(this.night)
     for (const tile of this.cache.values()) this.drop(tile)
     this.cache.clear()
   }
@@ -411,11 +419,7 @@ export class TileCache {
           : type === "cover"
             ? raster(bundled ?? coverUrl(id.slice(6)), signal, true).then((cover) => ({ cover, id }))
             : type === "dem"
-              ? raster(
-                  bundled ?? demUrl(id),
-                  signal,
-                  true,
-                ).then((height) => ({ height, id, remote: true }))
+              ? raster(bundled ?? demUrl(id), signal, true).then((height) => ({ height, id, remote: true }))
               : Promise.all([
                   raster(url + ".webp", signal),
                   raster(url + "-h.webp", signal, this.readHeight),

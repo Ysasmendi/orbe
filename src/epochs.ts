@@ -1,11 +1,25 @@
+import { t } from "./i18n.ts"
+import { prose } from "./prose.ts"
+
 /** Negative numbers are civil years before Christ. Zero is reserved for the live atlas. */
 export type Epoch = { year: number; name: string; story: string; regional?: true }
 
 export const yearLabel = (year: number) =>
-  year === 0 ? "Hoy" : year < 0 ? -year + " a. C." : year < 1000 ? year + " d. C." : String(year)
+  year === 0
+    ? t("Hoy", "Today")
+    : year < 0
+      ? -year + t(" a. C.", " BC")
+      : year < 1000
+        ? t(year + " d. C.", "AD " + year)
+        : String(year)
 export const mapId = (e: Epoch) => (e.regional ? "eeuu-" : "") + (e.year || "hoy")
 
-export const epochs: Epoch[] = [
+function translated(epoch: Epoch): Epoch {
+  const text = prose?.epochs[mapId(epoch)]
+  return text ? { ...epoch, name: text[0], story: text[1] } : epoch
+}
+
+const world: Epoch[] = [
   {
     year: -500,
     name: "Grecia frente a Persia",
@@ -282,7 +296,9 @@ export const epochs: Epoch[] = [
     story: "Vuelve al atlas de trazados y orígenes para explorar las historias de cada frontera.",
   },
 ]
-const states = (year: number, name: string, story: string): Epoch => ({ year, name, story, regional: true })
+export const epochs = world.map(translated)
+const states = (year: number, name: string, story: string) =>
+  translated({ year, name, story, regional: true })
 
 // This is an independent regional series. Never substitute it for a world
 // map, even in 1783, which is present in both collections.

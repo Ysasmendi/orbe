@@ -1,6 +1,7 @@
+import { t } from "../i18n.ts"
 import { countryAt, types } from "../atlas.ts"
 import type { Areas, Atlas, Segment, Selection } from "../atlas.ts"
-import { clamp, wrap } from "../geo.ts"
+import { clamp, smooth, wrap } from "../geo.ts"
 import type { Place, Position } from "../geo.ts"
 import { CameraRig } from "./camera.ts"
 import type { Pixel, Pose } from "./camera.ts"
@@ -16,6 +17,9 @@ import type { Painter, Layers } from "./renderer.ts"
 import type { Expedition } from "./flight.ts"
 import type { Tracer } from "./tracer.ts"
 import type { Lab } from "../worlds/lab.ts"
+import type { Board } from "../studio/board.ts"
+import { atlasLight, solarHour } from "../sky/heavens.ts"
+import type { SkyClock } from "../sky/clock.ts"
 import type { Pixels } from "./tiles.ts"
 import type { Discovery } from "../layers.ts"
 import { sense } from "../places.ts"
@@ -35,6 +39,8 @@ type MapEvents = {
   hover: (hover?: Hover) => void
   error: (message: string) => void
   interrupt: () => void
+  /** Turning the globe is not smooth on this device. */
+  slow: () => void
 }
 type Pointer = Pixel & {
   id: number
@@ -45,6 +51,8 @@ type Pointer = Pixel & {
   touch: boolean
   /** This contact draws a line instead of moving the map. */
   pen?: boolean
+  /** This contact moves a point of a visitor's story. */
+  grip?: boolean
 }
 
 /** Owns the animation clock, pointer gestures and the two synchronized canvases. */
@@ -60,6 +68,17 @@ export class Globe {
   private tracer?: Tracer
   private unsubscribe?: () => void
   private lab?: Lab
+  private board?: Board
+  // Apart from the others: a story is put away after the next thing has opened.
+  private leaveBoard?: () => void
+  private sky?: SkyClock
+  private skyMoved = false
+  /** Degrees the visitor has turned the globe under a sun that stays put. */
+  private turned = 0
+  private sunHour = initialLayers.hour
+  private sunLon = NaN
+  private readonly today = Date.now()
+  private slowness = { frames: 0, time: 0, told: false }
   private node: HTMLElement
   private painter: Painter
   private borders: Boundaries
@@ -135,7 +154,7 @@ export class Globe {
       "webglcontextlost",
       (e) => {
         e.preventDefault()
-        this.events.error("Se ha interrumpido la vista 3D.")
+        this.events.error(t("Se ha interrumpido la vista 3D.", "The 3D view was interrupted."))
       },
       { signal },
     )
@@ -158,7 +177,10 @@ export class Globe {
     const { tiles } = this.painter
     this.relief = tiles.load().then(() => tiles.base?.height.data)
     this.relief.catch(() => {
-      if (!this.destroyed) this.events.error("No se pudo cargar el relieve de la Tierra.")
+      if (!this.destroyed)
+        this.events.error(
+          t("No se pudo cargar el relieve de la Tierra.", "The Earth’s relief could not be loaded."),
+        )
     })
     this.frame = requestAnimationFrame(this.tick)
   }
@@ -171,7 +193,7 @@ export class Globe {
       lat,
       lon,
       bearing,
-      hour: this.layers.hour,
+      hour: solarHour(this.light().sun, lon),
       surface: this.painter.tiles.material(this.rig.pose),
       height: this.painter.tiles.elevation(this.rig.pose),
       moving: !!(this.expedition?.playing || this.touring || this.rig.flying),
@@ -181,6 +203,7 @@ export class Globe {
   /** Hide every border and let the visitor draw one. */
   trace(tracer?: Tracer) {
     this.unsubscribe?.()
+    this.sky = undefined
     this.tracer = tracer
     this.unsubscribe = tracer?.subscribe(() => {
       this.linesDirty = true
@@ -193,11 +216,88 @@ export class Globe {
   /** Colour the globe with a simulated world instead of today's borders. */
   simulate(lab?: Lab) {
     this.unsubscribe?.()
+    this.sky = undefined
     this.lab = lab
     const stop = lab && [lab.subscribe(this.redraw), lab.watch(this.redraw)]
     this.unsubscribe = stop && (() => stop.forEach((f) => f()))
     this.hideHover()
     this.redraw()
+  }
+
+  /** Put the marks of a visitor's story on the globe. */
+  compose(board?: Board) {
+    this.leaveBoard?.()
+    this.board = board
+    this.leaveBoard = board?.subscribe(() => {
+      this.linesDirty = true
+      this.node.classList.toggle("tracing", board.drawing || board.tapping)
+    })
+    if (!this.tracer) this.node.classList.remove("tracing")
+    this.hideHover()
+    this.linesDirty = true
+  }
+
+  /** Light the planet as it is at a real instant. */
+  watchSky(sky?: SkyClock) {
+    this.sky = sky
+    this.unsubscribe?.()
+    this.unsubscribe = sky?.subscribe(() => {
+      this.linesDirty = true
+    })
+    this.turned = 0
+    this.hideHover()
+    this.redraw()
+  }
+
+  /** Bring the sun back to the hour chosen for the centre of the map. */
+  relight() {
+    // A flight brings it back little by little.
+    if (this.rig.flying) return
+    this.turned = 0
+    this.sunLon = NaN
+    this.redraw()
+  }
+
+  private get studio() {
+    return !!(this.tracer || this.lab || this.board || this.style.overlay?.epoch?.year)
+  }
+
+  // Up close, the solar hour belongs to the centre of the map. From orbit the
+  // sun stays where it is, so that turning the globe leads to the night side.
+  private light() {
+    if (this.sky) return this.sky.heavens()
+    const { lon, range } = this.rig.pose
+    const free = this.studio ? 0 : smooth(9500, 12500, range)
+    if (this.sunHour !== this.layers.hour) {
+      this.sunHour = this.layers.hour
+      this.turned = 0
+    }
+    const wanted = lon + 15 * (12 - this.layers.hour)
+    if (free && !Number.isNaN(this.sunLon)) {
+      const step = wrap(lon - this.sunLon)
+      if (!this.rig.flying) this.turned = wrap(this.turned + step)
+      else this.turned *= 0.93
+    }
+    this.sunLon = lon
+    if (!free) this.turned = 0
+    return atlasLight(wanted - this.turned * free, this.today)
+  }
+
+  // Count only frames in a row while the globe turns on a real graphics card.
+  private judge(elapsed: number, turning: boolean) {
+    const s = this.slowness
+    if (!turning || s.told || this.painter.lowPower || this.layers.lite || elapsed > 400) {
+      s.frames = s.time = 0
+      return
+    }
+    s.frames++
+    s.time += elapsed
+    if (s.frames < 45) return
+    if (s.time / s.frames > 42) {
+      s.told = true
+      this.events.slow()
+    }
+    s.frames = s.time = 0
   }
 
   get reach() {
@@ -221,8 +321,13 @@ export class Globe {
   }
 
   private pen(point: Pixel, first: boolean, touch: boolean) {
-    const { tracer } = this
+    const { tracer, board } = this
     const place = this.locate(point)
+    if (board) {
+      if (place && first) board.begin(place)
+      else if (place) board.extend(place)
+      return
+    }
     if (!tracer?.drawing || !place) return
     if (first) {
       const [a, b] = tracer.ends
@@ -246,6 +351,8 @@ export class Globe {
       refresh: true,
       allowDownload: false,
       world: this.lab,
+      heavens: this.light(),
+      studio: this.studio,
     })
     const [map, lines] = this.node.querySelectorAll("canvas")
     const copy = document.createElement("canvas")
@@ -273,7 +380,7 @@ export class Globe {
 
   private resizeBuffers() {
     const { width: w, height: h } = this.rig
-    const ratio = pixelDensity(w, h, window.devicePixelRatio, this.layers.ultra)
+    const ratio = pixelDensity(w, h, window.devicePixelRatio, this.layers.ultra, this.layers.lite)
     this.lineRatio = Math.min(
       Math.max(1.5, ratio),
       Math.sqrt((this.layers.ultra ? 10000000 : 6400000) / (w * h)),
@@ -327,13 +434,20 @@ export class Globe {
       this.redraw()
     }
     if (moved) this.lastMove = now
+    this.lab?.tick(Math.min(1000, elapsed))
+    if (this.sky?.tick(Math.min(1000, elapsed))) this.skyMoved = true
+    const turning = !!this.sky?.snapshot().playing
     // Time whole movements only. A frame without changes costs nothing.
     if (!painter.lowPower) {
-      if (moved || (this.pointers.size && this.dirty)) this.pacer.frame(elapsed)
+      if (moved || turning || (this.pointers.size && this.dirty)) this.pacer.frame(elapsed)
       else if (!this.pointers.size) this.pacer.rest()
     }
     const strained = this.pacer.scale < 0.7
-    this.lab?.tick(Math.min(1000, elapsed))
+    if (this.skyMoved && (!painter.lowPower || now - this.lastDraw > 700)) {
+      this.skyMoved = false
+      this.redraw()
+    }
+    this.judge(elapsed, moved && rig.pose.range > 2500)
     const settling = this.lastMove !== 0 && !moved && !this.pointers.size && now - this.lastMove > 120
     if (settling) {
       this.lastMove = 0
@@ -341,17 +455,14 @@ export class Globe {
     }
     const drifting = this.layers.motion && (this.layers.clouds || rig.pose.range < 2000)
     if (drifting) this.clock += elapsed
-    const interval = painter.lowPower || strained
-      ? rig.pose.range < 2500
-        ? 1800
-        : 970
-      : rig.pose.range < 2500
-        ? 130
-        : 260
+    const interval =
+      painter.lowPower || strained ? (rig.pose.range < 2500 ? 1800 : 970) : rig.pose.range < 2500 ? 130 : 260
     const drawWeather = drifting && this.hardware && now - this.lastDraw > interval
     const view = rig.projection
     const updated = this.dirty
-    const detail = this.lastMove || rig.flying ? this.pacer.scale : 1
+    const detail = this.lastMove || rig.flying || turning ? this.pacer.scale : 1
+    // The picture that stays on the screen is always the sharp one.
+    if (detail !== this.lineDetail) this.dirty = true
     if (this.dirty || moved || drawWeather) {
       this.lastDraw = now
       // Resizing clears both canvases. Keep the previous frame until we can replace it.
@@ -366,6 +477,8 @@ export class Globe {
         allowDownload:
           !rig.flying && (!this.lastMove || rig.reducedMotion || !!following) && !this.pointers.size,
         world: this.lab,
+        heavens: this.light(),
+        studio: this.studio,
       })
       this.dirty = false
       if (!this.ready) {
@@ -377,10 +490,15 @@ export class Globe {
     const reveal = this.tracer?.progress(now) ?? 0
     if (detail !== this.lineDetail) {
       this.lineDetail = detail
-      this.borders.resize(rig.width, rig.height, Math.max(Math.min(this.lineRatio, 1.5), this.lineRatio * detail))
+      this.borders.resize(
+        rig.width,
+        rig.height,
+        Math.max(Math.min(this.lineRatio, 1.5), this.lineRatio * detail),
+      )
       this.linesDirty = true
     }
-    if (this.linesDirty || moved || (reveal > 0 && reveal < 1)) {
+    const appearing = !!this.board && this.board.progress(now) < 1
+    if (this.linesDirty || moved || appearing || (reveal > 0 && reveal < 1)) {
       this.borders.draw(this.atlas, this.areas, view, painter.tiles, {
         ...this.style,
         hover: this.hover,
@@ -389,8 +507,10 @@ export class Globe {
         relief: terrain,
         tracer: this.tracer,
         world: this.lab,
+        sky: this.sky,
       })
-      this.linesDirty = reveal > 0 && reveal < 1
+      if (this.board) this.borders.sketch(view, painter.tiles, terrain, this.board)
+      this.linesDirty = appearing || (reveal > 0 && reveal < 1)
     }
     if (
       (now - this.lastReport > 70 && (moved || now - this.lastMove < 180)) ||
@@ -431,9 +551,10 @@ export class Globe {
     this.hideHover()
     this.rig.cancel()
     const orbit = e.button !== 0 || e.shiftKey || e.ctrlKey
-    const pen = !!this.tracer?.drawing && !orbit && !this.pointers.size
+    const pen = !!(this.tracer?.drawing || this.board?.drawing) && !orbit && !this.pointers.size
     this.velocity = { lon: 0, lat: 0, t: performance.now() }
     const pt = this.point(e)
+    const grip = !orbit && !this.pointers.size && !!this.board?.grip(pt, e.pointerType === "touch" ? 9 : 0)
     this.node.setPointerCapture(e.pointerId)
     this.node.classList.add("dragging")
     this.pointers.set(e.pointerId, {
@@ -443,6 +564,7 @@ export class Globe {
       started: performance.now(),
       orbit,
       pen,
+      grip,
       touch: e.pointerType === "touch",
       moved: false,
     })
@@ -452,7 +574,8 @@ export class Globe {
       for (const p of this.pointers.values()) {
         // A second finger means a pinch. Take back the mark of the first.
         if (p.pen && p.moved) this.tracer?.undo()
-        p.pen = false
+        if (p.pen || p.grip) this.board?.abort()
+        p.pen = p.grip = false
         p.moved = true
       }
       this.startPair()
@@ -481,7 +604,11 @@ export class Globe {
     const original = this.pointers.get(e.pointerId)
     if (!original) {
       if (this.pointers.size || e.pointerType === "touch" || this.rig.flying || this.expedition) return
-      if (this.lab) return
+      if (this.lab || this.sky) return
+      if (this.board) {
+        this.node.classList.toggle("on-border", this.board.editing && !!this.board.near(point))
+        return
+      }
       if (this.tracer) {
         const place = this.tracer.drawing ? this.locate(point) : undefined
         if (place) this.tracer.measure(this.ground(place))
@@ -531,6 +658,11 @@ export class Globe {
       return
     }
     original.moved = true
+    if (original.grip) {
+      const place = this.locate(point)
+      if (place) this.board?.drag(place)
+      return
+    }
     const { rig } = this
     const dx = point.x - original.x,
       dy = point.y - original.y
@@ -560,7 +692,11 @@ export class Globe {
   }
 
   private cancel = (e: PointerEvent) => {
-    if (!this.pointers.delete(e.pointerId)) return
+    const ended = this.pointers.get(e.pointerId)
+    if (!ended) return
+    this.pointers.delete(e.pointerId)
+    if (ended.pen) this.board?.end()
+    if (ended.grip) this.board?.drop()
     this.startPair()
     if (!this.pointers.size) this.node.classList.remove("dragging")
     this.lastMove = performance.now()
@@ -573,7 +709,21 @@ export class Globe {
     this.cancel(e)
     const now = performance.now()
     if (this.pointers.size || p.orbit) return
+    if (this.board && !p.moved) {
+      const at = this.point(e)
+      const touched = this.board.near(at, p.touch ? 9 : 0)
+      if (this.board.tapping) {
+        const place = this.locate(at)
+        if (place) this.board.tap(place, touched)
+        return
+      }
+      if (touched && this.board.editing && !p.pen) {
+        this.board.pick(touched.id)
+        return
+      }
+    }
     if (p.pen) {
+      if (this.board) return
       if (!p.moved) this.pen(p, true, p.touch)
       return
     }
@@ -597,7 +747,11 @@ export class Globe {
     clearTimeout(this.pickTimeout)
     this.pickTimeout = setTimeout(() => {
       if (this.expedition || this.tracer) return
-      if (this.lab) {
+      if (this.board) {
+        this.board.pick()
+        return
+      }
+      if (this.lab || this.sky) {
         this.events.settle(this.locate(point) ?? undefined)
         return
       }
@@ -679,9 +833,14 @@ export class Globe {
       ArrowUp: [0, 1],
       ArrowDown: [0, -1],
     }
-    if (e.key === "Enter" && this.lab) {
+    if (e.key === "Enter" && (this.lab || this.sky)) {
       e.preventDefault()
       this.events.settle(this.rig.pose)
+      return
+    }
+    if (e.key === "Enter" && this.board?.tapping) {
+      e.preventDefault()
+      this.board.tap(this.rig.pose, this.board.near({ x: this.rig.projection.cx, y: this.rig.projection.cy }))
       return
     }
     if (e.key === "Enter" && this.tracer?.drawing) {
@@ -735,7 +894,7 @@ export class Globe {
 
   styleMap(style: BorderStyle, layers: Layers, sheet: boolean, spin: boolean) {
     this.style = style
-    const resize = layers.ultra !== this.layers.ultra
+    const resize = layers.ultra !== this.layers.ultra || layers.lite !== this.layers.lite
     if (this.layers !== layers || this.rig.sheet !== sheet) this.dirty = true
     this.layers = layers
     this.rig.projection.prominence = layers.prominence

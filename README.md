@@ -26,6 +26,20 @@ El buscador reconoce países, códigos, parejas de vecinos, accidentes geográfi
 
 [![El Everest al amanecer con la frontera entre China y Nepal](docs/amanecer.jpg)](https://orbe.jaimedelatorre.com/#viaje/everest/amanecer)
 
+## La Tierra ahora mismo
+
+Pulsa el sol de la esquina o abre [**Cielo**](https://orbe.jaimedelatorre.com/#cielo). El globo se ilumina como lo está haciendo el Sol en este instante. En la mitad oscura brillan las ciudades.
+
+[![Europa y África al anochecer con las luces de las ciudades, el aire iluminado y las estrellas](docs/cielo.jpg)](https://orbe.jaimedelatorre.com/#cielo)
+
+- **Reproducir** hace girar la Tierra bajo el Sol a tres velocidades. También puedes elegir la hora y el día del año.
+- **Próximos eclipses de Sol** te lleva a la sombra de la Luna. La línea dorada une los lugares donde el eclipse es central. Prueba el [2 de agosto de 2027](https://orbe.jaimedelatorre.com/#cielo/2027-08-02T10:06Z/25.50,33.20,16000).
+- **Las estaciones** muestra los equinoccios y solsticios, con la noche polar y el sol de medianoche.
+- Toca un lugar para saber a qué hora sale y se pone el Sol, y qué parte tapa un eclipse. Las horas son las de tu dispositivo.
+- El enlace guarda el instante y el encuadre.
+
+El Sol, la Luna y 13.910 estrellas están en su sitio, con la Vía Láctea detrás. Las nubes son un mapa fijo en movimiento, no el tiempo de hoy. Las auroras siguen la zona habitual en torno a los polos magnéticos y no son un pronóstico. El aire se dibuja unas seis veces más grueso para que se vea.
+
 ## Traza tu frontera
 
 Pulsa [**Trazar**](https://orbe.jaimedelatorre.com/#traza) y Orbe borra la línea entre dos países. Quedan el relieve y dos puntos dorados. Arrastra de uno a otro, o toca el mapa para avanzar en tramos rectos, y pulsa **Comparar con la real**.
@@ -52,6 +66,19 @@ Pulsa [**Mundos**](https://orbe.jaimedelatorre.com/#mundo) y las fronteras de ho
 - El enlace guarda las reglas, los países que faltan y los que has fundado.
 
 Con las reglas iniciales reaparece cerca del 20 % de la longitud de las fronteras de hoy. En una Tierra sin montañas ni ríos sería el 15 %. La diferencia es mayor en las fronteras de montaña, que pasan del 13 % al 23 %. En las fluviales apenas cambia, del 22 % al 24 %. Es un juego con datos reales, no una prueba de por qué existe cada frontera. Las casillas miden unos 20 km y los costes son una elección de Orbe, tomada tras probar unas pocas combinaciones. Participan 188 países y territorios. Quedan fuera la Antártida y los más pequeños.
+
+## Crea tu historia
+
+En **Explorar**, abre [**Crea tu historia**](https://orbe.jaimedelatorre.com/#crear) para contar un viaje, preparar una clase o recordar una vida sobre el globo.
+
+[![El estudio con una escena sobre el Danubio: textos a la izquierda, herramientas y escenas abajo](docs/crear.jpg)](https://orbe.jaimedelatorre.com/#crear)
+
+- **Con una lista de lugares** basta escribir uno por línea, como `Sevilla, 1519: Salen cinco naves`. Orbe los busca entre 7342 ciudades, los países y los paisajes, crea una escena para cada uno, los une con una ruta y elige el mapa de fronteras más cercano a cada fecha.
+- También puedes copiar un ejemplo, partir de uno de los relatos de Orbe o empezar de cero.
+- En cada escena caben paradas, rutas, dibujos, zonas y rótulos. La vista se guarda sola cuando mueves el globo. Todo se puede deshacer.
+- **Presentar** la muestra a pantalla completa. Las flechas cambian de escena, `P` reproduce y `F` cambia a pantalla completa.
+- **Compartir** mete la historia entera en un enlace o en un archivo. Va detrás del `#`, una parte de la dirección que el navegador no envía a ningún servidor.
+- Las historias de los visitantes llevan siempre el aviso «Historia de un visitante, sin comprobar por Orbe». Solo pueden contener texto sin formato y marcas sobre el mapa. Al abrir una se descarta cualquier otra cosa.
 
 ## Láminas
 
@@ -198,11 +225,12 @@ La clasificación combina interpretación histórica con estimaciones sobre la f
 
 - El motor usa WebGL 2, Three.js y una malla esférica con casquetes polares. A escala continental reserva más vértices para las zonas montañosas y simula la luz sobre las laderas según su orientación, la curvatura del terreno y las cumbres que se interponen entre cada punto y el sol. La nieve y la vegetación son interpretaciones cartográficas. Si WebGL 2 no está disponible, se usa una proyección interactiva sobre Canvas sin desplazamiento del terreno.
 - Las **curvas de nivel** marrones unen puntos de la misma altitud. En WebGL, el intervalo cambia entre 100, 250 y 500 metros con el zoom. Las teselas de detalle comparten muestras de elevación en sus bordes. El motor decodifica cada altura antes de interpolarla para que el redondeo de los canales de color no produzca curvas falsas.
-- La base local combina ETOPO 2022 a 60 segundos de arco, colores de NASA Blue Marble y cartografía física de Natural Earth. **Calidad Ultra** aumenta la densidad de la malla, la resolución de imagen y el muestreo de sombras y nubes según las capacidades del dispositivo.
-- El reloj solar simula un equinoccio en el meridiano central. Puedes elegir la hora o reproducir el día completo. La luz, la bruma, las nubes volumétricas y los reflejos en el agua son simulaciones. El tiempo meteorológico y las imágenes de satélite no son en directo.
+- La base local combina ETOPO 2022 a 60 segundos de arco, colores de NASA Blue Marble y cartografía física de Natural Earth. En **Ajustes del mapa → Calidad**, **Ultra** aumenta la densidad de la malla, la resolución de imagen y el muestreo de sombras y nubes según las capacidades del dispositivo. **Ligera** simplifica el aire, las nubes y el océano. Orbe la activa por su cuenta si nota que el giro va a tirones.
+- Las luces nocturnas son la mediana de cinco composiciones mensuales del satélite VIIRS, de septiembre de 2024 a marzo de 2025. Muestran luz, no población.
+- Fuera de **Cielo**, el reloj solar simula un equinoccio en el meridiano central. Puedes elegir la hora o reproducir el día completo. La luz, la bruma, las nubes volumétricas y los reflejos en el agua son simulaciones. El tiempo meteorológico y las imágenes de satélite no son en directo.
 - Al acercarte, el navegador puede solicitar elevación a Mapzen Terrain Tiles en AWS, cobertura de suelo a ESA WorldCover a través de Terrascope y textura de Sentinel-2 a EOxCloudless 2016. Una máscara limita el uso de las imágenes a superficies naturales. La cobertura, su precisión y la resolución varían por zona. Pueden quedar trazas de actividad humana. Puedes quitar la **Textura satelital**. Hay teselas de detalle incluidas para una selección de vuelos. Si falla la red, se conserva la mejor vista local disponible.
 - En el Everest, el Teide, el Aneto, el Aconcagua, el Mont Blanc, el Kilimanjaro y el Fuji se añade una toma local de **Sentinel-2 de 2024 o 2025**, calculada a partir de las bandas de 10 m para conservar la textura en nieve y roca. Consulta las fechas de adquisición exactas en las fuentes. Los enlaces de un viaje admiten `/amanecer` y `/atardecer` al final.
-- Desactiva **Detalle en línea** para impedir nuevas solicitudes de cartografía a terceros. El navegador conserva en el dispositivo hasta unas 700 teselas ya vistas de esos servicios y las zonas que guardes. Los lugares guardados, tus trazados, el nivel de relieve y el volumen se conservan en el almacenamiento local de ese navegador. No hay cuentas, geolocalización ni analítica.
+- Desactiva **Detalle en línea** para impedir nuevas solicitudes de cartografía a terceros. El navegador conserva en el dispositivo hasta unas 700 teselas ya vistas de esos servicios y las zonas que guardes. Los lugares guardados, tus historias, tus trazados, el nivel de relieve y el volumen se conservan en el almacenamiento local de ese navegador. No hay cuentas, geolocalización ni analítica.
 - La música empieza tras una acción del usuario. La **Partitura viva** (`src/journey.ts`) lee 48 alturas de izquierda a derecha de la vista y las convierte en una melodía de cuatro compases: el llano da notas largas y la montaña, muchas y muy separadas. Cada 30° de longitud cambia el tono por el círculo de quintas, así que una vuelta al mundo recorre los doce. La luz, la altura y el hielo eligen el modo. Después se busca la armonía que mejor encaja con esa melodía. Los años quitan instrumentos posteriores y notas de los acordes, con fechas aproximadas y siguiendo de forma muy simplificada la historia de la música europea. No pretende reproducir la música de cada pueblo o época.
 - El ambiente se sintetiza en el dispositivo con el terreno, una cuadrícula de vegetación, suelo árido y volcanes activos, y los ríos principales. Es una ambientación, no una grabación del lugar. Las olas suenan del lado en que está el mar. `softenMusic()` y el evento `orbe:voz` bajan el conjunto mientras habla una voz.
 - Web Audio interpreta también seis piezas originales de unos 25 minutos y medio en conjunto, con 124 muestras y 18 voces instrumentales de *Versilian Studios Chamber Orchestra 2 Community Edition*, síntesis y reverberación estéreo. La orquestación sigue la altura del terreno, la superficie, la latitud, la distancia, la hora y el vuelo. El reproductor solo carga las grabaciones de la tabla al pedir una descarga.

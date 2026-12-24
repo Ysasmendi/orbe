@@ -12,6 +12,7 @@ import {
 } from "react"
 import {
   ArrowLeft,
+  SunMoon,
   Bookmark,
   Check,
   CircleHelp,
@@ -21,7 +22,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react"
-import { localized, t } from "./i18n"
+import { localized, same, t } from "./i18n"
 import { categories, fetchAreas, fetchAtlas, types } from "./atlas"
 import type { Areas, Atlas, Category, Selection } from "./atlas"
 import { byChapter, chapters, forMap, fromLink, linkOf } from "./explore"
@@ -43,6 +44,9 @@ import { Lab } from "./worlds/lab"
 import { cleanName, firstPlan, readPlan } from "./worlds/plan"
 import type { Plan } from "./worlds/plan"
 import { Foundation, WorldBar, WorldPanel } from "./ui/Worlds"
+import { SkyPanel } from "./ui/Sky"
+import { skyText } from "./sky/text"
+import type { Moment, SkyClock } from "./sky/clock"
 import { Globe } from "./globe/engine"
 import { Pacer } from "./globe/pace"
 import { raster } from "./globe/tiles"
@@ -76,9 +80,13 @@ import { useLayers } from "./ui/useLayers"
 import { collection, groups, groupKeys, planetLink } from "./layers"
 import { epochByYear, epochById, mapId } from "./epochs"
 import type { Epoch } from "./epochs"
+import type { Start as StudioStart } from "./studio/Studio"
+import { readLink } from "./studio/format"
+import type { Stage } from "./studio/stage"
 import type { Discovery, Group } from "./layers"
 import type { Point, Position } from "./geo"
 
+const Studio = lazy(() => import("./studio/Studio"))
 type WindowName =
   | "layers"
   | "settings"
@@ -116,6 +124,7 @@ async function loadMaterials(globe: Globe) {
   const red = ({ w, h, rgba }: Pixels) => Uint8Array.from({ length: w * h }, (_, i) => rgba[i * 4])
   return { origins, materials: { w: relief.w, h: relief.h, height: red(relief), river: red(rivers) } }
 }
+const qualityOf = (level: unknown) => ({ lite: level === 0, ultra: level === 2 })
 const PlateRoom = lazy(() => import("./ui/Plates").then((m) => ({ default: m.PlateRoom })))
 const quiet = () => () => {}
 const nothing = () => false
@@ -146,6 +155,7 @@ export default function App() {
       ...initialLayers,
       prominence: reliefLevels.find(({ value }) => value === saved)?.value ?? initialLayers.prominence,
       motion: !matchMedia("(prefers-reduced-motion: reduce)").matches,
+      ...qualityOf(readStored<unknown>("quality", 1)),
     }
   })
   const cycle = layers.cycle
@@ -185,7 +195,12 @@ export default function App() {
   )
   const [attempts, setAttempts] = useState(savedAttempts)
   const [lab, setLab] = useState<Lab>()
+  const [sky, setSky] = useState<SkyClock>()
+  const skyRequest = useRef(0)
   const [site, setSite] = useState<Position>()
+  const [studio, setStudio] = useState<StudioStart>()
+  const [stage, setStage] = useState<Stage>()
+  const [handled, setHandled] = useState(0)
   const onSettle = useRef<(place?: Position) => void>(() => {})
   const ownLine = useRef<Point[] | undefined>(undefined)
   const [plate, setPlate] = useState<PlateSpot>()
@@ -197,6 +212,7 @@ export default function App() {
     setSpin(false)
     setTour(false)
     play(false)
+    setHandled((n) => n + 1)
   }
 
   useEffect(() => {
@@ -221,6 +237,11 @@ export default function App() {
       settle: (place) => onSettle.current(place),
       error: setError,
       interrupt,
+      slow: () => {
+        setLayers((prev) => ({ ...prev, lite: true, ultra: false }))
+        store("quality", 0)
+        notify(skyText.slow)
+      },
     }))
     globe.pacer = new Pacer(readStored("pace", 0), (level) => store("pace", level))
     let mounted = true
@@ -239,7 +260,8 @@ export default function App() {
         globe.setAtlas(data, areas)
         setLoaded(true)
       } catch {
-        if (mounted) setError("No se pudieron leer los datos del atlas.")
+        if (mounted)
+          setError(t("No se pudieron leer los datos del atlas.", "The atlas data could not be loaded."))
       }
     }
     void loadData()
@@ -256,8 +278,8 @@ export default function App() {
   useEffect(() => {
     map.current?.styleMap(
       {
-        enabled: enabled && !panoramic && welcome?.lines !== false,
-        shown,
+        enabled: stage ? stage.borders : enabled && !panoramic && welcome?.lines !== false,
+        shown: stage ? types : shown,
         byOrigin,
         selection: epoch
           ? undefined
@@ -267,8 +289,9 @@ export default function App() {
               ? { kind: "border", id: welcome.pair }
               : forMap(target),
         relief: layers.relief || panoramic,
-        overlay:
-          tracer || lab || expedition || panoramic
+        overlay: stage
+          ? stage.overlay
+          : tracer || lab || sky || expedition || panoramic
             ? undefined
             : from
               ? { ...overlay, pin: from.mark }
@@ -276,10 +299,12 @@ export default function App() {
       },
       panoramic
         ? { ...layers, relief: true, clouds: false, contours: false, cycle: false, hour: 15 }
-        : tracer || lab
-          ? { ...layers, clouds: false }
-          : layers,
-      (sheet || !!scene || !!tracer || !!lab || !!welcome) && !hidden,
+        : stage
+          ? { ...layers, clouds: false, hour: stage.hour }
+          : tracer || lab
+            ? { ...layers, clouds: false }
+            : layers,
+      (sheet || !!scene || !!tracer || !!lab || !!sky || !!stage || !!welcome) && !hidden,
       spin,
     )
   }, [
@@ -297,6 +322,8 @@ export default function App() {
     expedition,
     tracer,
     lab,
+    stage,
+    sky,
     welcome,
     from,
   ])
@@ -376,7 +403,8 @@ export default function App() {
     setTarget(undefined)
     setTrail([])
     const line = text ? readTrace(route, text) : undefined
-    if (text && !line) notify("El dibujo del enlace no se puede leer")
+    if (text && !line)
+      notify(t("El dibujo del enlace no se puede leer", "The drawing in this link cannot be read"))
     // Opening your own link again shows the result, not a challenge.
     const own = line && Object.hasOwn(attempts, pair) && attempts[pair].line === text
     ownLine.current = own ? line : undefined
@@ -416,7 +444,10 @@ export default function App() {
     const [, pair, line] = tracer.link().split("/")
     // The page in /traza/ only exists in a build. It adds a preview.
     const page = import.meta.env.DEV ? tracer.link() : "./traza/" + pair + ".html#" + line
-    void writeClipboard(new URL(page, location.href).href, "Enlace del reto copiado")
+    void writeClipboard(
+      new URL(page, location.href).href,
+      t("Enlace del reto copiado", "Challenge link copied"),
+    )
   }
   function download(picture: Blob, name: string) {
     const link = document.createElement("a")
@@ -424,19 +455,24 @@ export default function App() {
     link.download = name
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
-    notify("Imagen guardada")
+    notify(t("Imagen guardada", "Image saved"))
   }
   async function savePicture() {
     const globe = map.current
     if (!globe || !tracer) return
     try {
       const credit =
-        "Relieve NOAA ETOPO · NASA Blue Marble · Natural Earth" +
-        (showingPhoto ? " · EOxCloudless, Copernicus Sentinel 2016" + (edition ? " y " + edition : "") : "")
+        t(
+          "Relieve NOAA ETOPO · NASA Blue Marble · Natural Earth",
+          "NOAA ETOPO relief · NASA Blue Marble · Natural Earth",
+        ) +
+        (showingPhoto
+          ? " · EOxCloudless, Copernicus Sentinel 2016" + (edition ? t(" y ", " and ") + edition : "")
+          : "")
       const picture = await postcard(globe, tracer, credit)
       download(picture, "orbe-" + tracer.route.border.pair.toLowerCase() + ".jpg")
     } catch {
-      notify("No se pudo crear la imagen")
+      notify(t("No se pudo crear la imagen", "The image could not be created"))
     }
   }
   const lookAt = (place: Position, km: number) => {
@@ -481,13 +517,15 @@ export default function App() {
     })
   }, [lab])
   onSettle.current = (place) => {
+    if (sky && !hidden && !panel) return sky.mark(place)
     if (!lab || hidden || panel) return
     const { founding, busy, nations } = lab.snapshot()
     if (busy) return
     const owner = place && lab.at(place)
     if (!founding) return lab.select(owner !== undefined && nations[owner] ? owner : undefined)
-    if (owner === undefined) notify("Elige un lugar en tierra firme")
-    else if (lab.full) notify("Este mundo ya no admite más países nuevos")
+    if (owner === undefined) notify(t("Elige un lugar en tierra firme", "Choose a spot on dry land"))
+    else if (lab.full)
+      notify(t("Este mundo ya no admite más países nuevos", "This world has no room for more new countries"))
     else setSite(place)
   }
   function foundCountry(text: string) {
@@ -495,14 +533,19 @@ export default function App() {
     const { founded } = lab.snapshot().plan
     const lon = Math.round(site.lon * 100) / 100,
       lat = Math.round(site.lat * 100) / 100
-    lab.change({ founded: [...founded, { name: cleanName(text) || "País nuevo", lon, lat }] })
+    lab.change({
+      founded: [...founded, { name: cleanName(text) || t("País nuevo", "New country"), lon, lat }],
+    })
     setSite(undefined)
   }
   function shareWorld() {
     if (!lab) return
     // The page only exists in a build. It adds a preview to the link.
     const page = import.meta.env.DEV ? lab.link() : lab.link().replace("#mundo/", "./mundo.html#")
-    void writeClipboard(new URL(page, location.href).href, "Enlace a este mundo copiado")
+    void writeClipboard(
+      new URL(page, location.href).href,
+      t("Enlace a este mundo copiado", "Link to this world copied"),
+    )
   }
   async function saveWorld() {
     const globe = map.current
@@ -510,7 +553,7 @@ export default function App() {
     try {
       download(await worldcard(globe, lab), "orbe-mundo-posible.jpg")
     } catch {
-      notify("No se pudo crear la imagen")
+      notify(t("No se pudo crear la imagen", "The image could not be created"))
     }
   }
   const lookAtWorld = (place: Position & { span?: number }) => {
@@ -520,6 +563,76 @@ export default function App() {
     globe.fly({ ...place, span: Math.max(900, (place.span ?? 1200) * 1.25) }, 0)
   }
 
+  function stopSky() {
+    skyRequest.current++
+    if (!sky) return
+    map.current?.watchSky()
+    setSky(undefined)
+  }
+  // The astronomy arrives the first time that somebody opens the sky.
+  async function startSky(hash = "#cielo") {
+    const globe = map.current
+    if (!globe) return
+    interrupt()
+    stopExpedition()
+    close()
+    world.reset()
+    setHover(undefined)
+    setDisplay("visible")
+    setTarget(undefined)
+    setTrail([])
+    setHash(hash)
+    const request = ++skyRequest.current
+    try {
+      const { SkyClock, readSky } = await import("./sky/clock")
+      if (request !== skyRequest.current) return
+      const { time, view } = readSky(hash)
+      const next = new SkyClock(time)
+      globe.watchSky(next)
+      globe.rig.sheet = true
+      setSky(next)
+      if (view) globe.rig.move({ ...view, tilt: 0, bearing: 0 })
+      else if (globe.rig.pose.range < 12500)
+        globe.rig.move({ ...globe.rig.pose, range: 23500, tilt: 0, bearing: 0 })
+    } catch {
+      if (request !== skyRequest.current) return
+      notify(skyText.failed)
+      changeHash()
+    }
+  }
+  function visitMoment(moment?: Moment) {
+    const globe = map.current
+    if (!sky || !globe) return
+    if (!moment) return sky.now()
+    const eclipse = moment.kind === "total" || moment.kind === "annular"
+    sky.mark(undefined)
+    // Start before the peak so that the shadow can be seen crossing the map.
+    sky.set(moment.time - (eclipse && !globe.rig.reducedMotion ? 50 * 60000 : 0))
+    sky.play(!globe.rig.reducedMotion, moment.pace)
+    globe.rig.move({ ...moment.view, tilt: 0, bearing: 0 })
+  }
+  function shareSky() {
+    if (!sky || !map.current) return
+    const link = sky.link(map.current.rig.pose)
+    setHash(link)
+    void writeClipboard(new URL(link, location.href).href, skyText.copied)
+  }
+  /** Open the studio on top of a clean globe. */
+  function openStudio(start: StudioStart) {
+    if (!map.current || !atlas) return notify(t("Cargando el atlas…", "Loading the atlas…"))
+    interrupt()
+    stopExpedition()
+    close()
+    world.reset()
+    setHover(undefined)
+    setDisplay("visible")
+    setTarget(undefined)
+    setTrail([])
+    setByOrigin(false)
+    setPlate(undefined)
+    setFrom(undefined)
+    setStudio(start)
+  }
   function showPlate(spot: PlateSpot) {
     interrupt()
     close()
@@ -559,8 +672,10 @@ export default function App() {
   }
 
   function stopExpedition() {
+    setStudio(undefined)
     stopTrace()
     stopWorld()
+    stopSky()
     const globe = map.current
     if (globe?.expedition) {
       globe.expedition = undefined
@@ -576,6 +691,7 @@ export default function App() {
     interrupt()
     stopTrace()
     stopWorld()
+    stopSky()
     close()
     world.reset()
     setShown(types)
@@ -821,6 +937,7 @@ export default function App() {
     if (panoramic) setDisplay("visible")
     setShown(types)
     map.current?.rig.reset()
+    map.current?.relight()
   }
 
   function panorama(place: Panorama) {
@@ -834,7 +951,7 @@ export default function App() {
       globe.rig.panorama(place)
     } else {
       globe.rig.move({ ...place, tilt: 0 })
-      notify("Para ver el relieve 3D necesitas WebGL.")
+      notify(t("Para ver el relieve 3D necesitas WebGL.", "You need WebGL to see the 3D relief."))
     }
     setHash("#relieve/" + place.id)
   }
@@ -871,7 +988,7 @@ export default function App() {
   }
   onPick.current = (s) => {
     if (welcome) return welcomePick.current?.(s)
-    if (hidden || panel || tracer || !atlas) return
+    if (hidden || panel || tracer || studio || !atlas) return
     if (s) visit(s)
     else if (!epoch) dismiss()
   }
@@ -905,6 +1022,22 @@ export default function App() {
       return
     }
     const [root, key, values] = hash.split("/")
+    if (root === "#crear" || hash === "#historia")
+      return openStudio({ id: root === "#crear" ? key : undefined })
+    if (hash.startsWith("#historia/")) {
+      void readLink(hash).then((tale) => {
+        if (location.hash !== hash) return
+        if (tale) return openStudio({ tale, link: hash })
+        changeHash()
+        notify(
+          t(
+            "El enlace de la historia está incompleto o dañado",
+            "The link to the story is incomplete or damaged",
+          ),
+        )
+      })
+      return
+    }
     if (root === "#explorar" || root === "#capas" || root === "#musica") {
       dismiss()
       setDisplay("visible")
@@ -929,6 +1062,7 @@ export default function App() {
       return
     }
     if (hash.startsWith("#traza/") && startTrace(key, values)) return
+    if (hash === "#cielo" || hash.startsWith("#cielo/")) return void startSky(hash)
     if (hash === "#mundo" || hash.startsWith("#mundo/")) return startWorld(readPlan(hash, known))
     if (hash.startsWith("#capa/") && groupKeys.includes(key as Group) && values) {
       collection(key as Group)
@@ -938,10 +1072,10 @@ export default function App() {
           if (item) find(item)
           else {
             changeHash()
-            notify("Lugar desconocido")
+            notify(t("Lugar desconocido", "Unknown place"))
           }
         })
-        .catch(() => notify("No se pudo abrir la capa."))
+        .catch(() => notify(t("No se pudo abrir la capa.", "The layer could not be opened.")))
       return
     }
     const date = epochById.get(key)
@@ -1011,7 +1145,7 @@ export default function App() {
 
   function openCatalog(start: CatalogStart = { tab: "indice" }) {
     if (!atlas) {
-      notify("Cargando el atlas…")
+      notify(t("Cargando el atlas…", "Loading the atlas…"))
       return
     }
     setCatalog(start)
@@ -1076,16 +1210,16 @@ export default function App() {
     notify(
       stored
         ? exists
-          ? "Eliminado de guardados"
-          : "Guardado en tu colección"
-        : "Colección disponible en esta sesión",
+          ? t("Eliminado de guardados", "Removed from saved places")
+          : t("Guardado en tu colección", "Saved to your collection")
+        : t("Colección disponible en esta sesión", "Saved for this session only"),
     )
   }
 
   async function copy() {
     if (epoch) setHash(timeHash(epoch))
     if (expedition) setHash(expedition.link())
-    await writeClipboard(location.href, "Enlace copiado")
+    await writeClipboard(location.href, t("Enlace copiado", "Link copied"))
   }
 
   async function writeClipboard(text: string, message: string) {
@@ -1101,7 +1235,7 @@ export default function App() {
       input.select()
       const success = document.execCommand("copy")
       input.remove()
-      notify(success ? message : "Copia la dirección de esta página")
+      notify(success ? message : t("Copia la dirección de esta página", "Copy the address of this page"))
     }
   }
 
@@ -1164,6 +1298,10 @@ export default function App() {
   function changeLayer<K extends keyof Layers>(key: K, value: Layers[K]) {
     if (key === "prominence") store("prominence", value)
     if (key === "hour") {
+      if (sky) {
+        stopSky()
+        changeHash()
+      }
       setCycle(false)
       if (target?.kind === "chapter" && location.hash.startsWith(linkOf(target) + "/")) changeHash(target)
     }
@@ -1172,7 +1310,8 @@ export default function App() {
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (plate) return
+      // The studio and the plates have their own keys.
+      if (studio || plate) return
       const isDialog =
         panel === "catalog" ||
         panel === "method" ||
@@ -1201,7 +1340,7 @@ export default function App() {
         else if (tracer) leaveTrace()
         else if (site) setSite(undefined)
         else if (lab?.snapshot().founding) lab.setFounding(false)
-        else if (lab) dismiss()
+        else if (lab || sky) dismiss()
         else if (expedition) finishFlight()
         else if (scene && epoch) time(epoch)
         else if (epoch) leaveTime()
@@ -1212,6 +1351,11 @@ export default function App() {
       if (lab && k === " " && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault()
         lab.play()
+        return
+      }
+      if (sky && k === " " && !(e.target instanceof HTMLButtonElement)) {
+        e.preventDefault()
+        sky.play(!sky.snapshot().playing)
         return
       }
       if (expedition && k === " " && !(e.target instanceof HTMLButtonElement)) {
@@ -1265,6 +1409,9 @@ export default function App() {
         (sheet || traced ? " has-detail" : "") +
         (tracer ? " trace-mode" : "") +
         (lab ? " realm-mode" : "") +
+        (studio ? " studio-mode" : "") +
+        (stage ? " studio-open" : "") +
+        (sky ? " sky-mode" : "") +
         (epoch ? " history-mode" : "") +
         (scene ? " story-mode" : "") +
         (expedition ? " on-flight" : "") +
@@ -1282,7 +1429,10 @@ export default function App() {
         className="globe"
         tabIndex={0}
         role="application"
-        aria-label="Globo interactivo. Usa las flechas para desplazarte, Mayús y flechas para girar o inclinar, más y menos para el zoom."
+        aria-label={t(
+          "Globo interactivo. Usa las flechas para desplazarte, Mayús y flechas para girar o inclinar, más y menos para el zoom.",
+          "Interactive globe. Use the arrow keys to move, Shift and arrow keys to rotate or tilt, plus and minus to zoom.",
+        )}
         data-ready={status}
         data-loaded={loaded || undefined}
       >
@@ -1290,12 +1440,16 @@ export default function App() {
         <canvas aria-hidden />
       </div>
       {!ready && !error && (
-        <div className="loader" role="status" aria-label="Preparando la navegación en 3D" />
+        <div
+          className="loader"
+          role="status"
+          aria-label={t("Preparando la navegación en 3D", "Preparing the 3D view")}
+        />
       )}
       {error && (
         <div className="error glass" role="alert">
           {error}
-          <button onClick={() => location.reload()}>Volver a cargar</button>
+          <button onClick={() => location.reload()}>{t("Volver a cargar", "Reload")}</button>
         </div>
       )}
       {showingPhoto && (
@@ -1305,20 +1459,26 @@ export default function App() {
           target="_blank"
           rel="noopener noreferrer"
           title={
-            "EOxCloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016) · CC BY 4.0" +
-            (edition ? " · Contains modified Copernicus Sentinel data " + edition : "")
+            same(
+              "EOxCloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016) · CC BY 4.0",
+            ) + (edition ? same(" · Contains modified Copernicus Sentinel data ") + edition : "")
           }
         >
-          EOxCloudless · Sentinel-2 2016{edition && " · Copernicus " + edition}
+          {same("EOxCloudless · Sentinel-2 2016")}
+          {edition && " · Copernicus " + edition}
         </a>
       )}
       <div className="interface" inert={hidden || !!welcome}>
         <header>
-          <button className="brand" aria-label="Orbe, vista inicial" onClick={home}>
+          <button
+            className="brand"
+            aria-label={t("Orbe, vista inicial", "Orbe, opening view")}
+            onClick={home}
+          >
             <img src="./orbe.svg" alt="" />
             <span>
-              <strong>Orbe</strong>
-              <small>Atlas de fronteras</small>
+              <strong>{same("Orbe")}</strong>
+              <small>{t("Atlas de fronteras", "An atlas of borders")}</small>
             </span>
           </button>
           <SearchBox
@@ -1340,7 +1500,15 @@ export default function App() {
               notify={notify}
             />
             <IconButton
-              label="Guardados"
+              label={skyText.title}
+              className="round glass sky-btn"
+              aria-pressed={!!sky}
+              onClick={() => (sky ? dismiss() : void startSky())}
+            >
+              <SunMoon size={19} />
+            </IconButton>
+            <IconButton
+              label={t("Guardados", "Saved")}
               className="round glass saved-btn"
               onClick={() => openCatalog({ tab: "guardados" })}
             >
@@ -1348,7 +1516,7 @@ export default function App() {
               {saved.length > 0 && <i />}
             </IconButton>
             <IconButton
-              label="Ajustes del mapa"
+              label={t("Ajustes del mapa", "Map settings")}
               className="round glass settings-btn"
               aria-expanded={panel === "settings"}
               onClick={() => open("settings")}
@@ -1356,13 +1524,21 @@ export default function App() {
               <SlidersHorizontal size={19} />
             </IconButton>
             <IconButton
-              label={fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+              label={
+                fullscreen
+                  ? t("Salir de pantalla completa", "Exit full screen")
+                  : t("Pantalla completa", "Full screen")
+              }
               className="round glass screen-btn"
               onClick={toggleFullscreen}
             >
               {fullscreen ? <Minimize /> : <Maximize />}
             </IconButton>
-            <IconButton label="Ayuda" className="round glass phone-help" onClick={() => open("help")}>
+            <IconButton
+              label={t("Ayuda", "Help")}
+              className="round glass phone-help"
+              onClick={() => open("help")}
+            >
               <CircleHelp size={18} />
             </IconButton>
           </div>
@@ -1372,6 +1548,11 @@ export default function App() {
             {...{ layers, hardware, spin, enabled, setEnabled, hide, cycle, setCycle, sunset }}
             range={pose.range}
             offline={() => setPanel("offline")}
+            sky={() => void startSky()}
+            setQuality={(level) => {
+              store("quality", level)
+              setLayers((prev) => ({ ...prev, ...qualityOf(level) }))
+            }}
             onClose={close}
             setLayer={changeLayer}
             setSpin={(v) => {
@@ -1381,7 +1562,26 @@ export default function App() {
             }}
           />
         )}
-        {!sheet && !expedition && !tracer && !lab && (
+        {studio && atlas && globe && (
+          <Suspense fallback={null}>
+            <Studio
+              start={studio}
+              globe={globe}
+              atlas={atlas}
+              pose={pose}
+              setStage={setStage}
+              setHash={setHash}
+              stopped={handled}
+              notify={notify}
+              copyText={writeClipboard}
+              close={() => {
+                setStudio(undefined)
+                changeHash()
+              }}
+            />
+          </Suspense>
+        )}
+        {!sheet && !expedition && !tracer && !lab && !sky && (
           <LayerDock
             state={world}
             open={panel === "layers"}
@@ -1471,6 +1671,19 @@ export default function App() {
               <WorldBar lab={lab} home={() => lab.change(firstPlan)} />
             )}
           </>
+        ) : sky ? (
+          <SkyPanel
+            sky={sky}
+            areas={map.current?.reach ?? []}
+            atlas={atlas}
+            centre={pose}
+            layers={layers}
+            setLayer={changeLayer}
+            layout={frameStory}
+            go={visitMoment}
+            share={shareSky}
+            close={dismiss}
+          />
         ) : expedition && atlas ? (
           <Flight
             key={expedition.course.border.pair}
@@ -1571,7 +1784,7 @@ export default function App() {
         <NavControls {...{ globe, home, pose, setPose, hardware }} />
         <Footer
           {...{ pose, hide, random }}
-          selected={sheet || !!epoch || !!expedition || !!tracer || !!lab}
+          selected={sheet || !!epoch || !!expedition || !!tracer || !!lab || !!sky}
           onlineIssue={localOnly}
           explore={() => openCatalog()}
           help={() => open("help")}
@@ -1666,7 +1879,12 @@ export default function App() {
         />
       )}
       {hidden && (
-        <IconButton className="reveal round glass" tip="left" label="Mostrar controles" onClick={hide}>
+        <IconButton
+          className="reveal round glass"
+          tip="left"
+          label={t("Mostrar controles", "Show controls")}
+          onClick={hide}
+        >
           <Eye />
         </IconButton>
       )}

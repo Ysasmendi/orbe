@@ -15,6 +15,7 @@ import {
   Waypoints,
   X,
 } from "lucide-react"
+import { locale, t } from "../i18n"
 import { categories, percent, types } from "../atlas"
 import type { Atlas, Border } from "../atlas"
 import type { Place, Position } from "../geo"
@@ -26,55 +27,78 @@ import { MARGIN, natural, palette } from "../worlds/rules"
 import type { Choice, Verdict } from "../worlds/rules"
 import { Close, IconButton, Toggle } from "./common"
 
-const rounded = new Intl.NumberFormat("es-ES", { maximumSignificantDigits: 2 })
-const times = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 })
+const rounded = new Intl.NumberFormat(locale, { maximumSignificantDigits: 2 })
+const times = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
 const area = (km2: number) => "≈ " + rounded.format(km2) + " km²"
 const useLab = (lab: Lab) => useSyncExternalStore(lab.subscribe, lab.snapshot)
 
 const rules: { key: keyof Choice; name: string; options: string[] }[] = [
-  { key: "mountains", name: "Montañas", options: ["No cuentan", "Frenan", "Muralla"] },
-  { key: "rivers", name: "Ríos", options: ["No cuentan", "Frenan"] },
-  { key: "sea", name: "Mar", options: ["Barrera", "Camino"] },
+  {
+    key: "mountains",
+    name: t("Montañas", "Mountains"),
+    options: [t("No cuentan", "Ignored"), t("Frenan", "Slow you down"), t("Muralla", "A wall")],
+  },
+  {
+    key: "rivers",
+    name: t("Ríos", "Rivers"),
+    options: [t("No cuentan", "Ignored"), t("Frenan", "Slow you down")],
+  },
+  { key: "sea", name: t("Mar", "Sea"), options: [t("Barrera", "A barrier"), t("Camino", "A highway")] },
 ]
 
 type Idea = { title: string; text: string; plan: Partial<Plan> }
 const ideas: Idea[] = [
   {
-    title: "¿Y si Francia no existiera?",
-    text: "Sus vecinos se reparten el hueco.",
+    title: t("¿Y si Francia no existiera?", "What if France did not exist?"),
+    text: t("Sus vecinos se reparten el hueco.", "Its neighbours share out the gap."),
     plan: { removed: ["FRA"] },
   },
   {
-    title: "¿Y si Cartago siguiera en pie?",
-    text: "Sin Italia, Túnez ni Libia, y con el mar como camino.",
+    title: t("¿Y si Cartago siguiera en pie?", "What if Carthage were still standing?"),
+    text: t(
+      "Sin Italia, Túnez ni Libia, y con el mar como camino.",
+      "No Italy, Tunisia or Libya, and the sea as a highway.",
+    ),
     plan: {
       choice: { ...natural, sea: 1 },
       removed: ["ITA", "LBY", "TUN"],
-      founded: [{ name: "Cartago", lon: 10.32, lat: 36.85 }],
+      founded: [{ name: t("Cartago", "Carthage"), lon: 10.32, lat: 36.85 }],
     },
   },
   {
-    title: "¿Y si los Andes tuvieran un solo centro?",
-    text: "Cuzco sustituye a Lima, Quito y La Paz.",
-    plan: { removed: ["BOL", "ECU", "PER"], founded: [{ name: "Cuzco", lon: -71.97, lat: -13.52 }] },
+    title: t("¿Y si los Andes tuvieran un solo centro?", "What if the Andes had a single centre?"),
+    text: t("Cuzco sustituye a Lima, Quito y La Paz.", "Cusco replaces Lima, Quito and La Paz."),
+    plan: {
+      removed: ["BOL", "ECU", "PER"],
+      founded: [{ name: t("Cuzco", "Cusco"), lon: -71.97, lat: -13.52 }],
+    },
   },
   {
-    title: "¿Y si la Tierra fuera llana?",
-    text: "Ni montañas ni ríos. Solo cuenta la distancia.",
+    title: t("¿Y si la Tierra fuera llana?", "What if the land were completely flat?"),
+    text: t(
+      "Ni montañas ni ríos. Solo cuenta la distancia.",
+      "No mountains, no rivers. Only distance counts.",
+    ),
     plan: { choice: { ...natural, mountains: 0, rivers: 0 } },
   },
 ]
-const same = (a: Plan, b: Plan) => JSON.stringify(a) === JSON.stringify(b)
+const alike = (a: Plan, b: Plan) => JSON.stringify(a) === JSON.stringify(b)
 
 export function WorldBar({ lab, home }: { lab: Lab; home: () => void }) {
   const { playing, busy, failed, loading, compare, founding, plan } = useLab(lab)
   const moment = useSyncExternalStore(lab.watch, () => Math.round(lab.progress() * 500) / 500)
   const waiting = busy || loading
-  const changed = !same(plan, firstPlan)
+  const changed = !alike(plan, firstPlan)
   return (
-    <section className="realm-bar glass" aria-label="Reproducción del mundo">
+    <section className="realm-bar glass" aria-label={t("Reproducción del mundo", "World playback")}>
       <IconButton
-        label={playing ? "Pausar" : moment >= 1 ? "Ver crecer otra vez" : "Reproducir"}
+        label={
+          playing
+            ? t("Pausar", "Pause")
+            : moment >= 1
+              ? t("Ver crecer otra vez", "Watch it grow again")
+              : t("Reproducir", "Play")
+        }
         tip="top"
         className="realm-play"
         disabled={waiting || failed}
@@ -91,16 +115,16 @@ export function WorldBar({ lab, home }: { lab: Lab; home: () => void }) {
       <label className="realm-clock">
         <span role="status">
           {loading
-            ? "Leyendo el relieve…"
+            ? t("Leyendo el relieve…", "Reading the terrain…")
             : busy
-              ? "Calculando 2 millones de casillas…"
+              ? t("Calculando 2 millones de casillas…", "Working through 2 million cells…")
               : failed
-                ? "No se pudo calcular este mundo"
+                ? t("No se pudo calcular este mundo", "This world could not be calculated")
                 : moment >= 1
-                  ? "Todas las fronteras cerradas"
+                  ? t("Todas las fronteras cerradas", "All borders closed")
                   : moment === 0
-                    ? "Solo capitales"
-                    : "Los países avanzan"}
+                    ? t("Solo capitales", "Capitals only")
+                    : t("Los países avanzan", "Countries are advancing")}
         </span>
         <input
           type="range"
@@ -109,7 +133,7 @@ export function WorldBar({ lab, home }: { lab: Lab; home: () => void }) {
           step="0.002"
           value={moment}
           disabled={waiting || failed}
-          aria-label="Avance de los países"
+          aria-label={t("Avance de los países", "Progress of the countries")}
           aria-valuetext={percent(moment)}
           onChange={(e) => lab.seek(Number(e.target.value))}
         />
@@ -119,20 +143,25 @@ export function WorldBar({ lab, home }: { lab: Lab; home: () => void }) {
           aria-pressed={compare}
           disabled={waiting || failed}
           onClick={() => lab.setCompare(!compare)}
-          aria-label="Comparar con las fronteras de hoy"
+          aria-label={t("Comparar con las fronteras de hoy", "Compare with today’s borders")}
         >
-          <Waypoints size={16} /> Comparar
+          <Waypoints size={16} /> {t("Comparar", "Compare")}
         </button>
         <button
           aria-pressed={founding}
           disabled={waiting || failed}
           onClick={() => lab.setFounding(!founding)}
-          aria-label="Fundar un país"
+          aria-label={t("Fundar un país", "Found a country")}
         >
-          <Flag size={16} /> Fundar
+          <Flag size={16} /> {t("Fundar", "Found")}
         </button>
         {changed && (
-          <IconButton label="Volver al mundo inicial" tip="top" className="bare" onClick={home}>
+          <IconButton
+            label={t("Volver al mundo inicial", "Back to the original world")}
+            tip="top"
+            className="bare"
+            onClick={home}
+          >
             <RotateCcw size={17} />
           </IconButton>
         )}
@@ -158,7 +187,7 @@ export function Foundation({
   return (
     <form
       className="realm-form glass"
-      aria-label="Fundar un país"
+      aria-label={t("Fundar un país", "Found a country")}
       onSubmit={(e) => {
         e.preventDefault()
         found(name)
@@ -169,21 +198,21 @@ export function Foundation({
         close()
       }}
     >
-      <label htmlFor={id}>¿Cómo se llama tu país?</label>
+      <label htmlFor={id}>{t("¿Cómo se llama tu país?", "What is your country called?")}</label>
       <div>
         <input
           id={id}
           ref={input}
           value={name}
           maxLength={LONGEST_NAME}
-          placeholder="País nuevo"
+          placeholder={t("País nuevo", "New country")}
           autoComplete="off"
           onChange={(e) => setName(e.target.value)}
         />
         <button className="trace-go">
-          <Flag size={15} /> Fundar
+          <Flag size={15} /> {t("Fundar", "Found")}
         </button>
-        <Close label="Cancelar" onClick={close} />
+        <Close label={t("Cancelar", "Cancel")} onClick={close} />
       </div>
     </form>
   )
@@ -209,11 +238,22 @@ function Rules({ lab }: { lab: Lab }) {
       {rules.map(({ key, name, options }) =>
         row(name, options, choice[key], (i) => lab.change({ choice: { ...choice, [key]: i } })),
       )}
-      {row("Salida", ["Escalonada", "A la vez"], Number(level), (i) => lab.change({ level: !!i }))}
+      {row(
+        t("Salida", "Start"),
+        [t("Escalonada", "Staggered"), t("A la vez", "All at once")],
+        Number(level),
+        (i) => lab.change({ level: !!i }),
+      )}
       <p>
         {level
-          ? "Todas las capitales arrancan a la vez. Gana quien tiene más sitio libre alrededor."
-          : "Los países grandes salen antes, para que cada uno acabe más o menos con su tamaño real. Así, lo que decide el relieve es la forma."}
+          ? t(
+              "Todas las capitales arrancan a la vez. Gana quien tiene más sitio libre alrededor.",
+              "All the capitals start together. Whoever has the most free space around them wins.",
+            )
+          : t(
+              "Los países grandes salen antes, para que cada uno acabe más o menos con su tamaño real. Así, lo que decide el relieve es la forma.",
+              "Large countries start earlier, so that each one ends up close to its real size. That way, what the terrain decides is the shape.",
+            )}
       </p>
     </div>
   )
@@ -229,8 +269,8 @@ function Selected({ lab, nation, look }: { lab: Lab; nation: Nation; look: (plac
   const kept = now.filter((n) => n.code && real.includes(n.code))
   const fresh = now.filter((n) => !kept.includes(n))
   const list = (group: Nation[]) =>
-    new Intl.ListFormat("es", { type: "conjunction" }).format(
-      group.map((n) => n.name).sort((a, b) => a.localeCompare(b, "es")),
+    new Intl.ListFormat(locale, { type: "conjunction" }).format(
+      group.map((n) => n.name).sort((a, b) => a.localeCompare(b, locale)),
     )
   const change = today ? km2 / today - 1 : 0
   return (
@@ -238,34 +278,57 @@ function Selected({ lab, nation, look }: { lab: Lab; nation: Nation; look: (plac
       <header>
         <i style={{ background: palette[nation.colour] }} />
         <h3>{nation.name}</h3>
-        <Close label="Cerrar país" onClick={() => lab.select()} />
+        <Close label={t("Cerrar país", "Close country")} onClick={() => lab.select()} />
       </header>
       <p>
-        {nation.capital ? <>Sale de {nation.capital} y ocupa </> : <>Ocupa </>}
-        <b>{km2 ? area(km2) : "menos de una casilla"}</b>
-        {today && km2 ? (
-          Math.abs(change) < 0.1 ? (
-            <>, casi lo mismo que hoy</>
-          ) : change >= 1 ? (
-            <>, {times.format(change + 1)} veces lo que hoy</>
-          ) : (
-            <>
-              , un {percent(Math.abs(change))} {change > 0 ? "más" : "menos"} que hoy
-            </>
-          )
-        ) : null}
-        .
+        {t(
+          <>
+            {nation.capital ? <>Sale de {nation.capital} y ocupa </> : <>Ocupa </>}
+            <b>{km2 ? area(km2) : "menos de una casilla"}</b>
+            {!today || !km2 ? null : Math.abs(change) < 0.1 ? (
+              <>, casi lo mismo que hoy</>
+            ) : change >= 1 ? (
+              <>, {times.format(change + 1)} veces lo que hoy</>
+            ) : (
+              <>
+                , un {percent(Math.abs(change))} {change > 0 ? "más" : "menos"} que hoy
+              </>
+            )}
+            .
+          </>,
+          <>
+            {nation.capital ? <>It sets out from {nation.capital} and covers </> : <>It covers </>}
+            <b>{km2 ? area(km2) : "less than one cell"}</b>
+            {!today || !km2 ? null : Math.abs(change) < 0.1 ? (
+              <>, almost the same as today</>
+            ) : change >= 1 ? (
+              <>, {times.format(change + 1)} times its size today</>
+            ) : (
+              <>
+                , {percent(Math.abs(change))} {change > 0 ? "more" : "less"} than today
+              </>
+            )}
+            .
+          </>,
+        )}
       </p>
-      {kept.length > 0 && <p>Conserva como vecinos a {list(kept)}.</p>}
+      {kept.length > 0 && (
+        <p>
+          {t("Conserva como vecinos a ", "It keeps these neighbours: ")}
+          {list(kept)}.
+        </p>
+      )}
       {fresh.length > 0 && (
         <p>
-          {code ? "Gana frontera con " : "Tiene frontera con "}
+          {code
+            ? t("Gana frontera con ", "It gains a border with ")
+            : t("Tiene frontera con ", "It has a border with ")}
           {list(fresh)}.
         </p>
       )}
       <div>
         <button onClick={() => look(nation.spot)}>
-          <MapPin size={14} /> Acercar
+          <MapPin size={14} /> {t("Acercar", "Zoom in")}
         </button>
         <button
           onClick={() =>
@@ -280,7 +343,7 @@ function Selected({ lab, nation, look }: { lab: Lab; nation: Nation; look: (plac
             )
           }
         >
-          <Trash2 size={14} /> Quitar del mundo
+          <Trash2 size={14} /> {t("Quitar del mundo", "Remove from this world")}
         </button>
       </div>
     </section>
@@ -341,10 +404,14 @@ function Borders({
               {active && (
                 <div>
                   <p>
-                    En una Tierra llana coincidiría un {percent(flat)}. {border.note}
+                    {t(
+                      `En una Tierra llana coincidiría un ${percent(flat)}.`,
+                      `On a featureless Earth, ${percent(flat)} would match.`,
+                    )}{" "}
+                    {border.note}
                   </p>
                   <button className="stop-jump" onClick={() => open(border.pair)}>
-                    <Waypoints size={13} /> Abrir la ficha <ChevronRight size={12} />
+                    <Waypoints size={13} /> {t("Abrir la ficha", "Open its panel")} <ChevronRight size={12} />
                   </button>
                 </div>
               )}
@@ -368,21 +435,32 @@ function Bars({ verdict, flat }: { verdict: Verdict; flat: Verdict }) {
   return (
     <table className="realm-bars">
       <caption>
-        Parte de cada tipo de frontera que reaparece. La raya clara marca lo que saldría en una Tierra llana.
+        {t(
+          "Parte de cada tipo de frontera que reaparece. La raya clara marca lo que saldría en una Tierra llana.",
+          "Share of each type of border that reappears. The pale mark shows what you would get on a featureless Earth.",
+        )}
       </caption>
       <tbody>
         {rows.map(({ type, now, plain }) => (
           <tr key={type}>
             <th scope="row">{categories[type].label}</th>
             <td>
-              <span className="realm-track" title={"En una Tierra llana, " + percent(plain)}>
+              <span
+                className="realm-track"
+                title={t("En una Tierra llana, ", "On a featureless Earth, ") + percent(plain)}
+              >
                 <i style={{ width: (now / top) * 100 + "%" }} />
                 <s style={{ left: (plain / top) * 100 + "%" }} />
               </span>
             </td>
             <td>
               {percent(now)}
-              <span className="sr-only">, y {percent(plain)} en una Tierra llana</span>
+              <span className="sr-only">
+                {t(
+                  `, y ${percent(plain)} en una Tierra llana`,
+                  `, and ${percent(plain)} on a featureless Earth`,
+                )}
+              </span>
             </td>
           </tr>
         ))}
@@ -392,7 +470,8 @@ function Bars({ verdict, flat }: { verdict: Verdict; flat: Verdict }) {
 }
 
 /** Centre the globe in the part of the window that stays free. */
-function useCentre(panel: { current: HTMLElement | null }, layout: (area?: Viewport) => void) {
+/** Keep the globe centred in the space that a panel leaves free. */
+export function useCentre(panel: { current: HTMLElement | null }, layout: (area?: Viewport) => void) {
   const report = useRef(layout)
   useLayoutEffect(() => {
     report.current = layout
@@ -477,14 +556,23 @@ export function WorldPanel({
   }, [verdict, flat])
   const edited = plan.removed.length + plan.founded.length > 0
   return (
-    <article ref={panel} className="details realm-panel glass" data-window aria-label="Mundos posibles">
+    <article
+      ref={panel}
+      className="details realm-panel glass"
+      data-window
+      aria-label={t("Mundos posibles", "Possible worlds")}
+    >
       <div className="sheet-actions">
-        <span className="eyebrow">Mundos posibles</span>
-        <IconButton label="Copiar enlace a este mundo" className="bare" onClick={share}>
+        <span className="eyebrow">{t("Mundos posibles", "Possible worlds")}</span>
+        <IconButton
+          label={t("Copiar enlace a este mundo", "Copy link to this world")}
+          className="bare"
+          onClick={share}
+        >
           <Link2 size={17} />
         </IconButton>
         <IconButton
-          label="Guardar imagen"
+          label={t("Guardar imagen", "Save image")}
           className="bare"
           disabled={saving || busy || failed}
           onClick={async () => {
@@ -495,43 +583,52 @@ export function WorldPanel({
         >
           {saving ? <LoaderCircle size={16} className="loading-icon" /> : <ImageDown size={17} />}
         </IconButton>
-        <Close onClick={close} label="Volver al atlas" />
+        <Close onClick={close} label={t("Volver al atlas", "Back to the atlas")} />
       </div>
       <div className="sheet-body" ref={body}>
         {founding ? (
           <p className="realm-tip">
-            <Flag size={16} /> Toca un lugar en tierra firme para poner la capital de tu país.
+            <Flag size={16} />{" "}
+            {t(
+              "Toca un lugar en tierra firme para poner la capital de tu país.",
+              "Select a spot on dry land to place your country’s capital.",
+            )}
           </p>
         ) : nation ? (
           <Selected lab={lab} nation={nation} look={look} />
         ) : (
           <>
-            <h2>¿Y si las fronteras las decidiera el relieve?</h2>
+            <h2>
+              {t("¿Y si las fronteras las decidiera el relieve?", "What if the terrain decided the borders?")}
+            </h2>
             <p className="prose">
-              Cada país sale de su capital y avanza por el terreno de verdad. Subir montañas, cruzar ríos y
-              echarse al mar cuesta tiempo. Donde dos se encuentran nace una frontera. Toca un país para verlo
-              o quitarlo.
+              {t(
+                "Cada país sale de su capital y avanza por el terreno de verdad. Subir montañas, cruzar ríos y echarse al mar cuesta tiempo. Donde dos se encuentran nace una frontera. Toca un país para verlo o quitarlo.",
+                "Each country sets out from its capital and advances over the real terrain. Climbing mountains, crossing rivers and putting to sea all take time. Where two countries meet, a border is born. Select a country to look at it or remove it.",
+              )}
             </p>
           </>
         )}
         {failed && (
           <button className="takeoff" onClick={() => lab.retry() || location.reload()}>
-            <RotateCcw size={16} /> Intentarlo otra vez
+            <RotateCcw size={16} /> {t("Intentarlo otra vez", "Try again")}
           </button>
         )}
 
-        <h3 className="eyebrow">Las reglas</h3>
+        <h3 className="eyebrow">{t("Las reglas", "The rules")}</h3>
         <Rules lab={lab} />
 
         {edited && (
           <>
-            <h3 className="eyebrow">Tus cambios</h3>
+            <h3 className="eyebrow">{t("Tus cambios", "Your changes")}</h3>
             <ul className="realm-changes">
               {plan.removed.map((code) => (
                 <li key={code}>
-                  <span>Sin {lab.atlas.countries[code]?.name ?? code}</span>
+                  <span>
+                    {t("Sin", "Without")} {lab.atlas.countries[code]?.name ?? code}
+                  </span>
                   <IconButton
-                    label={"Devolver " + (lab.atlas.countries[code]?.name ?? code)}
+                    label={t("Devolver ", "Bring back ") + (lab.atlas.countries[code]?.name ?? code)}
                     tip="none"
                     className="bare"
                     onClick={() => lab.change({ removed: plan.removed.filter((c) => c !== code) })}
@@ -546,7 +643,7 @@ export function WorldPanel({
                     <Sprout size={14} /> {f.name}
                   </span>
                   <IconButton
-                    label={"Quitar " + f.name}
+                    label={t("Quitar ", "Remove ") + f.name}
                     tip="none"
                     className="bare"
                     onClick={() => lab.change({ founded: plan.founded.filter((_, k) => k !== i) })}
@@ -561,21 +658,35 @@ export function WorldPanel({
 
         {verdict && flat && lists && (
           <div className="realm-result" data-busy={busy || undefined}>
-            <h3 className="eyebrow">¿Se parece al mundo de hoy?</h3>
+            <h3 className="eyebrow">
+              {t("¿Se parece al mundo de hoy?", "Does it look like today’s world?")}
+            </h3>
             <div className="trace-match">
               <strong>{percent(verdict.share)}</strong>
               <span>
-                de las fronteras de hoy reaparece a menos de {MARGIN} km.
-                {!plain && ` En una Tierra llana sería un ${percent(flatShare)}.`}
+                {t(
+                  `de las fronteras de hoy reaparece a menos de ${MARGIN} km.`,
+                  `of today’s borders reappear within ${MARGIN} km.`,
+                )}
+                {!plain &&
+                  t(
+                    ` En una Tierra llana sería un ${percent(flatShare)}.`,
+                    ` On a featureless Earth it would be ${percent(flatShare)}.`,
+                  )}
               </span>
             </div>
             <div className="realm-switch">
-              <span>Verlas sobre el globo</span>
-              <Toggle label="Fronteras de hoy" enabled={compare} onChange={lab.setCompare} />
+              <span>{t("Verlas sobre el globo", "See them on the globe")}</span>
+              <Toggle
+                label={t("Fronteras de hoy", "Today’s borders")}
+                enabled={compare}
+                onChange={lab.setCompare}
+              />
             </div>
             {compare && (
               <p className="realm-key">
-                <span className="realm-hit" /> Reaparece <span className="realm-miss" /> No reaparece
+                <span className="realm-hit" /> {t("Reaparece", "Reappears")} <span className="realm-miss" />{" "}
+                {t("No reaparece", "Does not reappear")}
               </p>
             )}
             {!plain && !edited && <Bars verdict={verdict} flat={flat} />}
@@ -588,7 +699,7 @@ export function WorldPanel({
                 }}
                 open={border}
               >
-                Las que el relieve repite
+                {t("Las que el relieve repite", "The ones the terrain repeats")}
               </Borders>
             )}
             <Borders
@@ -599,12 +710,12 @@ export function WorldPanel({
               }}
               open={border}
             >
-              Las que no salen de aquí
+              {t("Las que no salen de aquí", "The ones it cannot explain")}
             </Borders>
           </div>
         )}
 
-        <h3 className="eyebrow">Para empezar</h3>
+        <h3 className="eyebrow">{t("Para empezar", "Ideas to start with")}</h3>
         <ul className="realm-ideas">
           {ideas.map(({ title, text, plan: next }) => (
             <li key={title}>
@@ -619,9 +730,10 @@ export function WorldPanel({
           ))}
         </ul>
         <p className="trace-note">
-          Es un juego con datos reales, no una teoría de la historia. Las casillas miden unos 20 km y los
-          costes de subir o cruzar son una elección de Orbe. Que una frontera coincida no demuestra que el
-          relieve sea su causa. Quedan fuera la Antártida y los territorios más pequeños.
+          {t(
+            "Es un juego con datos reales, no una teoría de la historia. Las casillas miden unos 20 km y los costes de subir o cruzar son una elección de Orbe. Que una frontera coincida no demuestra que el relieve sea su causa. Quedan fuera la Antártida y los territorios más pequeños.",
+            "This is a game with real data, not a theory of history. The cells are about 20 km across, and the costs of climbing or crossing are Orbe’s own choice. A border that matches does not prove that the terrain is its cause. Antarctica and the smallest territories are left out.",
+          )}
         </p>
       </div>
     </article>

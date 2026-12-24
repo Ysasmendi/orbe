@@ -12,6 +12,10 @@ import { drawSketch } from "./sketch.ts"
 import type { Tracer } from "./tracer.ts"
 import { drawWorld } from "./worldmap.ts"
 import type { Lab } from "../worlds/lab.ts"
+import { drawBoard } from "./boardmap.ts"
+import type { Board } from "../studio/board.ts"
+import { drawSky } from "./skymarks.ts"
+import type { SkyClock } from "../sky/clock.ts"
 
 type Knot = [number, number, number, number, number]
 
@@ -26,6 +30,7 @@ export type BorderStyle = {
   hotspot?: Discovery
   tracer?: Tracer
   world?: Lab
+  sky?: SkyClock
   relief: boolean
 }
 
@@ -196,6 +201,18 @@ export class Boundaries {
   }
 
   draw(atlas: Atlas | undefined, areas: Areas, view: Projection, tiles: TileCache, style: BorderStyle) {
+    this.drawBorders(atlas, areas, view, tiles, style)
+    if (style.sky)
+      drawSky(this.ctx, view, (points) => this.path(points, view, tiles, style.relief), style.sky)
+  }
+
+  private drawBorders(
+    atlas: Atlas | undefined,
+    areas: Areas,
+    view: Projection,
+    tiles: TileCache,
+    style: BorderStyle,
+  ) {
     const ctx = this.ctx
     const { enabled, shown, selection, hover, relief } = style
     ctx.clearRect(0, 0, view.width, view.height)
@@ -346,6 +363,11 @@ export class Boundaries {
         ctx.restore()
       }
     }
+  }
+  /** The marks of a visitor's story, over whichever map is below. */
+  sketch(view: Projection, tiles: TileCache, relief: boolean, board: Board) {
+    const project = (points: Point[]) => this.path(points, view, tiles, relief)
+    drawBoard(this.ctx, view, tiles, project, relief, board)
   }
   near(point: Pixel, radius = 7) {
     return point.y < this.skyline ? undefined : nearest(this.visible, point, radius)

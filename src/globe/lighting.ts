@@ -14,12 +14,12 @@ export function sunBearing({ lat }: Position, hour: number) {
   return Math.atan2(Math.sin(angle), -Math.sin(lat * RAD) * Math.cos(angle)) / RAD
 }
 
-export function pixelDensity(width: number, height: number, dpr: number, ultra: boolean) {
-  const limit = ultra ? 12_000_000 : 6_400_000
+export function pixelDensity(width: number, height: number, dpr: number, ultra: boolean, lite = false) {
+  const limit = ultra ? 12_000_000 : lite ? 1_300_000 : 6_400_000
   return clamp(
     Math.min(ultra ? Math.max(dpr, 1.66) : dpr, Math.sqrt(limit / (width * height))),
-    0.75,
-    ultra ? 3 : 2.5,
+    lite ? 0.6 : 0.75,
+    ultra ? 3 : lite ? 1.25 : 2.5,
   )
 }
 
