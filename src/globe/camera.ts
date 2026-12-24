@@ -240,6 +240,8 @@ export class CameraRig {
   sheet = false
   readingArea?: Viewport
   sampleGround?: (p: Position) => number
+  /** How far the camera may go from a place while somebody looks for it. */
+  leash?: Position & { km: number; range: number }
   flying?: Flight
   private anchored?: Pixel
   private zoomTarget = 0
@@ -277,7 +279,16 @@ export class CameraRig {
     this.refresh()
   }
 
+  private restrain({ lon, lat, km, range }: Position & { km: number; range: number }) {
+    const { pose } = this
+    pose.range = Math.min(pose.range, range)
+    this.zoomTarget = Math.min(this.zoomTarget, range)
+    const away = angular(pose, { lon, lat }) * R
+    if (away > km) Object.assign(pose, arc({ lon, lat }, pose, km / away))
+  }
+
   refresh() {
+    if (this.leash && !this.flying) this.restrain(this.leash)
     const effective = { ...this.pose }
     const update = () =>
       this.projection.update(effective, this.width, this.height, this.offset.x, this.offset.y, this.altitude)

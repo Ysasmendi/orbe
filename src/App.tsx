@@ -1,4 +1,6 @@
 import {
+  Suspense,
+  lazy,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -57,6 +59,8 @@ import { epochByYear, epochById, mapId } from "./epochs"
 import type { Epoch } from "./epochs"
 import type { Discovery, Group } from "./layers"
 import type { Point, Position } from "./geo"
+
+const QuestMode = lazy(() => import("./ui/Quest"))
 
 type WindowName =
   "layers" | "settings" | "search" | "music" | "legend" | "catalog" | "help" | "method" | "stories" | "trace"
@@ -149,6 +153,10 @@ export default function App() {
   const [attempts, setAttempts] = useState(savedAttempts)
   const [lab, setLab] = useState<Lab>()
   const [site, setSite] = useState<Position>()
+  /** The address that opened the game, while it is being played. */
+  const [quest, setQuest] = useState<string>()
+  const questTouch = useRef<(place?: Position) => void>(() => {})
+  const questEscape = useRef<() => void>(() => {})
   const onSettle = useRef<(place?: Position) => void>(() => {})
   const ownLine = useRef<Point[] | undefined>(undefined)
   const sheet = (!!target || !!discovery) && !epoch && !expedition
@@ -222,14 +230,14 @@ export default function App() {
             ? { kind: "border", id: expedition.course.border.pair }
             : forMap(target),
         relief: layers.relief || panoramic,
-        overlay: tracer || lab || expedition || panoramic ? undefined : overlay,
+        overlay: quest || tracer || lab || expedition || panoramic ? undefined : overlay,
       },
       panoramic
         ? { ...layers, relief: true, clouds: false, contours: false, cycle: false, hour: 15 }
-        : tracer || lab
+        : quest || tracer || lab
           ? { ...layers, clouds: false }
           : layers,
-      (sheet || !!scene || !!tracer || !!lab) && !hidden,
+      (sheet || !!scene || !!tracer || !!lab || !!quest) && !hidden,
       spin,
     )
   }, [
@@ -247,6 +255,7 @@ export default function App() {
     expedition,
     tracer,
     lab,
+    quest,
   ])
 
   function notify(text: string) {
@@ -429,6 +438,10 @@ export default function App() {
     })
   }, [lab])
   onSettle.current = (place) => {
+    if (quest) {
+      if (!hidden) questTouch.current(place)
+      return
+    }
     if (!lab || hidden || panel) return
     const { founding, busy, nations } = lab.snapshot()
     if (busy) return
@@ -468,7 +481,27 @@ export default function App() {
     globe.fly({ ...place, span: Math.max(900, (place.span ?? 1200) * 1.25) }, 0)
   }
 
+  function startQuest(link = "#expedicion") {
+    if (!map.current || !atlas) return
+    interrupt()
+    stopExpedition()
+    close()
+    world.reset()
+    setHover(undefined)
+    setDisplay("visible")
+    setTarget(undefined)
+    setTrail([])
+    setHash(link)
+    setQuest(link)
+  }
+  function leaveQuest() {
+    setQuest(undefined)
+    changeHash()
+    map.current?.rig.reset()
+  }
+
   function stopExpedition() {
+    setQuest(undefined)
     stopTrace()
     stopWorld()
     const globe = map.current
@@ -726,6 +759,8 @@ export default function App() {
   }
 
   function home() {
+    // Seeing the whole globe would give the place away.
+    if (quest) return questEscape.current()
     interrupt()
     dismiss()
     if (panoramic) setDisplay("visible")
@@ -793,6 +828,7 @@ export default function App() {
       return
     }
     if (hash.startsWith("#traza/") && startTrace(key, values)) return
+    if (hash === "#expedicion" || hash.startsWith("#expedicion/")) return startQuest(hash)
     if (hash === "#mundo" || hash.startsWith("#mundo/")) return startWorld(readPlan(hash, known))
     if (hash.startsWith("#capa/") && groupKeys.includes(key as Group) && values) {
       collection(key as Group)
@@ -1006,9 +1042,11 @@ export default function App() {
       }
       if (e.metaKey || e.ctrlKey || e.altKey || isDialog) return
       const k = e.key.toLowerCase()
+      if (quest && ["b", "r", "/", "k"].includes(k)) return
       if (k === "escape") {
         if (hidden) hide()
         else if (panel) close()
+        else if (quest) questEscape.current()
         else if (tracer) leaveTrace()
         else if (site) setSite(undefined)
         else if (lab?.snapshot().founding) lab.setFounding(false)
@@ -1076,6 +1114,7 @@ export default function App() {
         (sheet || traced ? " has-detail" : "") +
         (tracer ? " trace-mode" : "") +
         (lab ? " realm-mode" : "") +
+        (quest ? " quest-mode" : "") +
         (epoch ? " history-mode" : "") +
         (scene ? " story-mode" : "") +
         (expedition ? " on-flight" : "") +
@@ -1189,13 +1228,17 @@ export default function App() {
             }}
           />
         )}
-        {!sheet && !expedition && !tracer && !lab && (
+        {!sheet && !expedition && !tracer && !lab && !quest && (
           <LayerDock
             trace={() => {
               if (!atlas) return notify("Cargando el atlas…")
               open("trace")
             }}
             tracing={panel === "trace"}
+            quest={() => {
+              if (!atlas) return notify("Cargando el atlas…")
+              startQuest()
+            }}
             worlds={() => {
               if (!atlas) return notify("Cargando el atlas…")
               startWorld(firstPlan)
@@ -1235,7 +1278,27 @@ export default function App() {
             go={startTrace}
           />
         )}
-        {tracer && traced ? (
+        {quest && atlas && globe ? (
+          loaded && (
+            <Suspense fallback={null}>
+              <QuestMode
+                key={quest}
+                {...{ atlas, globe, attempts, notify, setHash }}
+                link={quest}
+                settle={questTouch}
+                escape={questEscape}
+                exit={leaveQuest}
+                openBorder={(id) => visit({ kind: "border", id })}
+                trace={(pair) => {
+                  if (pair) return void startTrace(pair)
+                  leaveQuest()
+                  setPanel("trace")
+                }}
+                copy={(text, message) => void writeClipboard(text, message)}
+              />
+            </Suspense>
+          )
+        ) : tracer && traced ? (
           <TraceResult
             key={tracer.route.border.pair}
             tracer={tracer}
@@ -1388,7 +1451,7 @@ export default function App() {
         <NavControls {...{ globe, home, pose, setPose, hardware }} />
         <Footer
           {...{ pose, hide, random }}
-          selected={sheet || !!epoch || !!expedition || !!tracer || !!lab}
+          selected={sheet || !!epoch || !!expedition || !!tracer || !!lab || !!quest}
           onlineIssue={localOnly}
           explore={() => openCatalog()}
           help={() => open("help")}

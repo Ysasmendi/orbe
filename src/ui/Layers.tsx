@@ -7,6 +7,7 @@ import {
   ChevronRight,
   CircleDotDashed,
   Clock3,
+  Compass,
   Crosshair,
   Earth,
   ExternalLink,
@@ -54,6 +55,7 @@ export function LayerDock({
   trace,
   tracing,
   worlds,
+  quest,
   open,
 }: {
   state: LayerState
@@ -64,6 +66,7 @@ export function LayerDock({
   trace: () => void
   tracing: boolean
   worlds: () => void
+  quest: () => void
   open: boolean
 }) {
   return (
@@ -88,6 +91,10 @@ export function LayerDock({
       <i />
       <button aria-label="Mundos posibles" onClick={worlds}>
         <Earth size={17} /> Mundos
+      </button>
+      <i />
+      <button aria-label="Expediciones" onClick={quest}>
+        <Compass size={17} /> Jugar
       </button>
     </div>
   )

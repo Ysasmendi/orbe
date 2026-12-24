@@ -15,6 +15,7 @@ import type { Painter, Layers } from "./renderer.ts"
 import type { Expedition } from "./flight.ts"
 import type { Tracer } from "./tracer.ts"
 import type { Lab } from "../worlds/lab.ts"
+import type { Sketch } from "../quest/sketch.ts"
 import type { Pixels } from "./tiles.ts"
 import type { Discovery } from "../layers.ts"
 
@@ -56,6 +57,7 @@ export class Globe {
   private tracer?: Tracer
   private unsubscribe?: () => void
   private lab?: Lab
+  private quest?: Sketch
   private node: HTMLElement
   private painter: Painter
   private borders: Boundaries
@@ -189,6 +191,13 @@ export class Globe {
     this.unsubscribe = stop && (() => stop.forEach((f) => f()))
     this.hideHover()
     this.redraw()
+  }
+
+  /** Replace every border with what the game wants to show. */
+  play(quest?: Sketch) {
+    if (!quest !== !this.quest) this.hideHover()
+    this.quest = quest
+    this.linesDirty = true
   }
 
   get reach() {
@@ -365,6 +374,7 @@ export class Globe {
         relief: terrain,
         tracer: this.tracer,
         world: this.lab,
+        quest: this.quest,
       })
       this.linesDirty = reveal > 0 && reveal < 1
     }
@@ -457,7 +467,7 @@ export class Globe {
     const original = this.pointers.get(e.pointerId)
     if (!original) {
       if (this.pointers.size || e.pointerType === "touch" || this.rig.flying || this.expedition) return
-      if (this.lab) return
+      if (this.lab || this.quest) return
       if (this.tracer) {
         const place = this.tracer.drawing ? this.locate(point) : undefined
         if (place) this.tracer.measure(this.ground(place))
@@ -573,7 +583,7 @@ export class Globe {
     clearTimeout(this.pickTimeout)
     this.pickTimeout = setTimeout(() => {
       if (this.expedition || this.tracer) return
-      if (this.lab) {
+      if (this.lab || this.quest) {
         this.events.settle(this.locate(point) ?? undefined)
         return
       }
@@ -655,7 +665,7 @@ export class Globe {
       ArrowUp: [0, 1],
       ArrowDown: [0, -1],
     }
-    if (e.key === "Enter" && this.lab) {
+    if (e.key === "Enter" && (this.lab || this.quest)) {
       e.preventDefault()
       this.events.settle(this.rig.pose)
       return
