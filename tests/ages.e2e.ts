@@ -112,9 +112,10 @@ test("territories are tinted without WebGL too", async ({ page }) => {
       },
     })
   })
-  await start(page, "#vida/roma/100/41,14,5000,0,0", "2d")
+  await start(page, "#vida/mongoles/1279/46,98,4200,0,0", "2d")
   const { x, y } = await page.evaluate(() => ({ x: innerWidth, y: innerHeight }))
-  const red = () =>
+  // The Mongols are blue here and the steppe of Asia is not.
+  const blue = () =>
     page.evaluate(
       ([w, h]) => {
         const canvas = document.querySelector<HTMLCanvasElement>(".globe canvas")!
@@ -128,10 +129,10 @@ test("territories are tinted without WebGL too", async ({ page }) => {
             Math.round((h / 2) * scale),
           )
         let n = 0
-        for (let i = 0; i < data.length; i += 4) if (data[i] > data[i + 1] * 1.25 && data[i] > 70) n++
+        for (let i = 0; i < data.length; i += 4) if (data[i + 2] > data[i] && data[i] > 40) n++
         return n / (data.length / 4)
       },
       [x, y],
     )
-  await expect.poll(red, { timeout: 20000 }).toBeGreaterThan(0.05)
+  await expect.poll(blue, { timeout: 20000 }).toBeGreaterThan(0.3)
 })

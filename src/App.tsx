@@ -288,7 +288,7 @@ export default function App() {
       },
       panoramic
         ? { ...layers, relief: true, clouds: false, contours: false, cycle: false, hour: 15 }
-        : tracer || lab
+        : tracer || lab || age
           ? { ...layers, clouds: false }
           : layers,
       (sheet || !!scene || !!tracer || !!lab || !!age || !!sky || !!welcome) && !hidden,
