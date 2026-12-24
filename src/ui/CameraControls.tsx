@@ -11,6 +11,7 @@ import {
   RotateCw,
   Sunrise,
 } from "lucide-react"
+import { t } from "../i18n"
 import type { Globe } from "../globe/engine"
 import { FOV, MAX_TILT, MIN_RANGE } from "../globe/camera"
 import type { CameraRig, Pose } from "../globe/camera"
@@ -76,9 +77,9 @@ function North({ globe, angle }: { globe?: Globe; angle: number }) {
   return (
     <IconButton
       className="compass"
-      label="Orientar al norte"
+      label={t("Orientar al norte", "Point north")}
       tip="left"
-      aria-description="Arrastra para girar e inclinar"
+      aria-description={t("Arrastra para girar e inclinar", "Drag to rotate and tilt")}
       onPointerDown={(e) => {
         if (e.button !== 0 || !e.isPrimary) return
         e.currentTarget.setPointerCapture(e.pointerId)
@@ -166,10 +167,10 @@ function AngleReadout({ globe, pose }: { globe?: Globe; pose: Pose }) {
   return (
     <div className={"angle-readout" + (active ? " visible" : "")} aria-live="off">
       <span>
-        Rumbo <b>{heading}°</b>
+        {t("Rumbo", "Heading")} <b>{heading}°</b>
       </span>
       <span>
-        Inclinación <b>{tilt}°</b>
+        {t("Inclinación", "Tilt")} <b>{tilt}°</b>
       </span>
     </div>
   )
@@ -203,17 +204,17 @@ export function NavControls({ globe, home, pose, setPose, hardware }: Navigation
     <div
       className="nav-tools"
       role="group"
-      aria-label="Navegar por el globo"
+      aria-label={t("Navegar por el globo", "Navigate the globe")}
       onPointerUpCapture={finishHold}
       onPointerCancelCapture={finishHold}
     >
-      <div className="camera-pad glass" role="group" aria-label="Giro e inclinación">
+      <div className="camera-pad glass" role="group" aria-label={t("Giro e inclinación", "Rotate and tilt")}>
         <North globe={globe} angle={pose.bearing} />
         <HoldButton
           rig={globe?.rig}
           className="turn-left"
-          label="Girar a la izquierda"
-          hint="Dos dedos en horizontal"
+          label={t("Girar a la izquierda", "Rotate left")}
+          hint={t("Dos dedos en horizontal", "Two fingers, sideways")}
           action={turn(-1, 0)}
         >
           <RotateCcw />
@@ -221,8 +222,8 @@ export function NavControls({ globe, home, pose, setPose, hardware }: Navigation
         <HoldButton
           rig={globe?.rig}
           className="turn-right"
-          label="Girar a la derecha"
-          hint="Dos dedos en horizontal"
+          label={t("Girar a la derecha", "Rotate right")}
+          hint={t("Dos dedos en horizontal", "Two fingers, sideways")}
           action={turn(1, 0)}
         >
           <RotateCw />
@@ -230,8 +231,8 @@ export function NavControls({ globe, home, pose, setPose, hardware }: Navigation
         <HoldButton
           rig={globe?.rig}
           className="tilt-up"
-          label="Aumentar inclinación"
-          hint="Mayús + deslizar en vertical"
+          label={t("Aumentar inclinación", "Tilt more")}
+          hint={t("Mayús + deslizar en vertical", "Shift + swipe up or down")}
           disabled={pose.tilt >= MAX_TILT - 0.01}
           action={turn(0, 1)}
         >
@@ -240,8 +241,8 @@ export function NavControls({ globe, home, pose, setPose, hardware }: Navigation
         <HoldButton
           rig={globe?.rig}
           className="tilt-down"
-          label="Reducir inclinación"
-          hint="Mayús + deslizar en vertical"
+          label={t("Reducir inclinación", "Tilt less")}
+          hint={t("Mayús + deslizar en vertical", "Shift + swipe up or down")}
           disabled={pose.tilt < 0.01}
           action={turn(0, -1)}
         >
@@ -252,8 +253,8 @@ export function NavControls({ globe, home, pose, setPose, hardware }: Navigation
       <div className="zoom-tools glass">
         <HoldButton
           rig={globe?.rig}
-          label="Acercar"
-          hint="Pellizca o desliza en vertical"
+          label={t("Acercar", "Zoom in")}
+          hint={t("Pellizca o desliza en vertical", "Pinch, or swipe up or down")}
           action={zoom(-1)}
           disabled={pose.range <= MIN_RANGE + 0.01}
         >
@@ -262,8 +263,8 @@ export function NavControls({ globe, home, pose, setPose, hardware }: Navigation
         <div className="divider" />
         <HoldButton
           rig={globe?.rig}
-          label="Alejar"
-          hint="Pellizca o desliza en vertical"
+          label={t("Alejar", "Zoom out")}
+          hint={t("Pellizca o desliza en vertical", "Pinch, or swipe up or down")}
           action={zoom(1)}
           disabled={globe && pose.range >= globe.rig.far - 0.01}
         >
@@ -273,7 +274,9 @@ export function NavControls({ globe, home, pose, setPose, hardware }: Navigation
       <div className="view-presets">
         {hardware && (pose.range < 9000 || pose.tilt > 5) && (
           <IconButton
-            label={pose.tilt > 5 ? "Vista cenital" : "Inclinar cámara"}
+            label={
+              pose.tilt > 5 ? t("Vista cenital", "Overhead view") : t("Inclinar cámara", "Tilt the camera")
+            }
             tip="left"
             aria-pressed={pose.tilt > 5}
             className="round glass"
@@ -284,7 +287,11 @@ export function NavControls({ globe, home, pose, setPose, hardware }: Navigation
         )}
         {pose.range < 1600 && hardware && (
           <IconButton
-            label={atHorizon ? "Alejar del horizonte" : "Ver el horizonte"}
+            label={
+              atHorizon
+                ? t("Alejar del horizonte", "Look away from the horizon")
+                : t("Ver el horizonte", "See the horizon")
+            }
             tip="left"
             aria-pressed={atHorizon}
             className="round glass"
@@ -293,7 +300,12 @@ export function NavControls({ globe, home, pose, setPose, hardware }: Navigation
             <Sunrise />
           </IconButton>
         )}
-        <IconButton label="Volver al globo" tip="left" className="round glass" onClick={home}>
+        <IconButton
+          label={t("Volver al globo", "Back to the globe")}
+          tip="left"
+          className="round glass"
+          onClick={home}
+        >
           <Globe2 />
         </IconButton>
       </div>

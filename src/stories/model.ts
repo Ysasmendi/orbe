@@ -1,3 +1,4 @@
+import { english } from "../i18n.ts"
 import type { Place, Point } from "../geo.ts"
 import type { Epoch } from "../epochs.ts"
 import { epochById, yearLabel } from "../epochs.ts"
@@ -58,6 +59,8 @@ export function stop(
 }
 
 function interval(start: number, end: number) {
+  // "AD 98–117" keeps the letters in front.
+  if (english && start > 0 && start < 1000) return yearLabel(start) + "–" + end
   return (Math.sign(start) === Math.sign(end) ? Math.abs(start) : yearLabel(start)) + "–" + yearLabel(end)
 }
 export function period(book: Story) {

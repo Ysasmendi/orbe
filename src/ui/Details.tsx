@@ -30,6 +30,8 @@ import {
   statusLabels,
   studyUrl,
 } from "../atlas"
+import { same, t } from "../i18n"
+import { landformName } from "../names"
 import type { Atlas, Border, Category, Country, Segment } from "../atlas"
 import type { Destination } from "../explore"
 import { chapters, byChapter, linkOf, surroundings } from "../explore"
@@ -48,7 +50,7 @@ function LandscapeInfo({ id, atlas, go }: { id: string; atlas: Atlas; go: Naviga
     <>
       <h2>{place.name}</h2>
       <div className="subtitle">
-        <Mountain size={16} /> {place.landform}
+        <Mountain size={16} /> {landformName(place.landform)}
         {place.region && (
           <>
             {" "}
@@ -63,7 +65,7 @@ function LandscapeInfo({ id, atlas, go }: { id: string; atlas: Atlas; go: Naviga
       {borders.length > 0 && (
         <>
           <div className="rule" />
-          <h3 className="eyebrow">Fronteras cercanas</h3>
+          <h3 className="eyebrow">{t("Fronteras cercanas", "Nearby borders")}</h3>
           <div className="neighbors">
             {borders.map((b) => (
               <button key={b.pair} onClick={() => go({ kind: "border", id: b.pair })}>
@@ -88,7 +90,7 @@ function LandscapeInfo({ id, atlas, go }: { id: string; atlas: Atlas; go: Naviga
             <button key={c.id} onClick={() => go({ kind: "chapter", id: c.id })}>
               <img src={"./places/" + c.id + ".webp"} alt="" />
               <div>
-                <small>Viaje cercano</small>
+                <small>{t("Viaje cercano", "Nearby journey")}</small>
                 <strong>{c.title}</strong>
               </div>
               <ArrowUpRight size={17} />
@@ -119,10 +121,13 @@ function Composition({
   const { byOrigin, change, selected, isolate } = colors
   const { total, parts } = distribution(borders, byOrigin)
   return (
-    <section className="composition" aria-label="Distribución por longitud de las fronteras">
+    <section
+      className="composition"
+      aria-label={t("Distribución por longitud de las fronteras", "Borders by share of length")}
+    >
       <Coloring byOrigin={byOrigin} change={change} />
       <div className="measure">
-        <span>Longitud en el mapa</span>
+        <span>{t("Longitud en el mapa", "Length on the map")}</span>
         <strong>{approximateLength(total)}</strong>
       </div>
       <div className="bar" aria-hidden>
@@ -148,7 +153,7 @@ function Composition({
                 {label}
                 {segments > 0 && (
                   <small>
-                    {segments} {segments === 1 ? "tramo" : "tramos"}
+                    {segments} {segments === 1 ? t("tramo", "stretch") : t("tramos", "stretches")}
                   </small>
                 )}
               </span>
@@ -168,7 +173,7 @@ function Composition({
             <button
               key={type}
               aria-pressed={selected === type}
-              aria-label={"Filtrar por " + label}
+              aria-label={t("Filtrar por ", "Filter by ") + label}
               onClick={() => isolate(selected === type ? undefined : type)}
             >
               {text}
@@ -178,7 +183,7 @@ function Composition({
       </div>
       {selected && (
         <button className="text-link" onClick={() => isolate()}>
-          Mostrar todas
+          {t("Mostrar todas", "Show all")}
         </button>
       )}
     </section>
@@ -201,7 +206,7 @@ function CountryInfo({ country, go, colors }: { country: Country; go: Navigate; 
           <Composition borders={country.borders} colors={colors} />
           <div className="rule" />
           <h3 className="eyebrow">
-            Fronteras compartidas <span>{matches.length}</span>
+            {t("Fronteras compartidas", "Shared borders")} <span>{matches.length}</span>
           </h3>
           <div className="neighbors">
             {matches.map((b) => {
@@ -225,8 +230,10 @@ function CountryInfo({ country, go, colors }: { country: Country; go: Navigate; 
         </>
       ) : (
         <p className="prose">
-          Este territorio no tiene fronteras terrestres representadas en el atlas. Puedes explorar su litoral
-          y su relieve en el globo.
+          {t(
+            "Este territorio no tiene fronteras terrestres representadas en el atlas. Puedes explorar su litoral y su relieve en el globo.",
+            "This territory has no land borders shown in the atlas. You can explore its coast and its relief on the globe.",
+          )}
         </p>
       )}
     </>
@@ -258,7 +265,7 @@ function SectionPicker({
   return (
     <div className="traces">
       <h3 className="eyebrow">
-        Tramo {i + 1} de {n} <span>{approximateLength(section.km)}</span>
+        {t("Tramo", "Stretch")} {i + 1} {t("de", "of")} {n} <span>{approximateLength(section.km)}</span>
       </h3>
       <div className="section-picker">
         <Stroke type={section.type} />
@@ -266,23 +273,30 @@ function SectionPicker({
         {n > 1 && (
           <>
             <IconButton
-              label="Tramo anterior"
+              label={t("Tramo anterior", "Previous stretch")}
               tip="none"
               className="bare"
               onClick={() => jump((i + n - 1) % n)}
             >
               <ChevronLeft size={16} />
             </IconButton>
-            <IconButton label="Tramo siguiente" tip="none" className="bare" onClick={() => jump((i + 1) % n)}>
+            <IconButton
+              label={t("Tramo siguiente", "Next stretch")}
+              tip="none"
+              className="bare"
+              onClick={() => jump((i + 1) % n)}
+            >
               <ChevronRight size={16} />
             </IconButton>
           </>
         )}
       </div>
       <p>{categories[section.type].explanation}</p>
-      <p className="line-source">Cartografía · {lineSources[section.source]}</p>
+      <p className="line-source">
+        {t("Cartografía ·", "Mapping ·")} {lineSources[section.source]}
+      </p>
       <button className="text-link" onClick={() => jump()}>
-        <Route size={15} /> Ver la frontera completa
+        <Route size={15} /> {t("Ver la frontera completa", "See the whole border")}
       </button>
     </div>
   )
@@ -333,7 +347,7 @@ function BorderInfo({
             <button key={stop.id} onClick={() => go({ kind: "chapter", id: stop.id })}>
               <img src={"./places/" + stop.id + ".webp"} alt="" />
               <div>
-                <small>Volar a</small>
+                <small>{t("Volar a", "Fly to")}</small>
                 <strong>{stop.title}</strong>
               </div>
               <ArrowUpRight size={17} />
@@ -343,16 +357,16 @@ function BorderInfo({
       )}
       <div className="reference">
         <button onClick={method}>
-          <CircleHelp size={13} /> Método y fuentes
+          <CircleHelp size={13} /> {t("Método y fuentes", "Method and sources")}
         </button>
         {border.study && (
           <a
             href={studyUrl(border.study)}
             target="_blank"
             rel="noopener noreferrer"
-            title="International Boundary Study"
+            title={same("International Boundary Study")}
           >
-            Estudio {border.study} <ExternalLink size={12} />
+            {t("Estudio", "Study")} {border.study} <ExternalLink size={12} />
           </a>
         )}
       </div>
@@ -372,7 +386,7 @@ function ChapterInfo({ id, atlas, go, tour, setTour }: { id: string; atlas: Atla
       <h2>{c.title}</h2>
       <div className="subtitle">
         {c.type ? <Stroke small type={c.type} /> : <Compass size={16} />}
-        {c.type ? categories[c.type].label : "Paisaje"} <span>·</span> {c.region}
+        {c.type ? categories[c.type].label : t("Paisaje", "Landscape")} <span>·</span> {c.region}
       </div>
       <p className="prose">{c.text}</p>
       <div className="coordinates">
@@ -383,7 +397,7 @@ function ChapterInfo({ id, atlas, go, tour, setTour }: { id: string; atlas: Atla
         <button className="chapter-pair" onClick={() => go({ kind: "border", id: border.pair })}>
           <Waypoints size={18} />
           <span>
-            <small>Frontera</small>
+            <small>{t("Frontera", "Border")}</small>
             <strong>{border.title}</strong>
           </span>
           <ChevronRight size={17} />
@@ -392,7 +406,7 @@ function ChapterInfo({ id, atlas, go, tour, setTour }: { id: string; atlas: Atla
       <div className="next">
         <button
           className="previous"
-          aria-label="Viaje anterior"
+          aria-label={t("Viaje anterior", "Previous journey")}
           onClick={() =>
             go({ kind: "chapter", id: chapters[(index + chapters.length - 1) % chapters.length].id })
           }
@@ -401,11 +415,11 @@ function ChapterInfo({ id, atlas, go, tour, setTour }: { id: string; atlas: Atla
         </button>
         <button className="follow" onClick={() => setTour(!tour)} aria-pressed={tour}>
           {tour ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
-          {tour ? "Pausar recorrido" : "Iniciar recorrido"}
+          {tour ? t("Pausar recorrido", "Pause tour") : t("Iniciar recorrido", "Start tour")}
         </button>
         <button
           className="previous"
-          aria-label="Siguiente viaje"
+          aria-label={t("Siguiente viaje", "Next journey")}
           onClick={() => go({ kind: "chapter", id: next.id })}
         >
           <ArrowRight size={16} />
@@ -451,40 +465,40 @@ export function Details({
   }, [link])
   const label =
     target.kind === "landscape"
-      ? "Paisaje"
+      ? t("Paisaje", "Landscape")
       : target.kind === "country"
-        ? "Territorio"
+        ? t("Territorio", "Territory")
         : target.kind === "chapter"
-          ? "Viaje " +
+          ? t("Viaje ", "Journey ") +
             String(chapters.indexOf(byChapter.get(target.id)!) + 1).padStart(2, "0") +
             " / " +
             chapters.length
-          : "Frontera"
+          : t("Frontera", "Border")
   const border = target.kind === "border" ? atlas.borders[target.id] : undefined
   return (
-    <article className="details glass" data-window aria-label="Ficha del atlas">
+    <article className="details glass" data-window aria-label={t("Ficha del atlas", "Atlas panel")}>
       <div className="sheet-actions">
         {back && (
-          <IconButton label="Volver" tip="none" className="bare back" onClick={back}>
+          <IconButton label={t("Volver", "Back")} tip="none" className="bare back" onClick={back}>
             <ArrowLeft size={17} />
           </IconButton>
         )}
         <span className="eyebrow">{label}</span>
-        <IconButton label="Centrar vista" className="bare" onClick={refocus}>
+        <IconButton label={t("Centrar vista", "Centre the view")} className="bare" onClick={refocus}>
           <Crosshair size={16} />
         </IconButton>
         <IconButton
-          label={saved ? "Quitar de guardados" : "Guardar"}
+          label={saved ? t("Quitar de guardados", "Remove from saved places") : t("Guardar", "Save")}
           className="bare"
           aria-pressed={saved}
           onClick={bookmark}
         >
           <Bookmark size={16} fill={saved ? "currentColor" : "none"} />
         </IconButton>
-        <IconButton label="Copiar enlace" className="bare" onClick={copy}>
+        <IconButton label={t("Copiar enlace", "Copy link")} className="bare" onClick={copy}>
           <Link2 size={17} />
         </IconButton>
-        <Close onClick={close} label="Cerrar ficha" />
+        <Close onClick={close} label={t("Cerrar ficha", "Close panel")} />
       </div>
       <div className="sheet-body" ref={scrolling} aria-live="polite">
         {target.kind === "landscape" ? (

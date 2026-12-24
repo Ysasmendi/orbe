@@ -1,3 +1,4 @@
+import { locale, same, t } from "./i18n"
 import { percent } from "./atlas"
 import type { Globe } from "./globe/engine"
 import { gainColors } from "./globe/sketch"
@@ -75,10 +76,13 @@ export async function postcard(globe: Globe, tracer: Tracer, credit: string) {
   ctx.fillStyle = "#dbe3ee"
   wrapText(
     ctx,
-    "de la frontera real coincide con la que he dibujado. ¿Por dónde la pondrías tú?",
+    t(
+      "de la frontera real coincide con la que he dibujado. ¿Por dónde la pondrías tú?",
+      "of the real border matches the one I drew. Where would you put it?",
+    ),
     W - indent - 54,
   ).forEach((line, i) => ctx.fillText(line, indent, MAP + 160 + i * 39))
-  const number = new Intl.NumberFormat("es-ES", { maximumSignificantDigits: 2 })
+  const number = new Intl.NumberFormat(locale, { maximumSignificantDigits: 2 })
   let x = 54
   ctx.font = `600 25px ${sans}`
   result.gains.forEach(({ code, km2 }, i) => {
@@ -98,13 +102,17 @@ export async function postcard(globe: Globe, tracer: Tracer, credit: string) {
   ctx.textAlign = "right"
   ctx.font = `600 25px ${sans}`
   ctx.fillStyle = "#efca91"
-  ctx.fillText(location.host || "Orbe", W - 54, H - 40)
+  ctx.fillText(location.host || same("Orbe"), W - 54, H - 40)
   return encode(canvas)
 }
 
 const encode = (canvas: HTMLCanvasElement) =>
   new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Imagen vacía"))), "image/jpeg", 0.92),
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error(same("Empty image")))),
+      "image/jpeg",
+      0.92,
+    ),
   )
 
 /** The simulated world as it is on the screen, with its own rules below. */
@@ -131,17 +139,32 @@ export async function worldcard(globe: Globe, lab: Lab) {
   ctx.textBaseline = "alphabetic"
   ctx.fillStyle = "#fcf4e2"
   ctx.font = `500 56px ${serif}`
-  ctx.fillText("Un mundo posible", 54, MAP + 86)
+  ctx.fillText(t("Un mundo posible", "A possible world"), 54, MAP + 86)
   const { mountains, rivers, sea } = plan.choice
   const names = plan.removed.map((code) => lab.atlas.countries[code]?.name ?? code)
-  const list = new Intl.ListFormat("es", { type: "conjunction" })
+  const list = new Intl.ListFormat(locale, { type: "conjunction" })
   const text = [
-    ["Sin montañas", "Con montañas", "Con montañas como murallas"][mountains] +
-      [", sin ríos", ", con ríos"][rivers] +
-      [" y con el mar como barrera.", " y con el mar como camino."][sea],
-    names.length ? `Sin ${list.format(names)}.` : "",
-    plan.founded.length ? `Con ${list.format(plan.founded.map((f) => f.name))}.` : "",
-    `Reaparece el ${percent(verdict.share)} de las fronteras de hoy.`,
+    [
+      t("Sin montañas", "Without mountains"),
+      t("Con montañas", "With mountains"),
+      t("Con montañas como murallas", "With mountains as walls"),
+    ][mountains] +
+      [t(", sin ríos", ", without rivers"), t(", con ríos", ", with rivers")][rivers] +
+      [
+        t(" y con el mar como barrera.", " and with the sea as a barrier."),
+        t(" y con el mar como camino.", " and with the sea as a highway."),
+      ][sea],
+    names.length ? t(`Sin ${list.format(names)}.`, `Without ${list.format(names)}.`) : "",
+    plan.founded.length
+      ? t(
+          `Con ${list.format(plan.founded.map((f) => f.name))}.`,
+          `With ${list.format(plan.founded.map((f) => f.name))}.`,
+        )
+      : "",
+    t(
+      `Reaparece el ${percent(verdict.share)} de las fronteras de hoy.`,
+      `${percent(verdict.share)} of today’s borders reappear.`,
+    ),
   ]
   ctx.font = `560 28px ${sans}`
   ctx.fillStyle = "#dbe3ee"
@@ -151,7 +174,10 @@ export async function worldcard(globe: Globe, lab: Lab) {
   ctx.font = `560 19px ${sans}`
   ctx.fillStyle = "#9eabc0"
   ctx.fillText(
-    "Simulación de Orbe · Relieve NOAA ETOPO · NASA Blue Marble · Natural Earth",
+    t(
+      "Simulación de Orbe · Relieve NOAA ETOPO · NASA Blue Marble · Natural Earth",
+      "Orbe simulation · NOAA ETOPO relief · NASA Blue Marble · Natural Earth",
+    ),
     54,
     H - 40,
     W - 360,
@@ -159,6 +185,6 @@ export async function worldcard(globe: Globe, lab: Lab) {
   ctx.textAlign = "right"
   ctx.font = `600 25px ${sans}`
   ctx.fillStyle = "#efca91"
-  ctx.fillText(location.host || "Orbe", W - 54, H - 40)
+  ctx.fillText(location.host || same("Orbe"), W - 54, H - 40)
   return encode(canvas)
 }

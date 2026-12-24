@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts"
 import { clamp, mix, smooth } from "./geo.ts"
 
 export type Voice =
@@ -23,6 +24,8 @@ export type Part = Voice | "halo" | "pedal" | "swell" | "impact"
 type Phrase = [roots: string, melody: string]
 type Passage = [phrase: number, from: number, to: number, lead?: Voice]
 type Theme = {
+  /** The recording in public/music, whatever the language. */
+  file: string
   name: string
   texture: "overture" | "ripples" | "ascent" | "glass" | "ostinato" | "reprise"
   prelude?: [Voice, Voice]
@@ -44,7 +47,8 @@ const major = [0, 2, 4, 5, 7, 9, 11],
 // The pattern is relative to each chord. The tune is anchored to the tonic.
 export const themes: Theme[] = [
   {
-    name: "La primera luz",
+    file: "la-primera-luz",
+    name: t("La primera luz", "First Light"),
     texture: "overture",
     prelude: ["horn", "cello"],
     tonic: 50,
@@ -69,7 +73,8 @@ export const themes: Theme[] = [
     ],
   },
   {
-    name: "El río de jade",
+    file: "el-rio-de-jade",
+    name: t("El río de jade", "The Jade River"),
     texture: "ripples",
     tonic: 48,
     scale: major,
@@ -93,7 +98,8 @@ export const themes: Theme[] = [
     ],
   },
   {
-    name: "Tierras altas",
+    file: "tierras-altas",
+    name: t("Tierras altas", "High Country"),
     texture: "ascent",
     prelude: ["cello", "horn"],
     tonic: 47,
@@ -118,7 +124,8 @@ export const themes: Theme[] = [
     ],
   },
   {
-    name: "La piel del hielo",
+    file: "la-piel-del-hielo",
+    name: t("La piel del hielo", "The Skin of the Ice"),
     texture: "glass",
     prelude: ["violin", "flute"],
     tonic: 53,
@@ -143,7 +150,8 @@ export const themes: Theme[] = [
     ],
   },
   {
-    name: "Los continentes se mueven",
+    file: "los-continentes-se-mueven",
+    name: t("Los continentes se mueven", "The Continents Are Moving"),
     texture: "ostinato",
     prelude: ["viola", "cello"],
     tonic: 45,
@@ -177,7 +185,8 @@ export const themes: Theme[] = [
     ],
   },
   {
-    name: "Más allá del horizonte",
+    file: "mas-alla-del-horizonte",
+    name: t("Más allá del horizonte", "Beyond the Horizon"),
     texture: "reprise",
     prelude: ["clarinet", "viola"],
     tonic: 50,
@@ -224,23 +233,22 @@ export function landscapeSound({ range, lat, height, moving, hour = 15, surface 
   const flight = Number(moving)
   const name =
     orbit > 0.58
-      ? "Órbita"
+      ? t("Órbita", "Orbit")
       : ice > 0.7
-        ? "Hielos"
+        ? t("Hielos", "Ice")
         : peaks > 0.3
-          ? "Montaña"
+          ? t("Montaña", "Mountains")
           : water > 0.5
-            ? "Agua"
+            ? t("Agua", "Water")
             : Math.abs(lat) < 23.5
-              ? "Trópicos"
-              : "Tierra"
+              ? t("Trópicos", "Tropics")
+              : t("Tierra", "Land")
   return { orbit, water, peaks, ice, flight, night, name }
 }
 
 export const barSeconds = (s: Theme) => (s.pattern.length * 30) / s.tempo
 export const duration = (s: Theme) => barSeconds(s) * s.form.length * 8
-export const recording = (s: Theme) =>
-  s.name.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll(" ", "-") + ".mp3"
+export const recording = (s: Theme) => s.file + ".mp3"
 
 export type Note = {
   part: Part

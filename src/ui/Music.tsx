@@ -13,6 +13,7 @@ import {
   VolumeX,
   Wind,
 } from "lucide-react"
+import { same, t } from "../i18n"
 import { Orchestra } from "../audio"
 import { Close, IconButton, readStored, store } from "./common"
 import { themes, duration, landscapeSound, recording } from "../score"
@@ -59,7 +60,7 @@ export function Music({
       setSeconds(Math.floor(score.current?.progress ?? 0))
       const here = source.current()
       const { name } = landscapeSound(here)
-      setTerrain(here.moving ? "En vuelo · " + name : name)
+      setTerrain(here.moving ? t("En vuelo · ", "In flight · ") + name : name)
     }
     refresh()
     const timer = setInterval(refresh, 450)
@@ -73,7 +74,7 @@ export function Music({
       .environment(v)
       .catch(() => {
         setAmbience(0)
-        notify("No se pudo iniciar el ambiente.")
+        notify(t("No se pudo iniciar el ambiente.", "The ambient sound could not start."))
       })
   }
   const toggle = async () => {
@@ -90,7 +91,12 @@ export function Music({
       await player().play(v)
       setPlaying(true)
     } catch {
-      notify("No se pudo iniciar la música. Inténtalo de nuevo.")
+      notify(
+        t(
+          "No se pudo iniciar la música. Inténtalo de nuevo.",
+          "The music could not start. Please try again.",
+        ),
+      )
     } finally {
       setLoading(false)
     }
@@ -119,7 +125,7 @@ export function Music({
     <div className="music-control">
       <button
         className={"music-button glass " + (playing || ambience ? "playing" : "")}
-        aria-label="Música"
+        aria-label={t("Música", "Music")}
         aria-expanded={open}
         onClick={() => {
           if (!open && !score.current) void toggle()
@@ -135,20 +141,24 @@ export function Music({
             ))}
           </span>
         )}
-        <span className="music-label">Música</span>
+        <span className="music-label">{t("Música", "Music")}</span>
       </button>
       {open && (
-        <section className="popover music-pop glass" aria-label="Reproductor">
+        <section className="popover music-pop glass" aria-label={t("Reproductor", "Player")}>
           <div className="pop-title">
-            <span className="eyebrow">Música de Orbe</span>
+            <span className="eyebrow">{t("Música de Orbe", "Music from Orbe")}</span>
             <a
               className="piece-mp3"
               href={"./music/" + recording(theme)}
               download={theme.name + " · Orbe.mp3"}
-              aria-label={"Descargar la grabación de " + theme.name + " en MP3"}
-              title="Descargar una interpretación grabada"
+              aria-label={
+                t("Descargar la grabación de ", "Download the recording of ") +
+                theme.name +
+                t(" en MP3", " as an MP3")
+              }
+              title={t("Descargar una interpretación grabada", "Download a recorded performance")}
             >
-              <Download size={14} aria-hidden /> MP3
+              <Download size={14} aria-hidden /> {same("MP3")}
             </a>
             <Close onClick={close} />
           </div>
@@ -162,7 +172,7 @@ export function Music({
             <h3>{theme.name}</h3>
             <ChevronDown size={16} aria-hidden />
             <select
-              aria-label="Elegir pieza"
+              aria-label={t("Elegir pieza", "Choose a piece")}
               disabled={loading}
               value={index}
               onChange={(e) => step(Number(e.currentTarget.value) - index)}
@@ -177,7 +187,7 @@ export function Music({
           <div className="piece-position">
             <time>{clock(seconds)}</time>
             <input
-              aria-label="Posición de la pieza"
+              aria-label={t("Posición de la pieza", "Position in the piece")}
               aria-valuetext={clock(seconds)}
               type="range"
               min="0"
@@ -193,11 +203,16 @@ export function Music({
             <time>{clock(end)}</time>
           </div>
           <div className="play-controls">
-            <IconButton label="Pieza anterior" tip="none" disabled={loading} onClick={() => step(-1)}>
+            <IconButton
+              label={t("Pieza anterior", "Previous piece")}
+              tip="none"
+              disabled={loading}
+              onClick={() => step(-1)}
+            >
               <SkipBack size={16} />
             </IconButton>
             <IconButton
-              label={playing ? "Pausar música" : "Reproducir música"}
+              label={playing ? t("Pausar música", "Pause music") : t("Reproducir música", "Play music")}
               tip="none"
               className="play"
               disabled={loading}
@@ -211,13 +226,18 @@ export function Music({
                 <Play fill="currentColor" />
               )}
             </IconButton>
-            <IconButton label="Pieza siguiente" tip="none" disabled={loading} onClick={() => step(1)}>
+            <IconButton
+              label={t("Pieza siguiente", "Next piece")}
+              tip="none"
+              disabled={loading}
+              onClick={() => step(1)}
+            >
               <SkipForward size={16} />
             </IconButton>
           </div>
           <div className="volume">
             <IconButton
-              label={volume ? "Silenciar" : "Activar sonido"}
+              label={volume ? t("Silenciar", "Mute") : t("Activar sonido", "Unmute")}
               tip="none"
               onClick={() => volumeTo(volume ? 0 : previous.current)}
             >
@@ -228,11 +248,11 @@ export function Music({
               min="0"
               max="1"
               step=".01"
-              aria-label="Volumen"
+              aria-label={t("Volumen", "Volume")}
               value={volume}
               onChange={(e) => volumeTo(Number(e.currentTarget.value))}
             />
-            <IconButton label="Volumen máximo" tip="none" onClick={() => volumeTo(1)}>
+            <IconButton label={t("Volumen máximo", "Full volume")} tip="none" onClick={() => volumeTo(1)}>
               <Volume2 size={17} />
             </IconButton>
           </div>
@@ -240,24 +260,24 @@ export function Music({
             <div className="ambience-label">
               <button
                 type="button"
-                aria-label="Sonido ambiente"
+                aria-label={t("Sonido ambiente", "Ambient sound")}
                 aria-pressed={ambience > 0}
                 onClick={() => sound(ambience ? 0 : breeze.current)}
               >
-                <Wind size={16} /> Ambiente
+                <Wind size={16} /> {t("Ambiente", "Ambience")}
               </button>
-              <span>{ambience ? Math.round(ambience * 100) + " %" : "Apagado"}</span>
+              <span>{ambience ? Math.round(ambience * 100) + t(" %", "%") : t("Apagado", "Off")}</span>
             </div>
             <input
               type="range"
               min="0"
               max="1"
               step=".01"
-              aria-label="Volumen del ambiente"
+              aria-label={t("Volumen del ambiente", "Ambience volume")}
               value={ambience}
               onChange={(e) => sound(Number(e.currentTarget.value))}
             />
-            <small>Viento, oleaje y truenos lejanos</small>
+            <small>{t("Viento, oleaje y truenos lejanos", "Wind, waves and distant thunder")}</small>
           </div>
         </section>
       )}

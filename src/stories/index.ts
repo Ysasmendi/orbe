@@ -1,3 +1,5 @@
+import { t } from "../i18n.ts"
+import { prose } from "../prose.ts"
 import { normalize } from "../explore.ts"
 import type { Epoch } from "../epochs.ts"
 import { epochById, yearLabel } from "../epochs.ts"
@@ -21,6 +23,18 @@ export const stories = [
   colonies,
   destiny,
 ]
+
+if (prose)
+  for (const book of stories) {
+    const { stops, ...text } = prose.stories[book.id] ?? { stops: {} }
+    Object.assign(book, text)
+    for (const stop of book.stops) {
+      if (stops[stop.id]) [stop.place, stop.title, stop.text] = stops[stop.id]
+      stop.date = prose.date(stop.date)
+      if (stop.focus)
+        stop.focus = { ...stop.focus, caption: prose.captions[stop.focus.caption] ?? stop.focus.caption }
+    }
+  }
 
 export function overview(book: Story) {
   // Seville, Potosí and Manila span more than a hemisphere. For this
@@ -135,17 +149,22 @@ const index = stories.map((book) => ({
   notes: book.stops.map((s) => normalize([s.place, s.text, s.focus?.caption].join(" "))),
 }))
 
+const fillers = t(
+  ["la", "de", "las", "el", "los", "del", "en", "un", "y"],
+  ["the", "of", "in", "a", "an", "and", "de", "la", "el"],
+)
 export function searchHistory(query: string) {
   const key = normalize(query)
   const results: HistoricalResult[] = []
   if (key.length < 2) return results
-  const calendar = /^(?:mapa (?:de )?)?(\d{1,4})(?: ?([ad]) ?c)?$/.exec(key)
+  // "Mapa de 500 a. C.", "500 BC", "AD 100" or "map of 1492".
+  const calendar =
+    /^(?:mapa (?:de )?|map (?:of |for )?)?(?:ad )?(\d{1,4})(?: ?([ad]) ?c| ?(bce?|ad|ce))?$/.exec(key)
   const year = calendar
-    ? Number(calendar[1]) * (calendar[2] === "a" || query.trimStart().startsWith("-") ? -1 : 1)
+    ? Number(calendar[1]) *
+      (calendar[2] === "a" || calendar[3]?.startsWith("b") || query.trimStart().startsWith("-") ? -1 : 1)
     : undefined
-  const words = key
-    .split(" ")
-    .filter((w) => !["la", "de", "las", "el", "los", "del", "en", "un", "y"].includes(w))
+  const words = key.split(" ").filter((w) => !fillers.includes(w))
   if (!words.length) return results
   const matches = (s: string) =>
     words.every((w) => (" " + s + " ").includes(" " + w + (w.length < 3 || /^[ivx]+$/.test(w) ? " " : "")))
@@ -154,7 +173,7 @@ export function searchHistory(query: string) {
       results.push({
         id: "#tiempo/" + id,
         title: yearLabel(map.year) + " · " + map.name,
-        subtitle: map.regional ? "Mapa de EE. UU." : "Mapa mundial",
+        subtitle: map.regional ? t("Mapa de EE. UU.", "US map") : t("Mapa mundial", "World map"),
         history: map,
       })
     }
@@ -168,7 +187,7 @@ export function searchHistory(query: string) {
         id: storyLink(history),
         history,
         title: whole ? book.title : stop.place,
-        subtitle: whole ? "Relato · " + period(book) : book.title + " · " + stop.date,
+        subtitle: whole ? t("Relato · ", "Story · ") + period(book) : book.title + " · " + stop.date,
       })
     }
     // A year can contain multiple stops even within a single book.
