@@ -53,6 +53,21 @@ Pulsa [**Mundos**](https://orbe.jaimedelatorre.com/#mundo) y las fronteras de ho
 
 Con las reglas iniciales reaparece cerca del 20 % de la longitud de las fronteras de hoy. En una Tierra sin montañas ni ríos sería el 15 %. La diferencia es mayor en las fronteras de montaña, que pasan del 13 % al 23 %. En las fluviales apenas cambia, del 22 % al 24 %. Es un juego con datos reales, no una prueba de por qué existe cada frontera. Las casillas miden unos 20 km y los costes son una elección de Orbe, tomada tras probar unas pocas combinaciones. Participan 188 países y territorios. Quedan fuera la Antártida y los más pequeños.
 
+## Láminas
+
+[**Láminas**](https://orbe.jaimedelatorre.com/#laminas) reúne seis mapas que cuentan una historia cada uno. Llevan un titular, tres cifras, lugares con fecha y una nota que explica el método y las fuentes.
+
+[![El telón de acero, de Lübeck a Trieste, con los lugares donde se cerró y se rompió](docs/laminas.jpg)](https://orbe.jaimedelatorre.com/#lamina/telon)
+
+- [Los países que duraron un suspiro](https://orbe.jaimedelatorre.com/#lamina/suspiro). Doce Estados que cayeron antes de cumplir tres años.
+- [El mundo que se amuralla](https://orbe.jaimedelatorre.com/#lamina/muros). Diez barreras que explican por qué hay 74 muros fronterizos.
+- [El telón que partió Europa en dos](https://orbe.jaimedelatorre.com/#lamina/telon). Ocho lugares donde se cerró, se cruzó y se rompió.
+- [Una de cada cuatro es una recta](https://orbe.jaimedelatorre.com/#lamina/rectas). Las fronteras de África que siguen una regla sobre el papel.
+- [Un solo terremoto soltó la cuarta parte](https://orbe.jaimedelatorre.com/#lamina/sacudida). La energía de los 219 mayores terremotos desde 1900.
+- [La plata que dio la vuelta al mundo](https://orbe.jaimedelatorre.com/#lamina/plata). De Potosí a Cantón por los dos océanos.
+
+Toca un lugar para leer qué pasó y vuela hasta él en el globo. El botón de descarga guarda la lámina como un póster de 2048 píxeles de ancho. El enlace conserva la lámina y el lugar abierto.
+
 ## Diez relatos, cien paradas
 
 Abre [**Relatos**](https://orbe.jaimedelatorre.com/#relatos) para seguir una historia sobre el globo. Elige un número, pulsa el nombre del lugar o avanza con las flechas de la ficha. **Ruta** aleja la cámara para situar las paradas. En el recorrido de la plata muestra la travesía de Cebú a Acapulco. La mira devuelve la cámara al lugar elegido. **Reproducir** avanza cada 30 segundos, se detiene cuando mueves el mapa y espera si cambias de pestaña.

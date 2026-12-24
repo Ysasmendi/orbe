@@ -17,7 +17,9 @@ Países y territorios, límites terrestres, hidrografía, costas y accidentes
 geográficos de las colecciones físicas y culturales a escala 1:10 millones.
 Se adaptan los polígonos y las líneas. Se seleccionan, traducen y agrupan
 lugares para la búsqueda. En «Mundos posibles», las capitales sirven de punto de
-partida y los ríos principales se convierten en una cuadrícula.
+partida y los ríos principales se convierten en una cuadrícula. En la lámina del
+telón de acero, los límites de los estados federados alemanes reconstruyen la
+frontera entre las dos Alemanias.
 https://www.naturalearthdata.com/
 https://www.naturalearthdata.com/about/terms-of-use/
 
