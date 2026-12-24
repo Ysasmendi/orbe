@@ -5,6 +5,7 @@ uniform vec3 coverCrop;
 uniform sampler2D weather;
 uniform float cloudOpacity;
 uniform bool contours;
+uniform float orbital;
 uniform float lens;
 uniform sampler2D opticalMap;
 uniform sampler2D summitMap;
@@ -213,6 +214,7 @@ vec3 territories(vec3 colour,float ground){
   return colour+vec3(1.,.82,.52)*wave*ground*.62;
 }
 
+//#orbit
 void main() {
   vec3 normal=normalize(vNormal);
   vec3 ray=cameraPosition-vWorld;
@@ -341,6 +343,11 @@ void main() {
   }
   if(worldFront>=0.)color=territories(color,1.-waterMask);
   if(pastMix>=0.)color=centuries(color,1.-waterMask);
+  if(orbital>=1.){
+    gl_FragColor=vec4(throughAir(orbitSurface(color,normal,eye,sea,cloudOpacity),eye),1.);
+    return;
+  }
+  vec3 ground=color;
   float illumination=.21+.9*smoothstep(-.34,.83,sunlit);
   illumination=mix(illumination,.29+.73*day,localView*.93);
   illumination=mix(illumination,.25+.75*smoothstep(-.24,.39,sunlit),regional*.76);
@@ -384,6 +391,15 @@ void main() {
     vec3 haze=horizonColor(h,mu)*vec3(.53,.67,.95);
     if(relative>1.48)haze=mix(haze,clearAir(h,mu,skyElevation(-eye,up)),smoothstep(1.48,6.35,relative));
     color=mix(color,haze,clamp(fog,0.,1.));
+  }
+  if(lamps>0. && orbital<1.){
+    float dusk=(1.-smoothstep(-.1,.03,sunlit))*(1.-studio)*smoothstep(260.,1500.,distanceToTarget);
+    if(dusk>0.)color+=lampLight(vEarth,0.)*dusk*lamps*(1.-fog);
+  }
+  if(moon.w>.5)color*=adapted(moonShade(vWorld));
+  if(orbital>0.){
+    vec3 distant=throughAir(orbitSurface(ground,normal,eye,sea,cloudOpacity),eye);
+    color=mix(color,distant,orbital);
   }
   gl_FragColor=vec4(color,1.);
 }

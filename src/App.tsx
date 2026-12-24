@@ -12,6 +12,7 @@ import {
 } from "react"
 import {
   ArrowLeft,
+  SunMoon,
   Bookmark,
   Check,
   CircleHelp,
@@ -43,6 +44,9 @@ import { Lab } from "./worlds/lab"
 import { cleanName, firstPlan, readPlan } from "./worlds/plan"
 import type { Plan } from "./worlds/plan"
 import { Foundation, WorldBar, WorldPanel } from "./ui/Worlds"
+import { SkyPanel } from "./ui/Sky"
+import { skyText } from "./sky/text"
+import type { Moment, SkyClock } from "./sky/clock"
 import { Globe } from "./globe/engine"
 import { raster } from "./globe/tiles"
 import type { Pixels } from "./globe/tiles"
@@ -56,6 +60,7 @@ import { SearchBox, Catalog, tabs } from "./ui/Explore"
 import type { CatalogStart, Tab } from "./ui/Explore"
 import { Details } from "./ui/Details"
 import { Help } from "./ui/Help"
+import { FirstVisit } from "./ui/FirstVisit"
 import { Music } from "./ui/Music"
 import { atRest } from "./score"
 
@@ -105,6 +110,7 @@ async function loadMaterials(globe: Globe) {
   const red = ({ w, h, rgba }: Pixels) => Uint8Array.from({ length: w * h }, (_, i) => rgba[i * 4])
   return { origins, materials: { w: relief.w, h: relief.h, height: red(relief), river: red(rivers) } }
 }
+const qualityOf = (level: unknown) => ({ lite: level === 0, ultra: level === 2 })
 const PlateRoom = lazy(() => import("./ui/Plates").then((m) => ({ default: m.PlateRoom })))
 const quiet = () => () => {}
 // The time machine only downloads when somebody opens history.
@@ -137,6 +143,7 @@ export default function App() {
       ...initialLayers,
       prominence: reliefLevels.find(({ value }) => value === saved)?.value ?? initialLayers.prominence,
       motion: !matchMedia("(prefers-reduced-motion: reduce)").matches,
+      ...qualityOf(readStored<unknown>("quality", 1)),
     }
   })
   const cycle = layers.cycle
@@ -145,6 +152,11 @@ export default function App() {
     setLayers((prev) => ({ ...prev, cycle: v }))
   }
   const [spin, setSpin] = useState(false)
+  // The first minute hides every control and shows the lines step by step.
+  const [welcome, setWelcome] = useState<{ lines: boolean; pair?: string } | undefined>(() =>
+    location.hash || readStored("visited", false) ? undefined : { lines: true },
+  )
+  const welcomePick = useRef<((s?: Selection) => void) | undefined>(undefined)
   const [tour, setTour] = useState(false)
   const [display, setDisplay] = useState<"visible" | "hidden" | "panorama">("visible")
   const hidden = display !== "visible"
@@ -176,6 +188,8 @@ export default function App() {
   )
   const [attempts, setAttempts] = useState(savedAttempts)
   const [lab, setLab] = useState<Lab>()
+  const [sky, setSky] = useState<SkyClock>()
+  const skyRequest = useRef(0)
   const [site, setSite] = useState<Position>()
   const onSettle = useRef<(place?: Position) => void>(() => {})
   const ownLine = useRef<Point[] | undefined>(undefined)
@@ -215,6 +229,11 @@ export default function App() {
         interrupt()
         grabbed.current()
       },
+      slow: () => {
+        setLayers((prev) => ({ ...prev, lite: true, ultra: false }))
+        store("quality", 0)
+        notify(skyText.slow)
+      },
     }))
     let mounted = true
     const loadData = async () => {
@@ -249,17 +268,19 @@ export default function App() {
   useEffect(() => {
     map.current?.styleMap(
       {
-        enabled: enabled && !panoramic,
+        enabled: enabled && !panoramic && welcome?.lines !== false,
         shown,
         byOrigin,
         selection: epoch
           ? undefined
           : expedition
             ? { kind: "border", id: expedition.course.border.pair }
-            : forMap(target),
+            : welcome?.pair
+              ? { kind: "border", id: welcome.pair }
+              : forMap(target),
         relief: layers.relief || panoramic,
         overlay:
-          tracer || lab || expedition || panoramic
+          tracer || lab || sky || expedition || panoramic
             ? undefined
             : from
               ? { ...overlay, pin: from.mark }
@@ -270,7 +291,7 @@ export default function App() {
         : tracer || lab
           ? { ...layers, clouds: false }
           : layers,
-      (sheet || !!scene || !!tracer || !!lab || !!age) && !hidden,
+      (sheet || !!scene || !!tracer || !!lab || !!age || !!sky || !!welcome) && !hidden,
       spin,
     )
   }, [
@@ -289,6 +310,8 @@ export default function App() {
     tracer,
     lab,
     age,
+    sky,
+    welcome,
     from,
   ])
 
@@ -472,6 +495,7 @@ export default function App() {
     })
   }, [lab])
   onSettle.current = (place) => {
+    if (sky && !hidden && !panel) return sky.mark(place)
     if (!lab || hidden || panel) return
     const { founding, busy, nations } = lab.snapshot()
     if (busy) return
@@ -511,6 +535,60 @@ export default function App() {
     globe.fly({ ...place, span: Math.max(900, (place.span ?? 1200) * 1.25) }, 0)
   }
 
+  function stopSky() {
+    skyRequest.current++
+    if (!sky) return
+    map.current?.watchSky()
+    setSky(undefined)
+  }
+  // The astronomy arrives the first time that somebody opens the sky.
+  async function startSky(hash = "#cielo") {
+    const globe = map.current
+    if (!globe) return
+    interrupt()
+    stopExpedition()
+    close()
+    world.reset()
+    setHover(undefined)
+    setDisplay("visible")
+    setTarget(undefined)
+    setTrail([])
+    setHash(hash)
+    const request = ++skyRequest.current
+    try {
+      const { SkyClock, readSky } = await import("./sky/clock")
+      if (request !== skyRequest.current) return
+      const { time, view } = readSky(hash)
+      const next = new SkyClock(time)
+      globe.watchSky(next)
+      globe.rig.sheet = true
+      setSky(next)
+      if (view) globe.rig.move({ ...view, tilt: 0, bearing: 0 })
+      else if (globe.rig.pose.range < 12500)
+        globe.rig.move({ ...globe.rig.pose, range: 23500, tilt: 0, bearing: 0 })
+    } catch {
+      if (request !== skyRequest.current) return
+      notify(skyText.failed)
+      changeHash()
+    }
+  }
+  function visitMoment(moment?: Moment) {
+    const globe = map.current
+    if (!sky || !globe) return
+    if (!moment) return sky.now()
+    const eclipse = moment.kind === "total" || moment.kind === "annular"
+    sky.mark(undefined)
+    // Start before the peak so that the shadow can be seen crossing the map.
+    sky.set(moment.time - (eclipse && !globe.rig.reducedMotion ? 50 * 60000 : 0))
+    sky.play(!globe.rig.reducedMotion, moment.pace)
+    globe.rig.move({ ...moment.view, tilt: 0, bearing: 0 })
+  }
+  function shareSky() {
+    if (!sky || !map.current) return
+    const link = sky.link(map.current.rig.pose)
+    setHash(link)
+    void writeClipboard(new URL(link, location.href).href, skyText.copied)
+  }
   function showPlate(spot: PlateSpot) {
     interrupt()
     close()
@@ -552,6 +630,7 @@ export default function App() {
   function stopExpedition() {
     stopTrace()
     stopWorld()
+    stopSky()
     const globe = map.current
     if (globe?.expedition) {
       globe.expedition = undefined
@@ -567,6 +646,7 @@ export default function App() {
     interrupt()
     stopTrace()
     stopWorld()
+    stopSky()
     close()
     world.reset()
     setShown(types)
@@ -729,7 +809,7 @@ export default function App() {
   // Keep the focus and the comparison in links copied from the address bar
   // as well as in those copied with the share button.
   useEffect(() => {
-    if (epoch) setHash(timeHash(epoch))
+    if (epoch && !welcome) setHash(timeHash(epoch))
   }, [epoch, scene, age, world.compare, world.spot])
   // Update address-bar links after manual camera changes as well. Limit
   // history writes while panning and leave a new deep link untouched.
@@ -825,6 +905,7 @@ export default function App() {
     if (panoramic) setDisplay("visible")
     setShown(types)
     map.current?.rig.reset()
+    map.current?.relight()
   }
 
   function panorama(place: Panorama) {
@@ -857,6 +938,7 @@ export default function App() {
     if (!hidden && !panel) find(item)
   }
   onPick.current = (s) => {
+    if (welcome) return welcomePick.current?.(s)
     if (hidden || panel || tracer || !atlas) return
     if (s) visit(s)
     else if (!epoch) dismiss()
@@ -875,6 +957,11 @@ export default function App() {
     const place = panoramas.find((item) => hash === "#relieve/" + item.id)
     if (place) return panorama(place)
     if (panoramic) setDisplay("visible")
+    if (hash === "#bienvenida") {
+      startWelcome()
+      return setHash(hash)
+    }
+    setWelcome(undefined)
     if (hash === "#relatos") {
       interrupt()
       stopExpedition()
@@ -903,6 +990,7 @@ export default function App() {
       return
     }
     if (hash.startsWith("#traza/") && startTrace(key, values)) return
+    if (hash === "#cielo" || hash.startsWith("#cielo/")) return void startSky(hash)
     if (hash === "#mundo" || hash.startsWith("#mundo/")) return startWorld(readPlan(hash, known))
     if (hash.startsWith("#capa/") && groupKeys.includes(key as Group) && values) {
       collection(key as Group)
@@ -995,6 +1083,25 @@ export default function App() {
     }
     setCatalog(start)
     setPanel("catalog")
+  }
+
+  function startWelcome() {
+    dismiss()
+    setDisplay("visible")
+    setShown(types)
+    setByOrigin(false)
+    setEnabled(true)
+    setHover(undefined)
+    setWelcome({ lines: true })
+    map.current?.rig.reset()
+  }
+  function leaveWelcome(link?: string) {
+    store("visited", true)
+    setWelcome(undefined)
+    world.reset()
+    if (location.hash === "#bienvenida") changeHash()
+    if (link) launch(link)
+    else map.current?.rig.reset()
   }
 
   /** Open anything by its address, even the one already in the address bar. */
@@ -1108,6 +1215,10 @@ export default function App() {
   function changeLayer<K extends keyof Layers>(key: K, value: Layers[K]) {
     if (key === "prominence") store("prominence", value)
     if (key === "hour") {
+      if (sky) {
+        stopSky()
+        changeHash()
+      }
       setCycle(false)
       if (target?.kind === "chapter" && location.hash.startsWith(linkOf(target) + "/")) changeHash(target)
     }
@@ -1130,13 +1241,21 @@ export default function App() {
       }
       if (e.metaKey || e.ctrlKey || e.altKey || isDialog) return
       const k = e.key.toLowerCase()
+      if (welcome) {
+        if (k === "escape") leaveWelcome()
+        else if (e.key.startsWith("Arrow") && e.target !== view.current) {
+          e.preventDefault()
+          view.current?.dispatchEvent(new KeyboardEvent("keydown", { key: e.key, shiftKey: e.shiftKey }))
+        }
+        return
+      }
       if (k === "escape") {
         if (hidden) hide()
         else if (panel) close()
         else if (tracer) leaveTrace()
         else if (site) setSite(undefined)
         else if (lab?.snapshot().founding) lab.setFounding(false)
-        else if (lab) dismiss()
+        else if (lab || sky) dismiss()
         else if (expedition) finishFlight()
         else if (scene && epoch) time(epoch)
         else if (age) setAge(undefined)
@@ -1148,6 +1267,11 @@ export default function App() {
       if (lab && k === " " && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault()
         lab.play()
+        return
+      }
+      if (sky && k === " " && !(e.target instanceof HTMLButtonElement)) {
+        e.preventDefault()
+        sky.play(!sky.snapshot().playing)
         return
       }
       if (expedition && k === " " && !(e.target instanceof HTMLButtonElement)) {
@@ -1206,11 +1330,13 @@ export default function App() {
         (sheet || traced ? " has-detail" : "") +
         (tracer ? " trace-mode" : "") +
         (lab ? " realm-mode" : "") +
+        (sky ? " sky-mode" : "") +
         (epoch ? " history-mode" : "") +
         (scene ? " story-mode" : "") +
         (age ? " age-mode" : "") +
         (expedition ? " on-flight" : "") +
         (hidden ? " cinema" : "") +
+        (welcome ? " welcoming" : "") +
         (layers.motion ? " moving" : "") +
         (panel === "search" ? " searching" : "") +
         (pose.range < 12500 ? " local" : "") +
@@ -1253,7 +1379,7 @@ export default function App() {
           EOxCloudless · Sentinel-2 2016{edition && " · Copernicus " + edition}
         </a>
       )}
-      <div className="interface" inert={hidden}>
+      <div className="interface" inert={hidden || !!welcome}>
         <header>
           <button className="brand" aria-label="Orbe, vista inicial" onClick={home}>
             <img src="./orbe.svg" alt="" />
@@ -1280,6 +1406,14 @@ export default function App() {
               where={() => ({ ...(map.current?.soundscape() ?? atRest), year: epoch?.year })}
               notify={notify}
             />
+            <IconButton
+              label={skyText.title}
+              className="round glass sky-btn"
+              aria-pressed={!!sky}
+              onClick={() => (sky ? dismiss() : void startSky())}
+            >
+              <SunMoon size={19} />
+            </IconButton>
             <IconButton
               label="Guardados"
               className="round glass saved-btn"
@@ -1312,6 +1446,11 @@ export default function App() {
           <Settings
             {...{ layers, hardware, spin, enabled, setEnabled, hide, cycle, setCycle, sunset }}
             range={pose.range}
+            sky={() => void startSky()}
+            setQuality={(level) => {
+              store("quality", level)
+              setLayers((prev) => ({ ...prev, ...qualityOf(level) }))
+            }}
             onClose={close}
             setLayer={changeLayer}
             setSpin={(v) => {
@@ -1321,7 +1460,7 @@ export default function App() {
             }}
           />
         )}
-        {!sheet && !expedition && !tracer && !lab && (
+        {!sheet && !expedition && !tracer && !lab && !sky && (
           <LayerDock
             state={world}
             open={panel === "layers"}
@@ -1411,6 +1550,19 @@ export default function App() {
               <WorldBar lab={lab} home={() => lab.change(firstPlan)} />
             )}
           </>
+        ) : sky ? (
+          <SkyPanel
+            sky={sky}
+            areas={map.current?.reach ?? []}
+            atlas={atlas}
+            centre={pose}
+            layers={layers}
+            setLayer={changeLayer}
+            layout={frameStory}
+            go={visitMoment}
+            share={shareSky}
+            close={dismiss}
+          />
         ) : expedition && atlas ? (
           <Flight
             key={expedition.course.border.pair}
@@ -1524,7 +1676,7 @@ export default function App() {
         <NavControls {...{ globe, home, pose, setPose, hardware }} />
         <Footer
           {...{ pose, hide, random }}
-          selected={sheet || !!epoch || !!expedition || !!tracer || !!lab}
+          selected={sheet || !!epoch || !!expedition || !!tracer || !!lab || !!sky}
           onlineIssue={localOnly}
           explore={() => openCatalog()}
           help={() => open("help")}
@@ -1587,6 +1739,21 @@ export default function App() {
         )}
         {(panel === "method" || panel === "help") && <Help method={panel === "method"} close={close} />}
       </div>
+      {welcome && (
+        <FirstVisit
+          atlas={loaded ? atlas : undefined}
+          {...{ globe, pose }}
+          pick={welcomePick}
+          lines={(lines, pair) => setWelcome({ lines, pair })}
+          time={(year) => {
+            world.setEpoch(year ? epochByYear.get(year) : undefined)
+            setWelcome({ lines: !year })
+          }}
+          layout={frameStory}
+          music={() => toggleMusic.current()}
+          leave={leaveWelcome}
+        />
+      )}
       {hidden && (
         <IconButton className="reveal round glass" tip="left" label="Mostrar controles" onClick={hide}>
           <Eye />
