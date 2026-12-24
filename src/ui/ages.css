@@ -65,6 +65,9 @@
   padding: 2px 0 2px 13px;
   border-left: 3px solid;
 }
+.age-story {
+  margin-bottom: 14px;
+}
 .age-date {
   display: block;
   font-size: 12px;

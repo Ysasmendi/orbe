@@ -369,7 +369,7 @@ function Film({
         </div>
       </div>
       <div aria-live="polite">
-        {current ? <Event event={current} look={lookAt(globe)} /> : <p className="prose">{epoch.story}</p>}
+        {current ? <Event event={current} look={lookAt(globe)} /> : <p className="prose age-story">{epoch.story}</p>}
       </div>
       <div className="mode-selector" role="group" aria-label={t("Velocidad", "Speed")}>
         {paces.map(({ label }, i) => (
