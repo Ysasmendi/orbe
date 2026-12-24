@@ -117,6 +117,9 @@ export class Globe {
   private last = 0
   private lastReport = 0
   private lastMove = 0
+  /** Milliseconds between the last picture and the frame after it. */
+  private frameCost = 0
+  private drawn = false
   private lastDraw = 0
   private lastPan = 0
   private clock = 0
@@ -505,9 +508,19 @@ export class Globe {
     // On a software GPU, drawing every small batch can stall the very
     // decoders feeding the view. Show progress, but keep the input path
     // immediate and present the final frame as soon as the queue drains.
+    // A machine that needs a second for each frame would do nothing else.
+    // Leave it three times as long to decode as it spends on drawing.
+    if (this.drawn) {
+      this.frameCost = elapsed
+      if (painter.lowPower) painter.tiles.patience = Math.min(8000, Math.max(1600, elapsed * 3))
+    }
+    this.drawn = false
     if (
       this.tilesChanged &&
-      (!this.ready || !painter.lowPower || !painter.tiles.previewing || now - this.lastDraw > 540)
+      (!this.ready ||
+        !painter.lowPower ||
+        !painter.tiles.previewing ||
+        now - this.lastDraw > Math.max(540, Math.min(6000, this.frameCost * 4)))
     ) {
       this.tilesChanged = false
       this.redraw()
@@ -569,6 +582,7 @@ export class Globe {
     if (detail !== this.lineDetail) this.dirty = true
     if (this.dirty || moved || drawWeather) {
       this.lastDraw = now
+      this.drawn = true
       this.prepare()
       // Resizing clears both canvases. Keep the previous frame until we can replace it.
       if (this.resizePending) this.resizeBuffers()
