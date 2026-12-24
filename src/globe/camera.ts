@@ -1,3 +1,4 @@
+import { same, t } from "../i18n.ts"
 import { HOME, R, RAD, angular, arc, clamp, geographic, mix, smooth, unit, wrap } from "../geo.ts"
 import type { Place, Position, Vector } from "../geo.ts"
 
@@ -18,9 +19,9 @@ export const defaultTilt = (range: number) =>
   18 * (1 - smooth(15, 1400, range)) + 29 * (1 - smooth(4200, 8500, range))
 
 export const reliefLevels = [
-  { name: "Real", value: 0 },
-  { name: "Atlas", value: 1 },
-  { name: "Intenso", value: 1.4 },
+  { name: t("Real", "True"), value: 0 },
+  { name: same("Atlas"), value: 1 },
+  { name: t("Intenso", "Dramatic"), value: 1.4 },
 ] as const
 // At continental scales a 3 km peak covers less than one pixel in profile.
 // Gradually enlarge the vertical axis, then ease back towards a round globe
@@ -36,9 +37,25 @@ export function reliefScale(range: number, prominence = 1) {
 }
 
 export const panoramas = [
-  { id: "europa", name: "Europa", lat: 47.15, lon: 9.42, range: 4560, tilt: 41, bearing: 3 },
-  { id: "andes", name: "Los Andes", lat: -19.3, lon: -70.75, range: 3190, tilt: 41, bearing: 40 },
-  { id: "himalaya", name: "El Himalaya", lat: 29.45, lon: 86.22, range: 2190, tilt: 42, bearing: -7 },
+  { id: "europa", name: t("Europa", "Europe"), lat: 47.15, lon: 9.42, range: 4560, tilt: 41, bearing: 3 },
+  {
+    id: "andes",
+    name: t("Los Andes", "The Andes"),
+    lat: -19.3,
+    lon: -70.75,
+    range: 3190,
+    tilt: 41,
+    bearing: 40,
+  },
+  {
+    id: "himalaya",
+    name: t("El Himalaya", "The Himalayas"),
+    lat: 29.45,
+    lon: 86.22,
+    range: 2190,
+    tilt: 42,
+    bearing: -7,
+  },
 ] as const
 export type Panorama = (typeof panoramas)[number]
 
@@ -416,6 +433,13 @@ export class CameraRig {
   orient(tilt = 0, bearing = 0) {
     if (tilt !== this.pose.tilt) this.tiltLock = true
     this.move({ ...this.pose, tilt, bearing }, 500)
+  }
+
+  /** Go to an exact view and keep its tilt when the zoom changes. */
+  show(pose: Pose) {
+    this.tiltLock = true
+    this.move(pose)
+    return this.flying!.to
   }
 
   move(target: Pose, duration?: number) {

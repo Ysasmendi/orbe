@@ -12,7 +12,7 @@ predominante de cada frontera. La geometría está simplificada y las distancias
 no tienen valor jurídico. La selección de territorios, líneas y nombres no
 implica reconocimiento ni adhesión a ninguna reivindicación de soberanía.
 
-Natural Earth · Datos de dominio público
+Natural Earth · Datos de dominio público, también los nombres de ciudades del estudio
 Países y territorios, límites terrestres, hidrografía, costas y accidentes
 geográficos de las colecciones físicas y culturales a escala 1:10 millones.
 Se adaptan los polígonos y las líneas. Se seleccionan, traducen y agrupan

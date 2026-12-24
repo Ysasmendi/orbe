@@ -16,6 +16,8 @@ import {
   Waypoints,
   X,
 } from "lucide-react"
+import { locale, t } from "../i18n"
+import { landformName } from "../names"
 import { categories, types, originTypes, origins } from "../atlas"
 import type { Atlas, Category } from "../atlas"
 import {
@@ -29,7 +31,6 @@ import {
   matchesTrace,
 } from "../explore"
 import type { Destination, Result, BorderFilter } from "../explore"
-import { t } from "../i18n"
 import { Close, Dialog, Stroke } from "./common"
 import { DiscoverIndex } from "./Discover"
 import { findFeatures } from "../discover"
@@ -46,11 +47,11 @@ export type Tab = "indice" | "viajes" | "fronteras" | "paises" | "paisajes" | "g
 export type CatalogStart = { tab: Tab; category?: BorderFilter }
 export const tabs: Record<Tab, string> = {
   indice: t("Índice", "Index"),
-  viajes: "Viajes",
-  fronteras: "Fronteras",
-  paises: "Países",
-  paisajes: "Paisajes",
-  guardados: "Guardados",
+  viajes: t("Viajes", "Journeys"),
+  fronteras: t("Fronteras", "Borders"),
+  paises: t("Países", "Countries"),
+  paisajes: t("Paisajes", "Landscapes"),
+  guardados: t("Guardados", "Saved"),
 }
 
 function ResultRow({
@@ -105,14 +106,16 @@ function findPanoramas(query: string): PanoramaOption[] {
   if (key.length < 3 && key !== "3d") return []
   return panoramas
     .filter(({ name }) => {
-      const tags = normalize(name + " en relieve 3D panoramas panorámicas").split(" ")
+      const tags = normalize(
+        name + t(" en relieve 3D panoramas panorámicas", " in 3D relief panoramas panoramic views"),
+      ).split(" ")
       return key.split(" ").every((word) => tags.some((tag) => tag.startsWith(word)))
     })
     .map((panorama) => ({
       id: "relieve-" + panorama.id,
       panorama,
       title: panorama.name,
-      subtitle: "Panorámica · Relieve 3D",
+      subtitle: t("Panorámica · Relieve 3D", "Panorama · 3D relief"),
     }))
 }
 
@@ -209,8 +212,8 @@ export function SearchBox({
         <Search size={19} />
         <input
           ref={ref}
-          aria-label="Buscar país o frontera"
-          placeholder="País, frontera, paisaje o fecha…"
+          aria-label={t("Buscar país o frontera", "Search for a country or border")}
+          placeholder={t("País, frontera, paisaje o fecha…", "Country, border, landscape or date…")}
           value={query}
           autoComplete="off"
           autoCorrect="off"
@@ -241,7 +244,7 @@ export function SearchBox({
         />
         {open ? (
           <button
-            aria-label="Cerrar búsqueda"
+            aria-label={t("Cerrar búsqueda", "Close search")}
             className="clear-search"
             onClick={(e) => {
               e.stopPropagation()
@@ -256,7 +259,9 @@ export function SearchBox({
       </div>
       {open && (
         <div className="suggestions glass">
-          <h3 className="eyebrow">{query.trim() ? "Resultados" : "Viajes sugeridos"}</h3>
+          <h3 className="eyebrow">
+            {query.trim() ? t("Resultados", "Results") : t("Viajes sugeridos", "Suggested journeys")}
+          </h3>
           <div role="listbox" id="suggestions" className="result-list">
             {suggestions.map((r, i) =>
               !("target" in r) ? (
@@ -299,10 +304,15 @@ export function SearchBox({
             )}
           </div>
           {!atlas || (historyBusy && !suggestions.length) ? (
-            <p className="empty-search">Cargando el atlas…</p>
+            <p className="empty-search">{t("Cargando el atlas…", "Loading the atlas…")}</p>
           ) : (
             suggestions.length === 0 && (
-              <p className="empty-search">Prueba con un país, una cordillera, un tratado o una fecha.</p>
+              <p className="empty-search">
+                {t(
+                  "Prueba con un país, una cordillera, un tratado o una fecha.",
+                  "Try a country, a mountain range, a treaty or a date.",
+                )}
+              </p>
             )
           )}
         </div>
@@ -334,7 +344,10 @@ export function Catalog({
   const [query, setQuery] = useState("")
   const landscapes = useMemo(() => Object.values(atlas.landscapes), [atlas])
   const forms = useMemo(
-    () => [...new Set(landscapes.map((p) => p.landform))].sort((a, b) => a.localeCompare(b, "es")),
+    () =>
+      [...new Set(landscapes.map((p) => p.landform))].sort((a, b) =>
+        landformName(a).localeCompare(landformName(b), locale),
+      ),
     [landscapes],
   )
   const search = useMemo(() => buildIndex(atlas), [atlas])
@@ -359,9 +372,13 @@ export function Catalog({
               if (filter.startsWith("origin-"))
                 return { ...result, type: b.origin, subtitle: origins[b.origin] }
               const first = b.sections.find((s) => matchesTrace(s.type, filter))!
-              return { ...result, type: first.type, subtitle: "Frontera · " + categories[first.type].label }
+              return {
+                ...result,
+                type: first.type,
+                subtitle: t("Frontera · ", "Border · ") + categories[first.type].label,
+              }
             })
-            .sort((a, b) => a.title.localeCompare(b.title, "es"))
+            .sort((a, b) => a.title.localeCompare(b.title, locale))
         : tab === "paises"
           ? atlas.names.map((c) => describe(atlas, { kind: "country", id: c.code }))
           : saved
@@ -385,15 +402,15 @@ export function Catalog({
     </>
   )
   return (
-    <Dialog title="Explorar el atlas" onClose={close} className="catalog">
+    <Dialog title={t("Explorar el atlas", "Explore the atlas")} onClose={close} className="catalog">
       <div className="dialog-heading">
-        <h2>Explorar</h2>
+        <h2>{t("Explorar", "Explore")}</h2>
         <button className="random-text" onClick={random}>
-          <Shuffle size={16} /> <span>Vuelo aleatorio</span>
+          <Shuffle size={16} /> <span>{t("Vuelo aleatorio", "Random flight")}</span>
         </button>
         <Close onClick={close} />
       </div>
-      <div className="tabs" role="group" aria-label="Colecciones">
+      <div className="tabs" role="group" aria-label={t("Colecciones", "Collections")}>
         {(Object.keys(tabs) as Tab[]).map((k) => (
           <button
             key={k}
@@ -413,49 +430,49 @@ export function Catalog({
           <label>
             <Search size={17} />
             <input
-              aria-label="Filtrar resultados"
+              aria-label={t("Filtrar resultados", "Filter results")}
               value={query}
               onChange={(e) => setQuery(e.currentTarget.value)}
               placeholder={
                 tab === "paises"
-                  ? "Buscar país o territorio"
+                  ? t("Buscar país o territorio", "Search for a country or territory")
                   : tab === "paisajes"
-                    ? "Buscar paisaje"
-                    : "Buscar frontera"
+                    ? t("Buscar paisaje", "Search for a landscape")
+                    : t("Buscar frontera", "Search for a border")
               }
             />
           </label>
           {tab === "paisajes" && (
             <select
-              aria-label="Accidente geográfico"
+              aria-label={t("Accidente geográfico", "Type of landform")}
               value={form}
               onChange={(e) => setForm(e.currentTarget.value)}
             >
-              <option value="">Todos los tipos</option>
+              <option value="">{t("Todos los tipos", "All types")}</option>
               {forms.map((k) => (
                 <option key={k} value={k}>
-                  {k}
+                  {landformName(k)}
                 </option>
               ))}
             </select>
           )}
           {tab === "fronteras" && (
             <select
-              aria-label="Tipo de frontera"
+              aria-label={t("Tipo de frontera", "Type of border")}
               value={filter}
               onChange={(e) => setFilter(e.currentTarget.value as typeof filter)}
             >
-              <option value="all">Todos los tipos</option>
-              <optgroup label="Por trazado">
-                <option value="natural">Naturales</option>
-                <option value="political">Políticas y trazadas</option>
+              <option value="all">{t("Todos los tipos", "All types")}</option>
+              <optgroup label={t("Por trazado", "By line")}>
+                <option value="natural">{t("Naturales", "Natural")}</option>
+                <option value="political">{t("Políticas y trazadas", "Political and drawn")}</option>
                 {types.map((k) => (
                   <option key={k} value={k}>
                     {categories[k].label}
                   </option>
                 ))}
               </optgroup>
-              <optgroup label="Por origen">
+              <optgroup label={t("Por origen", "By origin")}>
                 {originTypes.map((k) => (
                   <option key={k} value={"origin-" + k}>
                     {origins[k]}
@@ -486,11 +503,11 @@ export function Catalog({
                     key={place.id}
                     className="chapter panorama"
                     onClick={() => panorama(place)}
-                    aria-label={place.name + " en relieve"}
+                    aria-label={place.name + t(" en relieve", " in relief")}
                   >
                     <img src={"./places/relieve-" + place.id + ".webp"} alt="" decoding="async" />
                     <span className="chapter-region">
-                      <Mountain size={14} /> Relieve 3D
+                      <Mountain size={14} /> {t("Relieve 3D", "3D relief")}
                     </span>
                     <strong>{place.name}</strong>
                     <Maximize size={16} />
@@ -509,13 +526,15 @@ export function Catalog({
               {tab === "guardados" && saved.length === 0 ? (
                 <div className="empty-state">
                   <Bookmark />
-                  <h3>Tu colección de lugares</h3>
+                  <h3>{t("Tu colección de lugares", "Your collection of places")}</h3>
                   <p>
-                    Pulsa el marcador de una ficha para volver a ese país, frontera, paisaje o viaje desde
-                    aquí.
+                    {t(
+                      "Pulsa el marcador de una ficha para volver a ese país, frontera, paisaje o viaje desde aquí.",
+                      "Select the bookmark in any panel to return to that country, border, landscape or journey from here.",
+                    )}
                   </p>
                   <button onClick={() => setTab("viajes")}>
-                    Descubrir viajes <ArrowRight size={16} />
+                    {t("Descubrir viajes", "Discover journeys")} <ArrowRight size={16} />
                   </button>
                 </div>
               ) : (
@@ -523,12 +542,16 @@ export function Catalog({
                   {rows.slice(0, limit).map((r, i) => (
                     <ResultRow key={linkOf(r.target)} result={r} index={i} go={go} />
                   ))}
-                  {!rows.length && <p className="empty-search">Sin coincidencias para esta búsqueda.</p>}
+                  {!rows.length && (
+                    <p className="empty-search">
+                      {t("Sin coincidencias para esta búsqueda.", "Nothing matches this search.")}
+                    </p>
+                  )}
                 </div>
               )}
               {rows.length > limit && (
                 <button className="more-places" onClick={() => setLimit((n) => n + 60)}>
-                  Mostrar más
+                  {t("Mostrar más", "Show more")}
                 </button>
               )}
             </>
