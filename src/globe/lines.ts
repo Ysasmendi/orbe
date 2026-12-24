@@ -14,6 +14,8 @@ import { drawWorld } from "./worldmap.ts"
 import type { Lab } from "../worlds/lab.ts"
 import { drawQuest } from "./questmap.ts"
 import type { Sketch } from "../quest/sketch.ts"
+import { drawSky } from "./skymarks.ts"
+import type { SkyClock } from "../sky/clock.ts"
 
 type Knot = [number, number, number, number, number]
 
@@ -29,6 +31,7 @@ export type BorderStyle = {
   tracer?: Tracer
   world?: Lab
   quest?: Sketch
+  sky?: SkyClock
   relief: boolean
 }
 
@@ -199,6 +202,18 @@ export class Boundaries {
   }
 
   draw(atlas: Atlas | undefined, areas: Areas, view: Projection, tiles: TileCache, style: BorderStyle) {
+    this.drawBorders(atlas, areas, view, tiles, style)
+    if (style.sky)
+      drawSky(this.ctx, view, (points) => this.path(points, view, tiles, style.relief), style.sky)
+  }
+
+  private drawBorders(
+    atlas: Atlas | undefined,
+    areas: Areas,
+    view: Projection,
+    tiles: TileCache,
+    style: BorderStyle,
+  ) {
     const ctx = this.ctx
     const { enabled, shown, selection, hover, relief } = style
     ctx.clearRect(0, 0, view.width, view.height)
