@@ -82,9 +82,13 @@ import { useLayers } from "./ui/useLayers"
 import { collection, groups, groupKeys, planetLink } from "./layers"
 import { epochByYear, epochById, mapId } from "./epochs"
 import type { Epoch } from "./epochs"
+import type { Start as StudioStart } from "./studio/Studio"
+import { readLink } from "./studio/format"
+import type { Stage } from "./studio/stage"
 import type { Discovery, Group } from "./layers"
 import type { Point, Position } from "./geo"
 
+const Studio = lazy(() => import("./studio/Studio"))
 type WindowName =
   | "layers"
   | "settings"
@@ -199,6 +203,9 @@ export default function App() {
   const [sky, setSky] = useState<SkyClock>()
   const skyRequest = useRef(0)
   const [site, setSite] = useState<Position>()
+  const [studio, setStudio] = useState<StudioStart>()
+  const [stage, setStage] = useState<Stage>()
+  const [handled, setHandled] = useState(0)
   const onSettle = useRef<(place?: Position) => void>(() => {})
   const ownLine = useRef<Point[] | undefined>(undefined)
   const [plate, setPlate] = useState<PlateSpot>()
@@ -210,6 +217,7 @@ export default function App() {
     setSpin(false)
     setTour(false)
     play(false)
+    setHandled((n) => n + 1)
   }
 
   useEffect(() => {
@@ -273,8 +281,8 @@ export default function App() {
   useEffect(() => {
     map.current?.styleMap(
       {
-        enabled: enabled && !panoramic && welcome?.lines !== false,
-        shown,
+        enabled: stage ? stage.borders : enabled && !panoramic && welcome?.lines !== false,
+        shown: stage ? types : shown,
         byOrigin,
         selection: epoch
           ? undefined
@@ -284,8 +292,9 @@ export default function App() {
               ? { kind: "border", id: welcome.pair }
               : forMap(target),
         relief: layers.relief || panoramic,
-        overlay:
-          tracer || lab || film || sky || expedition || panoramic
+        overlay: stage
+          ? stage.overlay
+          : tracer || lab || film || sky || expedition || panoramic
             ? undefined
             : from
               ? { ...overlay, pin: from.mark }
@@ -293,10 +302,12 @@ export default function App() {
       },
       panoramic
         ? { ...layers, relief: true, clouds: false, contours: false, cycle: false, hour: 15 }
-        : tracer || lab || film
-          ? { ...layers, clouds: false }
-          : layers,
-      (sheet || !!scene || !!tracer || !!lab || !!film || !!sky || !!welcome) && !hidden,
+        : stage
+          ? { ...layers, clouds: false, hour: stage.hour }
+          : tracer || lab || film
+            ? { ...layers, clouds: false }
+            : layers,
+      (sheet || !!scene || !!tracer || !!lab || !!film || !!sky || !!stage || !!welcome) && !hidden,
       spin,
     )
   }, [
@@ -315,6 +326,7 @@ export default function App() {
     tracer,
     lab,
     film,
+    stage,
     sky,
     welcome,
     from,
@@ -643,6 +655,22 @@ export default function App() {
     setHash(link)
     void writeClipboard(new URL(link, location.href).href, skyText.copied)
   }
+  /** Open the studio on top of a clean globe. */
+  function openStudio(start: StudioStart) {
+    if (!map.current || !atlas) return notify("Cargando el atlas…")
+    interrupt()
+    stopExpedition()
+    close()
+    world.reset()
+    setHover(undefined)
+    setDisplay("visible")
+    setTarget(undefined)
+    setTrail([])
+    setByOrigin(false)
+    setPlate(undefined)
+    setFrom(undefined)
+    setStudio(start)
+  }
   function showPlate(spot: PlateSpot) {
     interrupt()
     close()
@@ -683,6 +711,7 @@ export default function App() {
   }
 
   function stopExpedition() {
+    setStudio(undefined)
     stopTrace()
     stopWorld()
     stopFilm()
@@ -989,7 +1018,7 @@ export default function App() {
   }
   onPick.current = (s) => {
     if (welcome) return welcomePick.current?.(s)
-    if (hidden || panel || tracer || !atlas) return
+    if (hidden || panel || tracer || studio || !atlas) return
     if (s) visit(s)
     else if (!epoch && !film) dismiss()
   }
@@ -1024,6 +1053,22 @@ export default function App() {
       return
     }
     const [root, key, values] = hash.split("/")
+    if (root === "#crear" || hash === "#historia")
+      return openStudio({ id: root === "#crear" ? key : undefined })
+    if (hash.startsWith("#historia/")) {
+      void readLink(hash).then((tale) => {
+        if (location.hash !== hash) return
+        if (tale) return openStudio({ tale, link: hash })
+        changeHash()
+        notify(
+          t(
+            "El enlace de la historia está incompleto o dañado",
+            "The link to the story is incomplete or damaged",
+          ),
+        )
+      })
+      return
+    }
     if (root === "#explorar" || root === "#capas" || root === "#musica") {
       dismiss()
       setDisplay("visible")
@@ -1286,7 +1331,8 @@ export default function App() {
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (plate) return
+      // The studio and the plates have their own keys.
+      if (studio || plate) return
       const isDialog =
         panel === "catalog" ||
         panel === "method" ||
@@ -1390,6 +1436,8 @@ export default function App() {
         (tracer ? " trace-mode" : "") +
         (lab ? " realm-mode" : "") +
         (film ? " film-mode" : "") +
+        (studio ? " studio-mode" : "") +
+        (stage ? " studio-open" : "") +
         (sky ? " sky-mode" : "") +
         (epoch ? " history-mode" : "") +
         (scene ? " story-mode" : "") +
@@ -1518,6 +1566,25 @@ export default function App() {
               close()
             }}
           />
+        )}
+        {studio && atlas && globe && (
+          <Suspense fallback={null}>
+            <Studio
+              start={studio}
+              globe={globe}
+              atlas={atlas}
+              pose={pose}
+              setStage={setStage}
+              setHash={setHash}
+              stopped={handled}
+              notify={notify}
+              copyText={writeClipboard}
+              close={() => {
+                setStudio(undefined)
+                changeHash()
+              }}
+            />
+          </Suspense>
         )}
         {!sheet && !expedition && !tracer && !lab && !film && !sky && (
           <LayerDock
