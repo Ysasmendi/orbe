@@ -82,6 +82,15 @@ Al final del texto hay fuentes y enlaces entre relatos. Desde [el té de Boston]
 
 En **Historia**, toca el mapa en Viena y cambia de 1914 a 1919 sin mover la cámara. **Comparar con hoy** añade las fronteras actuales en azul discontinuo sobre las antiguas en dorado. El enlace conserva la fecha, la cámara, la comparación y el punto elegido.
 
+Los territorios se tiñen sobre el relieve y cada estado lleva su nombre. Bajo la línea del tiempo hay cuatro herramientas.
+
+- [**Película**](https://orbe.jaimedelatorre.com/#pelicula) recorre 2500 años con 45 mapas y 151 guerras, tratados, uniones y derrumbes, cada uno con su fuente. El reloj corre entre dos mapas, pero las fronteras solo cambian cuando llega el siguiente. Orbe no dibuja formas intermedias.
+- [**Este lugar**](https://orbe.jaimedelatorre.com/#lugar/49.8400,24.0300) enumera todos los nombres que ha tenido un punto de la Tierra y los sucesos que hubo entre un mapa y otro.
+- [**Vidas**](https://orbe.jaimedelatorre.com/#vida/polonia/1650) sigue a un estado desde su primer mapa hasta el último, con la tierra que tuvo, la que ganó y la que perdió. Hay 31 vidas escritas y un buscador con todos los nombres.
+- [**Dos fechas**](https://orbe.jaimedelatorre.com/#fechas/1914/1919) pone dos mapas en el mismo globo, separados por una línea que se arrastra.
+
+Cada herramienta dice cuánto se puede confiar en el mapa que muestra. Las superficies son medidas aproximadas sobre una cuadrícula de un cuarto de grado y nunca comparan los mapas de 1871 y 1900, que vienen de fuentes distintas.
+
 Pulsa el año para elegir una fecha. La línea del tiempo incluye el atlas actual y dos series independientes. Las marcas indican mapas disponibles, con intervalos de tiempo desiguales.
 
 - **45 mapas mundiales** desde [500 a. C.](https://orbe.jaimedelatorre.com/#tiempo/-500) hasta 2019. Hasta 1871 son reconstrucciones aproximadas, con regiones culturales y lagunas. De 1900 a 2019 se utiliza el 31 de diciembre de los años elegidos, con una excepción, el 1 de junio de 1914.

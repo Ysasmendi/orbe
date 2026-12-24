@@ -1,4 +1,5 @@
 import type { Epoch } from "../epochs.ts"
+import { t } from "../i18n.ts"
 import { countryAt } from "../atlas.ts"
 import { clamp } from "../geo.ts"
 import type { Position } from "../geo.ts"
@@ -6,6 +7,7 @@ import { peek, snapshot as fetchMap } from "../layers.ts"
 import type { Snapshot } from "../layers.ts"
 import { beatsOf, maps, yearBetween } from "./beats.ts"
 import type { Beat } from "./beats.ts"
+import { kinds } from "./events.ts"
 import type { Happening } from "./events.ts"
 import type { Ledger, Subject } from "./ledger.ts"
 import { plain } from "./palette.ts"
@@ -14,9 +16,9 @@ import type { Paint, Sheet, Veil } from "./sheet.ts"
 
 export type Mode = "film" | "place" | "life" | "dates"
 export const paces = [
-  { label: "Despacio", event: 8000, map: 3000 },
-  { label: "Normal", event: 5000, map: 2200 },
-  { label: "Rápido", event: 1500, map: 1100 },
+  { label: t("Despacio", "Slow"), event: 8000, map: 3000 },
+  { label: t("Normal", "Normal"), event: 5000, map: 2200 },
+  { label: t("Rápido", "Fast"), event: 1500, map: 1100 },
 ] as const
 
 export type MachineState = {
@@ -107,6 +109,8 @@ export class Machine {
     if (!beat) return this.epoch?.year ?? 0
     return next ? yearBetween(beat.year, next.year, this.spent) : beat.year
   }
+  /** The date of the borders on the globe. */
+  mapYear = () => (this.reached() ?? this.epoch)?.year ?? 0
   /** How far the film has gone, from nought to one. */
   progress = () => (this.beats.length < 2 ? 0 : (this.at + this.spent) / (this.beats.length - 1))
 
@@ -116,6 +120,7 @@ export class Machine {
     this.epoch = epoch
     this.visible = visible && !!epoch?.year && !epoch.regional
     this.map = map
+    if (this.state.mode === "film" && this.visible && epoch !== this.reached()) this.wind(epoch)
     if (!this.visible) {
       if (!this.veil.a && !this.veil.b) return
       this.veil = { mix: 1 }
@@ -177,10 +182,16 @@ export class Machine {
       split: mode === "dates" ? this.line : undefined,
       subject: this.state.subject,
       ruler: this.state.ruler,
+      spot: this.state.spot,
       fade: this.veil.split === undefined ? this.veil.mix : 1,
     }
   }
-  mark = () => this.pulse && { event: this.pulse.event, t: clamp(this.pulse.age / PULSE, 0, 1) }
+  mark = () => {
+    const { pulse } = this
+    if (!pulse) return
+    const { lon, lat, kind } = pulse.event
+    return { lon, lat, color: kinds[kind].color, share: clamp(pulse.age / PULSE, 0, 1) }
+  }
 
   // Tools
 
@@ -228,6 +239,7 @@ export class Machine {
     if (spot === this.state.spot) return
     this.state = { ...this.state, spot }
     this.report({ ruler: this.rulerOf(this.state.otherMap) })
+    this.repaint()
   }
   private rulerOf(map?: Snapshot) {
     const { spot } = this.state
@@ -265,6 +277,10 @@ export class Machine {
     this.preload()
     this.watchers.forEach((f) => f())
     this.repaint()
+  }
+  /** The last map that the film has shown. */
+  private reached() {
+    for (let i = this.at; i >= 0; i--) if (this.beats[i]?.map) return this.beats[i].map
   }
   private preload() {
     const next = this.beats.slice(this.at + 1).find((b) => b.map)?.map

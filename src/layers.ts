@@ -71,6 +71,7 @@ export type Discovery = Place & {
   url: string
   trace?: Trace
 }
+import { fetchNames } from "./time/names.ts"
 export { closestEpoch, epochs, epochByYear } from "./epochs.ts"
 export type { Epoch } from "./epochs.ts"
 export type Snapshot = { year: number; regional?: true; areas: Areas; borders: Trace[] }
@@ -178,7 +179,10 @@ export async function snapshot(epoch: Epoch, signal?: AbortSignal) {
   if (!epochById.has(id) || !epoch.year) throw new Error("Fecha desconocida")
   let map = maps.get(id)
   if (!map) {
-    const raw = await load<Parameters<typeof unpackTime>[1]>("time-" + id, signal)
+    const [raw] = await Promise.all([
+      load<Parameters<typeof unpackTime>[1]>("time-" + id, signal),
+      fetchNames(),
+    ])
     if (signal?.aborted) throw signal.reason
     map = { ...unpackTime(epoch.year, raw), regional: epoch.regional }
   }

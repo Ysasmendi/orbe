@@ -4,7 +4,8 @@ import { happenings } from "./events.ts"
 import type { Happening } from "./events.ts"
 import { years } from "./ledger.ts"
 
-type Shape = { name: string; rings: string[]; box?: [number, number, number, number] }
+type Box = [number, number, number, number]
+type Shape = { name: string; rings: string[]; box?: Box }
 
 /** Every world map at once, still packed. Reading a point unpacks only the
  * outlines that surround it. */
@@ -21,8 +22,7 @@ export class Archive {
 
   at(year: number, { lon, lat }: Position) {
     for (const shape of this.maps.get(year) ?? []) {
-      shape.box ??= frame(shape.rings[0])
-      const [west, south, east, north] = shape.box
+      const [west, south, east, north] = (shape.box ??= frame(shape.rings[0]))
       if (lon < west || lon > east || lat < south || lat > north) continue
       const inside = (ring: string) => contains(decode(ring), lon, lat)
       if (inside(shape.rings[0]) && !shape.rings.slice(1).some(inside)) return shape.name
@@ -30,7 +30,7 @@ export class Archive {
   }
 }
 
-function frame(ring: string): Shape["box"] {
+function frame(ring: string): Box {
   let west = 180,
     south = 90,
     east = -180,

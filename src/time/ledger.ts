@@ -1,6 +1,7 @@
 import { epochs } from "../epochs.ts"
 import { lineageById, lineageOf, lineages } from "./lineages.ts"
 import type { Lineage } from "./lineages.ts"
+import { nameOf } from "./names.ts"
 import { palette, plain } from "./palette.ts"
 
 type Row = [year: number, area: number, lon?: number, lat?: number, room?: number]
@@ -72,7 +73,7 @@ export class Ledger {
     const lineage = lineageById.get(id)
     if (lineage) return { id, title: lineage.title, colour: lineage.colour, lineage }
     if (!this.lives.has(id)) return
-    return { id, title: id, colour: this.tint(id, [...this.lives.get(id)!.at.keys()][0]) }
+    return { id, title: nameOf(id), colour: this.tint(id, [...this.lives.get(id)!.at.keys()][0]) }
   }
   /** The most useful life for a name on a map. */
   subjectOf(name: string, year: number) {
@@ -132,9 +133,11 @@ export class Ledger {
       const at = plainText(title).indexOf(query)
       return at < 0 ? Infinity : at === 0 ? 0 : 1
     }
-    const curated = lineages.filter((l) => rank(l.title) < 2 || l.names.some((s) => rank(s.name) === 0))
+    const curated = lineages.filter(
+      (l) => rank(l.title) < 2 || l.names.some((s) => rank(nameOf(s.name)) === 0),
+    )
     const names = [...this.lives]
-      .map(([name, life]) => ({ name, order: rank(name), maps: life.at.size }))
+      .map(([name, life]) => ({ name, order: rank(nameOf(name)), maps: life.at.size }))
       .filter(({ order }) => order < 2)
       .sort((a, b) => a.order - b.order || b.maps - a.maps)
     return [...curated.map((l) => l.id), ...names.map((n) => n.name)]

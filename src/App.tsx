@@ -1,4 +1,6 @@
 import {
+  Suspense,
+  lazy,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -46,6 +48,9 @@ import { Music } from "./ui/Music"
 import { atRest } from "./score"
 
 import { Timeline } from "./ui/Timeline"
+import { AgeTools } from "./ui/AgeTools"
+import { ageLink, agePattern, readAge } from "./time/links"
+import type { Age } from "./time/links"
 import { StoryLibrary, StoryReader } from "./ui/Stories"
 import { overview, readScene, stopFrame } from "./stories/index"
 import { storyLink } from "./stories/model"
@@ -86,6 +91,8 @@ async function loadMaterials(globe: Globe) {
   return { origins, materials: { w: relief.w, h: relief.h, height: red(relief), river: red(rivers) } }
 }
 const quiet = () => () => {}
+// The time machine only downloads when somebody opens history.
+const Ages = lazy(() => import("./ui/Ages"))
 const nothing = () => false
 
 export default function App() {
@@ -135,6 +142,11 @@ export default function App() {
   const toggleMusic = useRef<() => void>(() => {})
   const world = useLayers(notify)
   const { overlay, selected: discovery, epoch, scene } = world
+  const [openAge, setAge] = useState<Age>()
+  const travelling = !!epoch?.year && !epoch.regional && !scene
+  const age = travelling ? openAge : undefined
+  const grabbed = useRef(() => {})
+  const rollFilm = useRef(() => {})
   const onStop = useRef<(index: number) => void>(() => {})
   const frameStory = useCallback((frame?: Viewport) => {
     if (map.current) map.current.rig.readingArea = frame
@@ -181,7 +193,10 @@ export default function App() {
       territory: world.setSpot,
       settle: (place) => onSettle.current(place),
       error: setError,
-      interrupt,
+      interrupt: () => {
+        interrupt()
+        grabbed.current()
+      },
     }))
     let mounted = true
     const loadData = async () => {
@@ -229,7 +244,7 @@ export default function App() {
         : tracer || lab
           ? { ...layers, clouds: false }
           : layers,
-      (sheet || !!scene || !!tracer || !!lab) && !hidden,
+      (sheet || !!scene || !!tracer || !!lab || !!age) && !hidden,
       spin,
     )
   }, [
@@ -247,6 +262,7 @@ export default function App() {
     expedition,
     tracer,
     lab,
+    age,
   ])
 
   function notify(text: string) {
@@ -560,12 +576,14 @@ export default function App() {
       : ""
     const point = world.spot
     const options =
-      date.year && (world.compare || point)
+      date.year && !age && (world.compare || point)
         ? "/" +
           (world.compare ? "comparar" : "ver") +
           (point ? "/" + [point.lat.toFixed(4), point.lon.toFixed(4)].join(",") : "")
         : ""
-    return (scene ? storyLink(scene) : "#tiempo/" + mapId(date)) + tail + options
+    return (
+      (scene ? storyLink(scene) : age ? ageLink(age, date, point) : "#tiempo/" + mapId(date)) + tail + options
+    )
   }
   const restoredView = useRef<Pose | undefined>(undefined)
   // Measure the reader and clock before framing a distant territory.
@@ -640,23 +658,34 @@ export default function App() {
       globe.rig.move(widen ? { ...here, range: 1400, tilt: 10 } : here)
     }
   }
+  useEffect(() => {
+    if (!epoch) setAge(undefined)
+  }, [epoch])
   // Keep the focus and the comparison in links copied from the address bar
   // as well as in those copied with the share button.
   useEffect(() => {
     if (epoch) setHash(timeHash(epoch))
-  }, [epoch, scene, world.compare, world.spot])
+  }, [epoch, scene, age, world.compare, world.spot])
   // Update address-bar links after manual camera changes as well. Limit
   // history writes while panning and leave a new deep link untouched.
   useEffect(() => {
     if (!epoch) return
     const expected = location.hash
     const timer = setTimeout(() => {
-      if (location.hash !== expected || !expected.startsWith(scene ? "#relato/" : "#tiempo/")) return
+      if (
+        location.hash !== expected ||
+        !(scene
+          ? expected.startsWith("#relato/")
+          : age
+            ? agePattern.test(expected)
+            : expected.startsWith("#tiempo/"))
+      )
+        return
       const link = timeHash(epoch)
       if (link !== expected) setHash(link)
     }, 400)
     return () => clearTimeout(timer)
-  }, [epoch, scene, world.compare, world.spot, pose.lat, pose.lon, pose.tilt, pose.bearing, pose.range])
+  }, [epoch, scene, age, world.compare, world.spot, pose.lat, pose.lon, pose.tilt, pose.bearing, pose.range])
 
   function leaveTime() {
     play(false)
@@ -817,10 +846,11 @@ export default function App() {
         .catch(() => notify("No se pudo abrir la capa."))
       return
     }
-    const date = epochById.get(key)
+    const tool = readAge(hash)
+    const date = tool?.date ?? epochById.get(key)
     const story = hash.startsWith("#relato/") ? readScene(key, values) : undefined
-    if (story || (hash.startsWith("#tiempo/") && date)) {
-      const [camera, options, point] = hash.split("/").slice(story ? 3 : 2)
+    if (story || (date && (tool || hash.startsWith("#tiempo/")))) {
+      const [camera, options, point] = tool ? [tool.camera] : hash.split("/").slice(story ? 3 : 2)
       const v = camera?.split(",").map(Number)
       const pose =
         v?.length === 5 && v.every(Number.isFinite)
@@ -837,6 +867,11 @@ export default function App() {
       world.setCompare(options === "comparar")
       if (story) read(story, false, pose)
       else if (date) time(date, pose)
+      setAge(tool?.age)
+      if (tool?.spot) {
+        world.setSpot(tool.spot)
+        if (!pose) map.current?.fly({ ...tool.spot, span: 2600 }, 0)
+      }
       const coords = point?.split(",").map(Number)
       if (coords?.length === 2 && Math.abs(coords[0]) <= 90 && Math.abs(coords[1]) <= 180)
         world.setSpot({ lat: coords[0], lon: coords[1] })
@@ -1031,6 +1066,7 @@ export default function App() {
         else if (lab) dismiss()
         else if (expedition) finishFlight()
         else if (scene && epoch) time(epoch)
+        else if (age) setAge(undefined)
         else if (epoch) leaveTime()
         else if (target || discovery) dismiss()
         return
@@ -1044,6 +1080,11 @@ export default function App() {
       if (expedition && k === " " && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault()
         expedition.toggle()
+        return
+      }
+      if (age?.mode === "film" && k === " " && !(e.target instanceof HTMLButtonElement)) {
+        e.preventDefault()
+        rollFilm.current()
         return
       }
       if (e.shiftKey && e.key.startsWith("Arrow") && e.target !== view.current && !panel) {
@@ -1094,6 +1135,7 @@ export default function App() {
         (lab ? " realm-mode" : "") +
         (epoch ? " history-mode" : "") +
         (scene ? " story-mode" : "") +
+        (age ? " age-mode" : "") +
         (expedition ? " on-flight" : "") +
         (hidden ? " cinema" : "") +
         (layers.motion ? " moving" : "") +
@@ -1318,7 +1360,20 @@ export default function App() {
                 world.setSpot(place)
                 map.current?.fly(place, 0)
               }}
+              tools={travelling && <AgeTools age={age} epoch={epoch} open={setAge} />}
             />
+            {travelling && globe && (
+              <Suspense>
+                <Ages
+                  {...{ globe, age, grabbed }}
+                  state={world}
+                  open={setAge}
+                  change={time}
+                  layout={frameStory}
+                  toggle={rollFilm}
+                />
+              </Suspense>
+            )}
             {scene && (
               <StoryReader
                 key={scene.book.id}

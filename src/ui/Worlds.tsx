@@ -392,7 +392,7 @@ function Bars({ verdict, flat }: { verdict: Verdict; flat: Verdict }) {
 }
 
 /** Centre the globe in the part of the window that stays free. */
-function useCentre(panel: { current: HTMLElement | null }, layout: (area?: Viewport) => void) {
+export function useCentre(panel: { current: HTMLElement | null }, layout: (area?: Viewport) => void) {
   const report = useRef(layout)
   useLayoutEffect(() => {
     report.current = layout
@@ -403,13 +403,14 @@ function useCentre(panel: { current: HTMLElement | null }, layout: (area?: Viewp
     const measure = () => {
       const whole = root.getBoundingClientRect(),
         box = sheet.getBoundingClientRect(),
-        bar = root.querySelector(".realm-bar, .realm-form")?.getBoundingClientRect(),
+        bar = root.querySelector(".realm-bar, .realm-form, .age-mode .time-machine")?.getBoundingClientRect(),
         tools = root.querySelector(".nav-tools")!.getBoundingClientRect()
       const stacked = box.width > whole.width * 0.6
-      const top = stacked && bar ? bar.bottom + 8 : 8,
+      const top = stacked && bar && bar.top < box.top ? bar.bottom + 8 : 8,
         bottom = (stacked ? box.top : (bar?.top ?? whole.height)) - 8,
         left = stacked ? 8 : box.right + 8,
-        right = tools.width ? tools.left - 8 : whole.width - 8
+        right =
+          tools.width && !(stacked && tools.width > whole.width * 0.6) ? tools.left - 8 : whole.width - 8
       const width = Math.max(120, right - left),
         height = Math.max(120, bottom - top)
       report.current({ x: left + width / 2, y: top + height / 2, width, height })

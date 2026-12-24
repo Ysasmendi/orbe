@@ -1,3 +1,5 @@
+import { same } from "../i18n.ts"
+
 /** Tells states from peoples and cultural regions.
  *
  * The world maps up to 1815 put both side by side and their own precision
@@ -7,7 +9,7 @@ const words =
   /^(Pueblos?|Culturas?|Comunidades|Complejo|Tradici|Pastores|Clanes|Jefaturas|Cazadores|Agricultores)\b/
 
 const peoples = new Set(
-  `Khoisan; Samis; Ainu; Escitas; Celtas; Árabes; Tungus; Malayos; Thule; Dorset; Tupis; Baltos; Eslavos;
+  same(`Khoisan; Samis; Ainu; Escitas; Celtas; Árabes; Tungus; Malayos; Thule; Dorset; Tupis; Baltos; Eslavos;
 Protoeslavos; Kushitas; Samoyedos; Permians; Athabaskan; Anasazi; Mogollon; Paleo-Inuit; Innu; Thai; Mon-Khmer;
 Papúes; Nórdicos; Maan; Ilirios; Blemios; Boyos; Curonios; Guanches; Samnitas; Sabini; Sabinos; Yayoi; Chorrera;
 El Paraíso; Chinchoros; Wankarani; Point Peninsula; Porter; Copena; Miller; Sármatas; Saces; Dacios; Alanos;
@@ -18,7 +20,7 @@ Veps; Beothuk; Boethuk; Mari; Estonios; Pictos; Galeses; Escotos; Arawaks; Tuare
 Amaziges; Azandes; Kitanes; Chuds; Pechenegos; Peshemegs; Polyanians; Banas; Prusianos; Taínos; Guanahatabeyes;
 Kurs; Suomi; Mongoles; Oghuz; Karakalpaks; Leks; Khundzi; Durdzuks; Maoríes; Shuar; Kalinago; Mapuche; Chukchi;
 Koryaks; Itelmen; Nenets; Nganasan; Khanty; Xhosa; Sotho; Meru; Mayas; Oromo; Nguni; Shona; Lago Vygozero;
-Lago Segózero; Boihaenum; Hövsgöl Nuur; Pequeños estados; Finnmark; Guana; Inuit; Athabascan; Innu; Zande`
+Lago Segózero; Boihaenum; Hövsgöl Nuur; Pequeños estados; Finnmark; Guana; Inuit; Athabascan; Innu; Zande`)
     .split(";")
     .map((name) => name.trim()),
 )

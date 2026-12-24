@@ -1,6 +1,6 @@
 import { clamp, smooth } from "../geo.ts"
 import type { Snapshot } from "../layers.ts"
-import { kinds } from "../time/events.ts"
+import { nameOf } from "../time/names.ts"
 import type { Machine } from "../time/machine.ts"
 import type { Projection } from "./camera.ts"
 import type { TileCache } from "./tiles.ts"
@@ -46,7 +46,7 @@ function names(
     ctx.font = `${region ? "italic 450" : "560"} ${size}px 'Source Serif 4 Variable', Georgia, serif`
     const limit = Math.max(room * pixels * 2.7, 62)
     // What follows the dot explains the name and only fits in the panels.
-    const text = name.split(" · ")[0]
+    const text = nameOf(name).split(" · ")[0]
     const lines = split(ctx, text, limit)
     const width = Math.max(...lines.map((line) => ctx.measureText(line).width))
     if (width > limit * 1.15) continue
@@ -88,15 +88,28 @@ export function drawAges(
     names(ctx, view, tiles, relief, labels, right, x, view.width)
     ctx.restore()
   } else names(ctx, view, tiles, relief, labels, left, 0, view.width)
+  if (labels.spot) {
+    const km = relief ? tiles.displayedElevation(labels.spot) * view.overlayScale : 0
+    const p = view.project(labels.spot.lon, labels.spot.lat, km)
+    if (p.visible) {
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, 7, 0, Math.PI * 2)
+      ctx.strokeStyle = "#071322"
+      ctx.lineWidth = 6
+      ctx.stroke()
+      ctx.strokeStyle = "#fffaf0"
+      ctx.lineWidth = 2.6
+      ctx.stroke()
+    }
+  }
   const mark = machine.mark()
   if (mark) {
-    const { event, t } = mark
-    const km = relief ? tiles.displayedElevation(event) * view.overlayScale : 0
-    const p = view.project(event.lon, event.lat, km)
+    const { color, share } = mark
+    const km = relief ? tiles.displayedElevation(mark) * view.overlayScale : 0
+    const p = view.project(mark.lon, mark.lat, km)
     if (p.visible) {
-      const { color } = kinds[event.kind]
       for (const delay of [0, 0.22, 0.44]) {
-        const wave = clamp((t - delay) / 0.56, 0, 1)
+        const wave = clamp((share - delay) / 0.56, 0, 1)
         if (!wave || wave === 1) continue
         ctx.globalAlpha = (1 - wave) ** 1.4
         ctx.beginPath()
