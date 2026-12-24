@@ -1,5 +1,6 @@
 import {
   Aperture,
+  Download,
   Eclipse,
   Focus,
   Moon,
@@ -27,6 +28,7 @@ import {
   X,
 } from "lucide-react"
 import { useState } from "react"
+import { t } from "../i18n"
 import type { Category } from "../atlas"
 import { categories, types, originTypes } from "../atlas"
 import type { BorderFilter, Origin } from "../explore"
@@ -273,6 +275,7 @@ export function Settings({
   enabled,
   setEnabled,
   hide,
+  offline,
   onClose,
 }: {
   layers: LayerState
@@ -287,6 +290,7 @@ export function Settings({
   enabled: boolean
   setEnabled: (v: boolean) => void
   hide: () => void
+  offline: () => void
   onClose: () => void
 }) {
   const controls = [
@@ -405,6 +409,10 @@ export function Settings({
           ? "Atlas e Intenso amplían la escala vertical. Ultra necesita más memoria gráfica."
           : "Este navegador está usando la vista sin WebGL. El relieve 3D requiere aceleración gráfica."}
       </p>
+      <button className="settings-hide" onClick={offline}>
+        <Download size={16} />
+        {t("Instalar y usar sin conexión", "Install and use offline")}
+      </button>
       <button className="settings-hide" aria-label="Ocultar controles" aria-keyshortcuts="H" onClick={hide}>
         <Eye size={16} />
         Ocultar controles <kbd>H</kbd>

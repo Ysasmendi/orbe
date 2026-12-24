@@ -82,6 +82,9 @@ export function trimTileCache(
   }
 }
 
+export const demUrl = (id: string) =>
+  "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/" + id + ".png"
+
 // EOxCloudless 2016, CC BY 4.0. WMTS addresses rows before columns.
 // The unsuffixed layer is intentional. Later vintages have different terms.
 export function opticalUrl(id: string) {
@@ -409,7 +412,7 @@ export class TileCache {
             ? raster(bundled ?? coverUrl(id.slice(6)), signal, true).then((cover) => ({ cover, id }))
             : type === "dem"
               ? raster(
-                  bundled ?? "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/" + id + ".png",
+                  bundled ?? demUrl(id),
                   signal,
                   true,
                 ).then((height) => ({ height, id, remote: true }))

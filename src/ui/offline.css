@@ -1,0 +1,180 @@
+.offline-dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-height: min(760px, calc(100dvh - 40px));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border-radius: 24px;
+}
+.offline-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.offline-body {
+  display: grid;
+  gap: 10px;
+  padding: 4px 24px 24px;
+}
+.offline-card {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 14px 15px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #ffffff05;
+}
+.offline-card > svg {
+  color: var(--gold);
+}
+.offline-card > div {
+  flex: 1;
+  min-width: 0;
+}
+.offline-card h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.offline-card h3 small {
+  color: var(--secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.offline-card p {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--secondary);
+}
+.offline-card p svg {
+  display: inline;
+  vertical-align: -2px;
+}
+.offline-update {
+  justify-content: space-between;
+  border-color: #efca9166;
+}
+.offline-update p {
+  margin: 0;
+  color: var(--text);
+}
+.offline-action {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #efca9180;
+  border-radius: 24px;
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 650;
+}
+.offline-action:not(:disabled):hover {
+  background: #efca9118;
+}
+.offline-card .bare,
+.offline-areas .bare {
+  width: 44px;
+  height: 44px;
+}
+.pack-progress {
+  height: 4px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #ffffff1c;
+}
+.pack-progress i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transform-origin: left;
+  transition: transform 0.2s linear;
+}
+.offline-areas {
+  padding: 0;
+  list-style: none;
+}
+.offline-areas li {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+.offline-areas li > button:first-child {
+  flex: 1;
+  min-height: 48px;
+  padding: 0 6px;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+}
+.offline-areas small {
+  color: var(--secondary);
+}
+.offline-note,
+.offline-problem {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--secondary);
+}
+.offline-problem {
+  color: #ffc4a8;
+}
+.offline-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  font-size: inherit;
+}
+.settings-hide {
+  justify-content: flex-start;
+}
+.settings-hide + .settings-hide {
+  margin-top: 8px;
+}
+@media (max-width: 729px) {
+  .offline-dialog {
+    width: calc(100vw - 20px);
+  }
+  .offline-body {
+    padding: 2px 12px 18px;
+  }
+  .offline-card {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 4px 11px;
+    padding: 9px 9px 13px 13px;
+  }
+  .offline-card > div {
+    display: contents;
+  }
+  .offline-card h3 {
+    min-height: 44px;
+    align-items: center;
+    justify-content: flex-start;
+  }
+  .offline-card > :is(.offline-action, .icon-btn) {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  .offline-card p,
+  .pack-progress {
+    grid-column: 1 / -1;
+    margin-top: 0;
+    padding-right: 6px;
+  }
+  .offline-update {
+    padding-block: 9px;
+  }
+  .offline-update p {
+    grid-column: 1 / 3;
+    align-self: center;
+  }
+}

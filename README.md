@@ -93,6 +93,15 @@ Al final del texto hay fuentes y enlaces entre relatos. Desde [el té de Boston]
 
 [![El Camino Español entre Milán y Bruselas en el mapa de 1600](docs/camino.jpg)](https://orbe.jaimedelatorre.com/#relato/espana-imperial/milan)
 
+## Llévate Orbe
+
+Abre [**Llévate Orbe**](https://orbe.jaimedelatorre.com/#sin-conexion) en **Explorar** o en **Ajustes del mapa** para añadirlo a la pantalla de inicio y usarlo sin conexión.
+
+- Lo que has visitado se guarda por sí solo y vuelve a abrirse sin red.
+- **El atlas entero** descarga todas las fronteras, los mapas históricos, los relatos y el relieve de los continentes. **Paisajes de cerca** añade el detalle de los viajes y los vuelos. **Música y voces** añade los instrumentos.
+- **Guardar una zona** conserva el relieve, el suelo y las imágenes de satélite alrededor del lugar que estás mirando. Requiere **Detalle en línea** y admite hasta doce zonas.
+- Al publicar una versión nueva, quien vuelve con conexión la recibe en esa misma visita. Si la red tarda más de un segundo y medio, se abre la copia guardada y Orbe avisa cuando la nueva está lista. Las descargas se ponen al día solas y solo traen los archivos que han cambiado.
+
 ## El tiempo y las capas
 
 En **Historia**, toca el mapa en Viena y cambia de 1914 a 1919 sin mover la cámara. **Comparar con hoy** añade las fronteras actuales en azul discontinuo sobre las antiguas en dorado. El enlace conserva la fecha, la cámara, la comparación y el punto elegido.
@@ -135,7 +144,7 @@ npm run build
 npm run preview
 ```
 
-Sirve el contenido de `dist/` por HTTP o HTTPS. Los recursos usan rutas relativas y los destinos viven en el fragmento de la URL. La compilación añade en `traza/` una página pequeña por frontera para que los retos compartidos tengan título e imagen propios. `mundo.html` hace lo mismo con los mundos simulados. Funciona también en un subdirectorio, sin reescrituras de rutas. Ejemplos de entrada son `/#viaje/everest`, `/#frontera/ESP-FRA`, `/#pais/CHL` y `/#paisaje/q208081`.
+Sirve el contenido de `dist/` por HTTP o HTTPS. Los recursos usan rutas relativas y los destinos viven en el fragmento de la URL. La compilación añade en `traza/` una página pequeña por frontera para que los retos compartidos tengan título e imagen propios. `mundo.html` hace lo mismo con los mundos simulados. La compilación genera además `sw.js` y `offline.json`, que permiten usar Orbe sin conexión. El servidor debe entregar `sw.js` y las páginas sin guardarlos en caché durante mucho tiempo. Funciona también en un subdirectorio, sin reescrituras de rutas. Ejemplos de entrada son `/#viaje/everest`, `/#frontera/ESP-FRA`, `/#pais/CHL` y `/#paisaje/q208081`.
 
 ### Dos idiomas
 
@@ -193,7 +202,7 @@ La clasificación combina interpretación histórica con estimaciones sobre la f
 - El reloj solar simula un equinoccio en el meridiano central. Puedes elegir la hora o reproducir el día completo. La luz, la bruma, las nubes volumétricas y los reflejos en el agua son simulaciones. El tiempo meteorológico y las imágenes de satélite no son en directo.
 - Al acercarte, el navegador puede solicitar elevación a Mapzen Terrain Tiles en AWS, cobertura de suelo a ESA WorldCover a través de Terrascope y textura de Sentinel-2 a EOxCloudless 2016. Una máscara limita el uso de las imágenes a superficies naturales. La cobertura, su precisión y la resolución varían por zona. Pueden quedar trazas de actividad humana. Puedes quitar la **Textura satelital**. Hay teselas de detalle incluidas para una selección de vuelos. Si falla la red, se conserva la mejor vista local disponible.
 - En el Everest, el Teide, el Aneto, el Aconcagua, el Mont Blanc, el Kilimanjaro y el Fuji se añade una toma local de **Sentinel-2 de 2024 o 2025**, calculada a partir de las bandas de 10 m para conservar la textura en nieve y roca. Consulta las fechas de adquisición exactas en las fuentes. Los enlaces de un viaje admiten `/amanecer` y `/atardecer` al final.
-- Desactiva **Detalle en línea** para impedir nuevas solicitudes de cartografía a terceros. Los lugares guardados, tus trazados, el nivel de relieve y el volumen se conservan en el almacenamiento local de ese navegador. No hay cuentas, geolocalización ni analítica.
+- Desactiva **Detalle en línea** para impedir nuevas solicitudes de cartografía a terceros. El navegador conserva en el dispositivo hasta unas 700 teselas ya vistas de esos servicios y las zonas que guardes. Los lugares guardados, tus trazados, el nivel de relieve y el volumen se conservan en el almacenamiento local de ese navegador. No hay cuentas, geolocalización ni analítica.
 - La música empieza tras una acción del usuario. La **Partitura viva** (`src/journey.ts`) lee 48 alturas de izquierda a derecha de la vista y las convierte en una melodía de cuatro compases: el llano da notas largas y la montaña, muchas y muy separadas. Cada 30° de longitud cambia el tono por el círculo de quintas, así que una vuelta al mundo recorre los doce. La luz, la altura y el hielo eligen el modo. Después se busca la armonía que mejor encaja con esa melodía. Los años quitan instrumentos posteriores y notas de los acordes, con fechas aproximadas y siguiendo de forma muy simplificada la historia de la música europea. No pretende reproducir la música de cada pueblo o época.
 - El ambiente se sintetiza en el dispositivo con el terreno, una cuadrícula de vegetación, suelo árido y volcanes activos, y los ríos principales. Es una ambientación, no una grabación del lugar. Las olas suenan del lado en que está el mar. `softenMusic()` y el evento `orbe:voz` bajan el conjunto mientras habla una voz.
 - Web Audio interpreta también seis piezas originales de unos 25 minutos y medio en conjunto, con 124 muestras y 18 voces instrumentales de *Versilian Studios Chamber Orchestra 2 Community Edition*, síntesis y reverberación estéreo. La orquestación sigue la altura del terreno, la superficie, la latitud, la distancia, la hora y el vuelo. El reproductor solo carga las grabaciones de la tabla al pedir una descarga.

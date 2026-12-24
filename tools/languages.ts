@@ -10,6 +10,7 @@ export const pageTexts: [es: string, en: string][] = [
     "Explora las fronteras de la Tierra en 3D. Compara mapas desde 500 a. C. y sigue cien paradas históricas, desde las polis griegas hasta el Pacífico.",
     "Explore the borders of the Earth in 3D. Compare maps from 500 BC onwards and follow a hundred stops through history, from the Greek city-states to the Pacific.",
   ],
+  ["./app/orbe.webmanifest", "./app/orbe.en.webmanifest"],
   ["<title>Orbe — Atlas de fronteras</title>", "<title>Orbe — An atlas of borders</title>"],
   [`<link rel="canonical" href="${site}" />`, `<link rel="canonical" href="${site}en.html" />`],
   ['property="og:locale" content="es_ES"', 'property="og:locale" content="en_GB"'],

@@ -27,7 +27,8 @@ import type { Areas, Atlas, Category, Selection } from "./atlas"
 import { byChapter, chapters, forMap, fromLink, linkOf } from "./explore"
 import type { Destination } from "./explore"
 import { planetArrived } from "./device"
-import { HOME, clamp, wrap } from "./geo"
+import { t } from "./i18n"
+import { HOME, R, angular, clamp, coordinate, wrap } from "./geo"
 import { panoramas, reliefLevels } from "./globe/camera"
 import type { Pose, Viewport, Panorama } from "./globe/camera"
 import { sunBearing } from "./globe/lighting"
@@ -56,6 +57,8 @@ import { SearchBox, Catalog, tabs } from "./ui/Explore"
 import type { CatalogStart, Tab } from "./ui/Explore"
 import { Details } from "./ui/Details"
 import { Help } from "./ui/Help"
+import { OfflinePanel } from "./ui/Offline"
+import { useOffline } from "./offline/store"
 import { Music } from "./ui/Music"
 import { atRest } from "./score"
 
@@ -76,7 +79,17 @@ import type { Discovery, Group } from "./layers"
 import type { Point, Position } from "./geo"
 
 type WindowName =
-  "layers" | "settings" | "search" | "music" | "legend" | "catalog" | "help" | "method" | "stories" | "trace"
+  | "layers"
+  | "settings"
+  | "search"
+  | "music"
+  | "legend"
+  | "catalog"
+  | "help"
+  | "method"
+  | "stories"
+  | "trace"
+  | "offline"
 type Hover = Parameters<ConstructorParameters<typeof Globe>[3]["hover"]>[0]
 const startPose = { ...HOME, bearing: 0, tilt: 0, range: 23500 }
 const savedList = () => {
@@ -816,6 +829,23 @@ export default function App() {
     setHash("#relieve/" + place.id)
   }
 
+  // Say it once when the connection goes, and once when a version arrives.
+  const { online, update, supported } = useOffline()
+  const wasOnline = useRef(online)
+  useEffect(() => {
+    if (online === wasOnline.current) return
+    wasOnline.current = online
+    if (online) notify(t("Vuelve a haber conexión", "Back online"))
+    else if (supported)
+      notify(
+        t("Sin conexión. Orbe sigue con lo guardado", "Offline. Orbe carries on with what it has stored"),
+      )
+  }, [online])
+  useEffect(() => {
+    if (update)
+      notify(t("Hay una versión nueva en «Llévate Orbe»", "New version ready in “Take Orbe with you”"))
+  }, [update])
+
   const known = (code: string) => !!atlas && Object.hasOwn(atlas.countries, code)
   function back() {
     const prev = trail[trail.length - 1]
@@ -873,6 +903,13 @@ export default function App() {
       dismiss()
       setHash(hash)
       setPanel("trace")
+      return
+    }
+    if (hash === "#sin-conexion") {
+      dismiss()
+      setDisplay("visible")
+      setHash(hash)
+      setPanel("offline")
       return
     }
     if (hash.startsWith("#traza/") && startTrace(key, values)) return
@@ -942,7 +979,8 @@ export default function App() {
       panel === "help" ||
       panel === "method" ||
       panel === "stories" ||
-      panel === "trace"
+      panel === "trace" ||
+      panel === "offline"
     )
       return
     const outside = (e: PointerEvent) => {
@@ -962,6 +1000,22 @@ export default function App() {
     }
     setCatalog(start)
     setPanel("catalog")
+  }
+
+  /** The nearest named place, for the area the visitor is looking at. */
+  function whereabouts() {
+    const at = map.current?.rig.pose
+    if (!atlas || !at) return
+    let name = `${coordinate(at.lat, "lat")}, ${coordinate(at.lon, "lon")}`
+    let nearest = (at.range * 0.5) / R
+    for (const place of Object.values(atlas.landscapes)) {
+      const distance = angular(at, place)
+      if (distance < nearest && place.span < at.range * 4) {
+        nearest = distance
+        name = place.name
+      }
+    }
+    return { lat: at.lat, lon: at.lon, range: at.range, name }
   }
 
   /** Open anything by its address, even the one already in the address bar. */
@@ -1089,7 +1143,8 @@ export default function App() {
         panel === "method" ||
         panel === "help" ||
         panel === "stories" ||
-        panel === "trace"
+        panel === "trace" ||
+        panel === "offline"
       if (tracer && !isDialog && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault()
         tracer.undo()
@@ -1272,6 +1327,7 @@ export default function App() {
           <Settings
             {...{ layers, hardware, spin, enabled, setEnabled, hide, cycle, setCycle, sunset }}
             range={pose.range}
+            offline={() => setPanel("offline")}
             onClose={close}
             setLayer={changeLayer}
             setSpin={(v) => {
@@ -1530,6 +1586,22 @@ export default function App() {
             open={launch}
             start={catalog}
             panorama={hardware ? panorama : undefined}
+          />
+        )}
+        {panel === "offline" && (
+          <OfflinePanel
+            close={() => {
+              if (location.hash === "#sin-conexion") changeHash()
+              close()
+            }}
+            here={whereabouts()}
+            natural={layers.natural}
+            onlineDetail={layers.detail}
+            go={(place) => {
+              close()
+              changeHash()
+              map.current?.fly(place)
+            }}
           />
         )}
         {(panel === "method" || panel === "help") && <Help method={panel === "method"} close={close} />}
