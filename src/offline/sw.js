@@ -219,6 +219,9 @@ self.addEventListener("fetch", (event) => {
     return
   }
   if (path === "sw.js") return
+  // Leave a newer page alone. Passing its downloads through here would keep
+  // this worker busy, and its successor waiting.
+  if (newer.get(event.clientId)) return
   if (path.startsWith("assets/") || SHELL.includes(path)) event.respondWith(asset(event, path))
   else if (Object.hasOwn(FILES, path)) event.respondWith(content(event, path))
 })

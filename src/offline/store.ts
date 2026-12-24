@@ -282,6 +282,9 @@ export function openUpdate() {
   if (!registration?.waiting) return location.reload()
   navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true })
   registration.waiting.postMessage("takeover")
+  // Some browsers let the old worker finish first. The page itself always
+  // comes from the network when it is newer, so there is no need to wait.
+  setTimeout(() => location.reload(), 2500)
 }
 
 /** What a panel shows about sizes. */

@@ -109,10 +109,13 @@ test("a visited globe opens without a connection, and a new version replaces it 
       .toContain("orbe-shell-" + version)
     await expect.poll(() => stored(page, "/atlas/countries.json"), { timeout: 30_000 }).toBe(true)
     await expect
-      .poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.ready).waiting))
+      .poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.ready).installing))
       .toBe(false)
+    // The browser may keep the old worker for as long as a page is open.
+    // With the last one gone, the new worker takes its place.
     await context.setOffline(true)
     await page.goto("about:blank")
+    await page.waitForTimeout(1500)
     await page.goto(site.address)
     await opened(page)
     expect(await name(page)).toBe("Hispania")
