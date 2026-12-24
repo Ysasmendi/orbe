@@ -53,6 +53,26 @@ export const territories = [
   "#8dc2bb",
 ] as const
 
+/** The states of every century. More hues than for one map, because a state
+ * keeps its own while its neighbours change around it. The best known have
+ * theirs in src/time/lineages.ts. */
+export const centuries = [
+  "#eea999",
+  "#99c7eb",
+  "#eacb8f",
+  "#a3d3ab",
+  "#d0aee6",
+  "#ecaec7",
+  "#90d3cd",
+  "#e4b68c",
+  "#aeb9f4",
+  "#c8d394",
+  "#e7a09b",
+  "#9ec1bc",
+] as const
+/** Peoples and cultural regions. They are not states, so they stay plain. */
+export const plain = "#a9adb0"
+
 /** "Mundos posibles": real borders that the simulation repeats, or not. */
 export const repeated = "#f8efcf"
 export const missed = "#0c1424"

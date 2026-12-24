@@ -180,6 +180,9 @@ Western Australia|Australia Occidental
 Yemen (Arab Republic of Yemen)|Yemen del Norte
 Yemen, People's Republic of|Yemen del Sur
 Yugoslavia|Yugoslavia
+Guadeloupe|Guadalupe
+Martinique|Martinica
+Reunion|Reunión
 Zanzibar|Zanzíbar
 central Asian khanates|Kanatos de Asia Central
 """.strip().splitlines()))
@@ -273,7 +276,8 @@ def label(name, y):
         "Zambia": "Rodesia del Norte" if y < 1964 else "Zambia",
         "Namibia": "África del Sudoeste" if y < 1990 else "Namibia",
         "Bangladesh": "Pakistán Oriental" if y < 1971 else "Bangladés",
-    }.get(name, labels.get(name, name))
+        "Vietnam, Democratic Republic of": "Vietnam del Norte" if y < 1976 else "Vietnam",
+    }.get(name, labels.get(name, EARLY.get(name, name) if y < 1886 else name))
 
 
 def shapes(year):

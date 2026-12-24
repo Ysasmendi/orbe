@@ -126,8 +126,8 @@ const gestures = [
     icon: Clock3,
     title: t("Comparar épocas", "Compare eras"),
     body: t(
-      "Abre «Historia» y pulsa el año para elegir entre 45 mapas mundiales desde 500 a. C., 15 de Estados Unidos y el atlas de hoy. Toca un territorio para leer su nombre. «Comparar» superpone las fronteras actuales en azul discontinuo. El enlace conserva la fecha, el encuadre, la comparación y el punto elegido.",
-      "Open “History” and select the year to choose from 45 world maps going back to 500 BC, 15 maps of the United States and today’s atlas. Select a territory to read its name. “Compare” overlays today’s borders as a dashed blue line. The link keeps the date, the view, the comparison and the point you chose.",
+      "Abre «Historia» y pulsa el año para elegir entre 45 mapas mundiales desde 500 a. C., 15 de Estados Unidos y el atlas de hoy. Toca un territorio para leer su nombre. «Comparar» superpone las fronteras actuales en azul discontinuo. El enlace conserva la fecha, el encuadre, la comparación y el punto elegido. «Película» recorre los siglos, «Este lugar» dice qué estados tuvo un punto, «Vidas» sigue a un país y «Dos fechas» compara dos mapas con una línea que se arrastra.",
+      "Open “History” and select the year to choose from 45 world maps going back to 500 BC, 15 maps of the United States and today’s atlas. Select a territory to read its name. “Compare” overlays today’s borders as a dashed blue line. The link keeps the date, the view, the comparison and the point you chose. “Film” travels through the centuries, “This place” tells you which states held a point, “Lives” follows one country and “Two dates” compares two maps with a line you can drag.",
     ),
   },
   {
