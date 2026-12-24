@@ -17,12 +17,15 @@ export function Announcer({
   globe,
   pose,
   view,
+  quiet,
 }: {
   text: string
   atlas?: Atlas
   globe?: Globe
   pose: Pose
   view: RefObject<HTMLDivElement | null>
+  /** In the game, the name of what is at the centre would give the answer away. */
+  quiet: boolean
 }) {
   const [below, setBelow] = useState("")
   const [aim, setAim] = useState<{ x: number; y: number }>()
@@ -57,6 +60,11 @@ export function Announcer({
     }
   }, [view])
   useEffect(() => {
+    if (quiet) {
+      setAim(undefined)
+      setBelow("")
+      return
+    }
     if (!keyboard.current || !globe || !atlas) return
     // Wait until the globe stops, so that it does not read every step.
     const timer = setTimeout(() => {
@@ -72,7 +80,7 @@ export function Announcer({
       )
     }, 350)
     return () => clearTimeout(timer)
-  }, [pose.lat, pose.lon, pose.range, globe, atlas])
+  }, [pose.lat, pose.lon, pose.range, globe, atlas, quiet])
   return (
     <>
       <p className="unseen" role="status">

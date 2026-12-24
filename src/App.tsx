@@ -1543,7 +1543,14 @@ export default function App() {
         tracer.undo()
         return
       }
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !isDialog && !welcome) {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        e.key.toLowerCase() === "k" &&
+        !isDialog &&
+        !welcome &&
+        !quest &&
+        !air
+      ) {
         e.preventDefault()
         if (hidden) hide()
         setPanel("search")
@@ -1616,9 +1623,9 @@ export default function App() {
         if (panoramic) setDisplay("hidden")
         setEnabled(panoramic || !enabled)
       } else if (k === "r") home()
-      else if (k === "e" && !hidden) openCatalog()
+      else if (k === "e" && !hidden && !quest) openCatalog()
       else if (e.key === "?" && !hidden) setPanel("help")
-      else if ((k === "/" || k === "k") && !hidden) {
+      else if ((k === "/" || k === "k") && !hidden && !quest) {
         e.preventDefault()
         setPanel("search")
       } else if (k === "+" || k === "=") map.current?.zoom(1 / 1.5)
@@ -1648,7 +1655,7 @@ export default function App() {
       : undefined
 
   // Something is open on the map, so the header offers the way back to the index.
-  const elsewhere = sheet || !!epoch || !!expedition || !!tracer || !!lab
+  const elsewhere = sheet || !!(epoch || expedition || tracer || lab || quest || film || air)
 
   return (
     <main
@@ -2203,6 +2210,7 @@ export default function App() {
       <Announcer
         {...{ atlas, globe, pose }}
         view={view}
+        quiet={!!quest || !!film || !!air}
         text={
           welcome
             ? ""
