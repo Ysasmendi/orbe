@@ -56,6 +56,7 @@ import { SearchBox, Catalog, tabs } from "./ui/Explore"
 import type { CatalogStart, Tab } from "./ui/Explore"
 import { Details } from "./ui/Details"
 import { Help } from "./ui/Help"
+import { FirstVisit } from "./ui/FirstVisit"
 import { Music } from "./ui/Music"
 import { atRest } from "./score"
 
@@ -142,6 +143,11 @@ export default function App() {
     setLayers((prev) => ({ ...prev, cycle: v }))
   }
   const [spin, setSpin] = useState(false)
+  // The first minute hides every control and shows the lines step by step.
+  const [welcome, setWelcome] = useState<{ lines: boolean; pair?: string } | undefined>(() =>
+    location.hash || readStored("visited", false) ? undefined : { lines: true },
+  )
+  const welcomePick = useRef<((s?: Selection) => void) | undefined>(undefined)
   const [tour, setTour] = useState(false)
   const [display, setDisplay] = useState<"visible" | "hidden" | "panorama">("visible")
   const hidden = display !== "visible"
@@ -242,14 +248,16 @@ export default function App() {
   useEffect(() => {
     map.current?.styleMap(
       {
-        enabled: enabled && !panoramic,
+        enabled: enabled && !panoramic && welcome?.lines !== false,
         shown,
         byOrigin,
         selection: epoch
           ? undefined
           : expedition
             ? { kind: "border", id: expedition.course.border.pair }
-            : forMap(target),
+            : welcome?.pair
+              ? { kind: "border", id: welcome.pair }
+              : forMap(target),
         relief: layers.relief || panoramic,
         overlay:
           quest || tracer || lab || expedition || panoramic
@@ -263,7 +271,7 @@ export default function App() {
         : quest || tracer || lab
           ? { ...layers, clouds: false }
           : layers,
-      (sheet || !!scene || !!tracer || !!lab || !!quest) && !hidden,
+      (sheet || !!scene || !!tracer || !!lab || !!quest || !!welcome) && !hidden,
       spin,
     )
   }, [
@@ -282,6 +290,7 @@ export default function App() {
     tracer,
     lab,
     quest,
+    welcome,
     from,
   ])
 
@@ -742,7 +751,7 @@ export default function App() {
   // Keep the focus and the comparison in links copied from the address bar
   // as well as in those copied with the share button.
   useEffect(() => {
-    if (epoch) setHash(timeHash(epoch))
+    if (epoch && !welcome) setHash(timeHash(epoch))
   }, [epoch, scene, world.compare, world.spot])
   // Update address-bar links after manual camera changes as well. Limit
   // history writes while panning and leave a new deep link untouched.
@@ -864,6 +873,7 @@ export default function App() {
     if (!hidden && !panel) find(item)
   }
   onPick.current = (s) => {
+    if (welcome) return welcomePick.current?.(s)
     if (hidden || panel || tracer || !atlas) return
     if (s) visit(s)
     else if (!epoch) dismiss()
@@ -882,6 +892,11 @@ export default function App() {
     const place = panoramas.find((item) => hash === "#relieve/" + item.id)
     if (place) return panorama(place)
     if (panoramic) setDisplay("visible")
+    if (hash === "#bienvenida") {
+      startWelcome()
+      return setHash(hash)
+    }
+    setWelcome(undefined)
     if (hash === "#relatos") {
       interrupt()
       stopExpedition()
@@ -997,6 +1012,25 @@ export default function App() {
     }
     setCatalog(start)
     setPanel("catalog")
+  }
+
+  function startWelcome() {
+    dismiss()
+    setDisplay("visible")
+    setShown(types)
+    setByOrigin(false)
+    setEnabled(true)
+    setHover(undefined)
+    setWelcome({ lines: true })
+    map.current?.rig.reset()
+  }
+  function leaveWelcome(link?: string) {
+    store("visited", true)
+    setWelcome(undefined)
+    world.reset()
+    if (location.hash === "#bienvenida") changeHash()
+    if (link) launch(link)
+    else map.current?.rig.reset()
   }
 
   /** Open anything by its address, even the one already in the address bar. */
@@ -1133,6 +1167,14 @@ export default function App() {
       if (e.metaKey || e.ctrlKey || e.altKey || isDialog) return
       const k = e.key.toLowerCase()
       if (quest && ["b", "r", "/", "k"].includes(k)) return
+      if (welcome) {
+        if (k === "escape") leaveWelcome()
+        else if (e.key.startsWith("Arrow") && e.target !== view.current) {
+          e.preventDefault()
+          view.current?.dispatchEvent(new KeyboardEvent("keydown", { key: e.key, shiftKey: e.shiftKey }))
+        }
+        return
+      }
       if (k === "escape") {
         if (hidden) hide()
         else if (panel) close()
@@ -1212,6 +1254,7 @@ export default function App() {
         (scene ? " story-mode" : "") +
         (expedition ? " on-flight" : "") +
         (hidden ? " cinema" : "") +
+        (welcome ? " welcoming" : "") +
         (layers.motion ? " moving" : "") +
         (panel === "search" ? " searching" : "") +
         (pose.range < 12500 ? " local" : "") +
@@ -1254,7 +1297,7 @@ export default function App() {
           EOxCloudless · Sentinel-2 2016{edition && " · Copernicus " + edition}
         </a>
       )}
-      <div className="interface" inert={hidden}>
+      <div className="interface" inert={hidden || !!welcome}>
         <header>
           <button className="brand" aria-label="Orbe, vista inicial" onClick={home}>
             <img src="./orbe.svg" alt="" />
@@ -1595,6 +1638,21 @@ export default function App() {
         )}
         {(panel === "method" || panel === "help") && <Help method={panel === "method"} close={close} />}
       </div>
+      {welcome && (
+        <FirstVisit
+          atlas={loaded ? atlas : undefined}
+          {...{ globe, pose }}
+          pick={welcomePick}
+          lines={(lines, pair) => setWelcome({ lines, pair })}
+          time={(year) => {
+            world.setEpoch(year ? epochByYear.get(year) : undefined)
+            setWelcome({ lines: !year })
+          }}
+          layout={frameStory}
+          music={() => toggleMusic.current()}
+          leave={leaveWelcome}
+        />
+      )}
       {hidden && (
         <IconButton className="reveal round glass" tip="left" label="Mostrar controles" onClick={hide}>
           <Eye />
