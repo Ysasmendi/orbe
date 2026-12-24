@@ -343,13 +343,14 @@ export function startOffline() {
       set({ supported: false })
       return
     }
-    if (registration.waiting) void notice(registration.waiting)
-    registration.addEventListener("updatefound", () => {
-      const worker = registration!.installing
+    const follow = (worker: ServiceWorker | null) =>
       worker?.addEventListener("statechange", () => {
         if (worker.state === "installed") void notice(worker)
       })
-    })
+    // The new worker may already be on its way when the page gets here.
+    if (registration.waiting) void notice(registration.waiting)
+    follow(registration.installing)
+    registration.addEventListener("updatefound", () => follow(registration!.installing))
     // An installed app can stay open for days.
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden && navigator.onLine) void registration!.update().catch(() => {})
