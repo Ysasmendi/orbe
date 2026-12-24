@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs"
 import type { Plugin } from "vite"
 import { unpack } from "../src/atlas.ts"
 import { byChapter } from "../src/explore.ts"
+import { words as english } from "../src/plates/words.en.ts"
+import { words as spanish } from "../src/plates/words.es.ts"
 import { challengeOf, routeOf } from "../src/trace.ts"
 
 const site = "https://orbe.jaimedelatorre.com/"
@@ -10,74 +12,89 @@ const escape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 const join = (a: string, b: string) => a + (/^h?i(?!e)/i.test(b.normalize("NFD")) ? " e " : " y ") + b
 
-const worldPage = `<!doctype html>
-<html lang="es">
+type Page = {
+  /** Where the page lives, such as traza/ESP-FRA.html. */
+  file: string
+  /** The address inside Orbe, with what the link carries after it. */
+  hash: string
+  title: string
+  heading?: string
+  text: string
+  image: string
+  open: string
+  english?: boolean
+}
+const page = ({ file, hash, title, heading = title, text, image, open, english }: Page) => {
+  const target =
+    (file.replace(/[^/]+/g, "").replaceAll("/", "../") || "./") + (english ? "en.html" : "") + hash
+  return `<!doctype html>
+<html lang="${english ? "en" : "es"}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Un mundo posible · Orbe</title>
-<meta name="description" content="Los países crecen desde sus capitales sobre el relieve real. Donde dos se encuentran nace una frontera.">
+<title>${escape(heading)} · Orbe</title>
+<meta name="description" content="${escape(text)}">
 <meta property="og:type" content="website">
-<meta property="og:locale" content="es_ES">
+<meta property="og:locale" content="${english ? "en_GB" : "es_ES"}">
 <meta property="og:site_name" content="Orbe">
-<meta property="og:title" content="¿Y si las fronteras las decidiera el relieve?">
-<meta property="og:description" content="Los países crecen desde sus capitales sobre el relieve real. Donde dos se encuentran nace una frontera.">
-<meta property="og:url" content="${site}mundo.html">
-<meta property="og:image" content="${site}mundo.jpg">
+<meta property="og:title" content="${escape(title)}">
+<meta property="og:description" content="${escape(text)}">
+<meta property="og:url" content="${site + file}">
+<meta property="og:image" content="${site + image}">
 <meta name="twitter:card" content="summary_large_image">
-<script>location.replace("./#mundo" + (location.hash ? "/" + location.hash.slice(1) : ""))</script>
+<script>location.replace("${target}" + (location.hash ? "/" + location.hash.slice(1) : ""))</script>
 </head>
 <body style="background:#050914;color:#fcf4e2;font-family:sans-serif">
-<p><a style="color:#efca91" href="./#mundo">Abrir este mundo en Orbe</a></p>
+<p><a style="color:#efca91" href="${target}">${open}</a></p>
 </body>
 </html>
 `
+}
 
 /** Whatever follows # never reaches a server, so every shared address had
- * the same preview. Write one small page per border that names it and then
- * sends the visitor on to the globe, keeping the drawing in the link. */
+ * the same preview. Write one small page per border and per plate that names
+ * it and then sends the visitor on to Orbe, keeping the rest of the link. */
 export function previewPages(): Plugin {
   return {
     name: "orbe-previews",
     apply: "build",
     generateBundle() {
-      this.emitFile({ type: "asset", fileName: "mundo.html", source: worldPage })
+      const emit = (item: Page) => this.emitFile({ type: "asset", fileName: item.file, source: page(item) })
+      emit({
+        file: "mundo.html",
+        hash: "#mundo",
+        title: "¿Y si las fronteras las decidiera el relieve?",
+        heading: "Un mundo posible",
+        text: "Los países crecen desde sus capitales sobre el relieve real. Donde dos se encuentran nace una frontera.",
+        image: "mundo.jpg",
+        open: "Abrir este mundo en Orbe",
+      })
+      for (const [words, en] of [
+        [spanish, ""],
+        [english, "en/"],
+      ] as const)
+        for (const [id, { title, lead }] of Object.entries(words))
+          emit({
+            file: "lamina/" + en + id + ".html",
+            hash: "#lamina/" + id,
+            title: title.join(" "),
+            text: lead,
+            image: "plates/" + en + id + ".jpg",
+            open: en ? "Open the plate in Orbe" : "Abrir la lámina en Orbe",
+            english: !!en,
+          })
       const atlas = unpack(read("countries"), read("borders"))
       for (const border of Object.values(atlas.borders)) {
         if (!routeOf(border)) continue
         const { pair, a, b } = border
         const cover = byChapter.get(challengeOf(pair)?.image ?? "")
-        const title = escape(`¿Por dónde pondrías la frontera entre ${join(a.name, b.name)}?`)
-        const text =
-          "Orbe borra la línea y te deja el relieve. Dibújala tú y descubre por qué la real va por donde va."
-        const image = site + (cover ? "traza/" + pair + ".jpg" : "orbe.jpg")
-        const url = site + "traza/" + pair + ".html"
-        const target = "../#traza/" + pair
-        this.emitFile({
-          type: "asset",
-          fileName: "traza/" + pair + ".html",
-          source: `<!doctype html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} · Orbe</title>
-<meta name="description" content="${text}">
-<meta property="og:type" content="website">
-<meta property="og:locale" content="es_ES">
-<meta property="og:site_name" content="Orbe">
-<meta property="og:title" content="${title}">
-<meta property="og:description" content="${text}">
-<meta property="og:url" content="${url}">
-<meta property="og:image" content="${image}">
-<meta name="twitter:card" content="summary_large_image">
-<script>location.replace("${target}" + (/^#[\\w-]+$/.test(location.hash) ? "/" + location.hash.slice(1) : ""))</script>
-</head>
-<body style="background:#050914;color:#fcf4e2;font-family:sans-serif">
-<p><a style="color:#efca91" href="${target}">Abrir el reto en Orbe</a></p>
-</body>
-</html>
-`,
+        emit({
+          file: "traza/" + pair + ".html",
+          hash: "#traza/" + pair,
+          title: `¿Por dónde pondrías la frontera entre ${join(a.name, b.name)}?`,
+          text: "Orbe borra la línea y te deja el relieve. Dibújala tú y descubre por qué la real va por donde va.",
+          image: cover ? "traza/" + pair + ".jpg" : "orbe.jpg",
+          open: "Abrir el reto en Orbe",
         })
       }
     },

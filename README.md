@@ -18,7 +18,7 @@ En **Ajustes del mapa → Relieve 3D**, **Atlas** realza la altura al alejarte y
 
 1. Abre la [frontera de España y Francia](https://orbe.jaimedelatorre.com/#frontera/ESP-FRA). En **Historia de la frontera**, busca 1660 y pulsa **Enclave de Llívia**. El vuelo empieza en pausa junto a la villa que quedó rodeada por Francia.
 2. Toca otro de los puntos azules del perfil para saltar a un episodio. Arrastra la marca dorada para elegir un lugar, cambia el sentido y pulsa reproducir. Puedes elegir tres alturas y cinco velocidades. Mover la cámara pausa el vuelo y te deja explorar libremente. Pulsa una fecha para leer su contexto. El botón **Volver** te devuelve al mismo kilómetro.
-3. En **Música**, pulsa el título para escoger una pieza. Activa **Ambiente** y ajusta su volumen independientemente de la música. La partitura va cambiando con el paisaje. Pulsa **MP3** para llevarte una grabación.
+3. En **Música** suena la **Partitura viva**, que se compone con el relieve que ves. Mueve el globo y cambiará la melodía. Ajusta **Ambiente** para oír más o menos el lugar y pulsa **Grabar mi viaje** para llevarte lo que suena. Pulsa el título para escoger una de las seis piezas, que se descargan en **MP3**.
 4. Vuela al [Everest](https://orbe.jaimedelatorre.com/#viaje/everest) y abre **Ajustes del mapa**. Prueba **Amanecer** y **Volar al amanecer**. En cualquier viaje, **Iniciar recorrido** enlaza las 40 vistas con una parada cada 30 segundos.
 5. Con **B** ocultas las fronteras. Con **H** ocultas la interfaz para contemplar el paisaje.
 
@@ -74,6 +74,21 @@ Abre **Explorar → [Fronteras invisibles](https://orbe.jaimedelatorre.com/#invi
 | Vida | 1,6 % | 1,2 % |
 
 «Al azar» es la parte de la tierra firme que queda igual de cerca de esas líneas, sin contar la Antártida. Que dos líneas coincidan no demuestra que una cause la otra. En las familias de lenguas, América y Australia aparecen como estaban al llegar los europeos. Las zonas de mar en disputa se dibujan a trazos y no implican reconocimiento.
+
+## Láminas
+
+[**Láminas**](https://orbe.jaimedelatorre.com/#laminas) reúne seis mapas que cuentan una historia cada uno. Llevan un titular, tres cifras, lugares con fecha y una nota que explica el método y las fuentes.
+
+[![El telón de acero, de Lübeck a Trieste, con los lugares donde se cerró y se rompió](docs/laminas.jpg)](https://orbe.jaimedelatorre.com/#lamina/telon)
+
+- [Los países que duraron un suspiro](https://orbe.jaimedelatorre.com/#lamina/suspiro). Doce Estados que cayeron antes de cumplir tres años.
+- [El mundo que se amuralla](https://orbe.jaimedelatorre.com/#lamina/muros). Diez barreras que explican por qué hay 74 muros fronterizos.
+- [El telón que partió Europa en dos](https://orbe.jaimedelatorre.com/#lamina/telon). Ocho lugares donde se cerró, se cruzó y se rompió.
+- [Una de cada cuatro es una recta](https://orbe.jaimedelatorre.com/#lamina/rectas). Las fronteras de África que siguen una regla sobre el papel.
+- [Un solo terremoto soltó la cuarta parte](https://orbe.jaimedelatorre.com/#lamina/sacudida). La energía de los 219 mayores terremotos desde 1900.
+- [La plata que dio la vuelta al mundo](https://orbe.jaimedelatorre.com/#lamina/plata). De Potosí a Cantón por los dos océanos.
+
+Toca un lugar para leer qué pasó y vuela hasta él en el globo. El botón de descarga guarda la lámina como un póster de 2048 píxeles de ancho. El enlace conserva la lámina y el lugar abierto.
 
 ## Diez relatos, cien paradas
 
@@ -201,7 +216,9 @@ La clasificación combina interpretación histórica con estimaciones sobre la f
 - Al acercarte, el navegador puede solicitar elevación a Mapzen Terrain Tiles en AWS, cobertura de suelo a ESA WorldCover a través de Terrascope y textura de Sentinel-2 a EOxCloudless 2016. Una máscara limita el uso de las imágenes a superficies naturales. La cobertura, su precisión y la resolución varían por zona. Pueden quedar trazas de actividad humana. Puedes quitar la **Textura satelital**. Hay teselas de detalle incluidas para una selección de vuelos. Si falla la red, se conserva la mejor vista local disponible.
 - En el Everest, el Teide, el Aneto, el Aconcagua, el Mont Blanc, el Kilimanjaro y el Fuji se añade una toma local de **Sentinel-2 de 2024 o 2025**, calculada a partir de las bandas de 10 m para conservar la textura en nieve y roca. Consulta las fechas de adquisición exactas en las fuentes. Los enlaces de un viaje admiten `/amanecer` y `/atardecer` al final.
 - Desactiva **Detalle en línea** para impedir nuevas solicitudes de cartografía a terceros. Los lugares guardados, tus trazados, el nivel de relieve y el volumen se conservan en el almacenamiento local de ese navegador. No hay cuentas, geolocalización ni analítica.
-- La música empieza tras una acción del usuario. Web Audio interpreta seis piezas originales de unos 25 minutos y medio en conjunto, con 124 muestras y 18 voces instrumentales de *Versilian Studios Chamber Orchestra 2 Community Edition*, síntesis y reverberación estéreo. La orquestación sigue la altura del terreno, la superficie, la latitud, la distancia, la hora y el vuelo. El viento, las olas y los truenos tienen volumen independiente de la música. El reproductor solo carga las grabaciones de la tabla al pedir una descarga.
+- La música empieza tras una acción del usuario. La **Partitura viva** (`src/journey.ts`) lee 48 alturas de izquierda a derecha de la vista y las convierte en una melodía de cuatro compases: el llano da notas largas y la montaña, muchas y muy separadas. Cada 30° de longitud cambia el tono por el círculo de quintas, así que una vuelta al mundo recorre los doce. La luz, la altura y el hielo eligen el modo. Después se busca la armonía que mejor encaja con esa melodía. Los años quitan instrumentos posteriores y notas de los acordes, con fechas aproximadas y siguiendo de forma muy simplificada la historia de la música europea. No pretende reproducir la música de cada pueblo o época.
+- El ambiente se sintetiza en el dispositivo con el terreno, una cuadrícula de vegetación, suelo árido y volcanes activos, y los ríos principales. Es una ambientación, no una grabación del lugar. Las olas suenan del lado en que está el mar. `softenMusic()` y el evento `orbe:voz` bajan el conjunto mientras habla una voz.
+- Web Audio interpreta también seis piezas originales de unos 25 minutos y medio en conjunto, con 124 muestras y 18 voces instrumentales de *Versilian Studios Chamber Orchestra 2 Community Edition*, síntesis y reverberación estéreo. La orquestación sigue la altura del terreno, la superficie, la latitud, la distancia, la hora y el vuelo. El reproductor solo carga las grabaciones de la tabla al pedir una descarga.
 
 ## Escuchar fuera del mapa
 

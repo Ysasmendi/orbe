@@ -4,6 +4,9 @@ import type { SoundLocation } from "./score.ts"
 import { Soundstage } from "./soundstage.ts"
 import { clamp } from "./geo.ts"
 import { onSoften } from "./soften.ts"
+import { Journey } from "./journey.ts"
+import type { Bar } from "./journey.ts"
+import { loadPlaces } from "./places.ts"
 
 export function mastering(ctx: BaseAudioContext) {
   const compressor = ctx.createDynamicsCompressor()
@@ -18,11 +21,15 @@ export function mastering(ctx: BaseAudioContext) {
   return compressor
 }
 
+/** Index of the score that composes itself along the way. */
+export const LIVING = -1
+
 /** The transport uses audio time, completely independent of frame rate. The
  * score is scheduled a bar at a time so long flights can change the arrangement. */
 export class Orchestra {
   private ctx = new AudioContext({ latencyHint: "playback" })
   private destination = this.ctx.createGain()
+  private output = mastering(this.ctx)
   private unsubscribe: () => void
   private stage = new Soundstage(this.ctx, this.destination)
   private ambience?: Ambience
@@ -30,6 +37,12 @@ export class Orchestra {
   private paused = true
   private disposed = false
   private listening = false
+  private wind = 0
+  private loudness = 0
+  private journey = new Journey()
+  /** Bars of the living score that are sounding or about to. */
+  private written: { bar: Bar; at: number }[] = []
+  private after = 0
   private timer?: number
   private idle?: number
   private start = 0
@@ -38,12 +51,12 @@ export class Orchestra {
   private cycle = 0
   private change: (index: number) => void
   private where: () => SoundLocation
-  index = 0
+  index = LIVING
 
   constructor(change: (index: number) => void, where: () => SoundLocation) {
     this.change = change
     this.where = where
-    this.destination.connect(mastering(this.ctx))
+    this.destination.connect(this.output)
     // Step back quickly for a voice, and return without a jolt.
     this.unsubscribe = onSoften((level) => {
       const { gain } = this.destination
@@ -52,17 +65,36 @@ export class Orchestra {
   }
 
   get progress() {
+    if (this.index === LIVING) return 0
     return this.paused
       ? this.elapsed
       : clamp(this.ctx.currentTime - this.start, 0, duration(themes[this.index]))
   }
 
+  /** Bar of the living score that sounds now, and the beats played so far. */
+  get reading() {
+    if (this.paused || this.index !== LIVING) return
+    const now = this.ctx.currentTime
+    const current = this.written.filter(({ at }) => at <= now).at(-1)
+    if (!current) return
+    const { bar, at } = current
+    return { ...bar, beats: (bar.index + Math.min(1, (now - at) / bar.seconds)) * bar.plan.beats }
+  }
+
   volume(v: number) {
+    this.loudness = v
     this.stage.mix.gain.setTargetAtTime(v * 1.32, this.ctx.currentTime, 0.055)
+    this.breeze()
+  }
+
+  // One volume for everything. The ambience has its own level within it.
+  private breeze() {
+    this.ambience?.mix.gain.setTargetAtTime(this.wind * this.loudness * 1.79, this.ctx.currentTime, 0.14)
   }
 
   async play(v: number) {
     window.clearTimeout(this.idle)
+    void loadPlaces()
     await this.ctx.resume()
     if (this.disposed) return
     this.loading ??= this.stage.load().catch((e) => {
@@ -81,29 +113,55 @@ export class Orchestra {
     this.elapsed = this.progress
     this.paused = true
     this.stage.stop()
-    this.volume(0)
+    this.stage.mix.gain.setTargetAtTime(0, this.ctx.currentTime, 0.055)
     this.tick()
   }
 
-  async environment(v: number) {
+  /** The ambience can also be heard on its own, with the music paused. */
+  async environment(v: number, volume = this.loudness) {
     this.listening = v > 0
+    this.wind = v
+    this.loudness = volume
     if (v) {
+      void loadPlaces()
       window.clearTimeout(this.idle)
       await this.ctx.resume()
       if (this.disposed) return
       this.ambience ??= new Ambience(this.ctx, this.destination)
     }
-    this.ambience?.mix.gain.setTargetAtTime(v, this.ctx.currentTime, 0.14)
+    this.breeze()
     this.tick()
   }
 
-  skip(delta: number) {
-    this.index = (this.index + delta + themes.length) % themes.length
-    this.change(this.index)
+  /** Copy of what is playing, for a recording. */
+  tap() {
+    const stream = this.ctx.createMediaStreamDestination()
+    this.output.connect(stream)
+    return { stream: stream.stream, close: () => this.output.disconnect(stream) }
+  }
+
+  choose(index: number) {
+    this.index = index
+    this.change(index)
     this.seek(0)
   }
 
+  /** The living score comes before the six pieces, in a circle. */
+  skip(delta: number) {
+    const n = themes.length + 1
+    this.choose(((this.index + 1 + delta + n) % n) - 1)
+  }
+
   seek(seconds: number) {
+    if (this.index === LIVING) {
+      this.elapsed = 0
+      this.written = []
+      if (this.paused) return
+      this.stage.stop()
+      this.after = this.ctx.currentTime + 0.22
+      this.tick()
+      return
+    }
     const s = themes[this.index]
     this.elapsed = clamp(seconds, 0, duration(s) - 0.1)
     if (this.paused) return
@@ -131,6 +189,18 @@ export class Orchestra {
     if (this.listening) this.ambience?.update(scene)
     if (this.paused) return
     const now = this.ctx.currentTime
+    if (this.index === LIVING) {
+      // A background tab may wake up late. Go on from now, without a rush.
+      if (this.after < now) this.after = now + 0.08
+      while (this.after < now + 1.45) {
+        const bar = this.journey.next(scene)
+        this.stage.bar(bar.notes, this.after)
+        this.written.push({ bar, at: this.after })
+        this.after += bar.seconds
+      }
+      if (this.written.length > 6) this.written.splice(0, this.written.length - 6)
+      return
+    }
     let s = themes[this.index]
     if (now - this.start >= duration(s)) {
       this.start = Math.max(now - 1, this.start + duration(s))
