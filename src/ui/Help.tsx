@@ -1,4 +1,3 @@
-import { t } from "../i18n"
 import { useState } from "react"
 import {
   ExternalLink,
@@ -81,6 +80,14 @@ const gestures = [
     body: t(
       "Pulsa «Recorrer frontera». Arrastra el perfil para cambiar de posición o pulsa un punto azul para visitar un lugar histórico. Pulsa la fecha para leer la cronología. Con «Volver» retomas ese punto del vuelo en pausa. Ajusta la altura, la velocidad y el sentido. Al mover la cámara se pausa el vuelo. Reanúdalo con el botón de reproducción o con la barra espaciadora.",
       "Select “Fly the border”. Drag along the profile to change position, or select a blue dot to visit a historic place. Select the date to read the timeline. “Back” returns you to the same point, with the flight paused. You can set the height, speed and direction. Moving the camera pauses the flight. Resume it with the play button or the space bar.",
+    ),
+  },
+  {
+    icon: Plane,
+    title: t("Pilotar a ras de suelo", "Flying close to the ground"),
+    body: t(
+      "Abre «Pilota tú» en Explorar y elige uno de los nueve vuelos. El avión sabe el camino: arrastra el paisaje o usa las flechas para tomar los mandos, y pulsa «Piloto automático» para devolverlos. Con C cambias de vista, con L la luz y con Esc sales.",
+      "Open “Take the controls” in Explore and choose one of the nine flights. The aircraft knows the way: drag the landscape or use the arrow keys to take the controls, and select “Autopilot” to hand them back. C changes the view, L changes the light and Esc leaves.",
     ),
   },
   {
@@ -286,8 +293,8 @@ const sources = [
     t("Copernicus Sentinel-2 · Detalle de cumbres", "Copernicus Sentinel-2 · Summit detail"),
     "./layers/sources/sources.txt",
     t(
-      "Contains modified Copernicus Sentinel data (2024, 2025). Recortes de siete cumbres a partir de las bandas de 10 m, ajustados para conservar el detalle en la nieve. Consulta las fechas en el enlace.",
-      "Contains modified Copernicus Sentinel data (2024, 2025). Crops of seven summits from the 10 m bands, adjusted to keep detail in the snow. See the link for dates.",
+      "Contains modified Copernicus Sentinel data (2023, 2024, 2025). Recortes de quince paisajes a partir de las bandas de 10 m, ajustados para conservar el detalle en la nieve. Consulta las fechas en el enlace.",
+      "Contains modified Copernicus Sentinel data (2023, 2024, 2025). Crops of fifteen landscapes from the 10 m bands, adjusted to keep detail in the snow. See the link for dates.",
     ),
   ],
   [
