@@ -54,8 +54,8 @@ const gestures = [
     icon: Hand,
     title: t("Pantalla táctil", "Touchscreen"),
     body: t(
-      "Separa o junta dos dedos para cambiar el zoom. Gíralos para cambiar de rumbo o deslízalos juntos hacia arriba o hacia abajo para inclinar la vista.",
-      "Spread or pinch two fingers to zoom. Twist them to change heading, or slide them up or down together to tilt the view.",
+      "Separa o junta dos dedos para cambiar el zoom. Gíralos para cambiar de rumbo o deslízalos juntos hacia arriba o hacia abajo para inclinar la vista. Con un solo dedo, toca dos veces, deja el dedo puesto y deslízalo para acercarte o alejarte. Un toque con dos dedos aleja. Tira de la parte de arriba de una ficha para agrandarla, plegarla o cerrarla.",
+      "Spread or pinch two fingers to zoom. Twist them to change heading, or slide them up or down together to tilt the view. With one finger, tap twice, keep it down and slide to zoom in or out. A tap with two fingers zooms out. Pull the top of a panel to enlarge it, fold it or close it.",
     ),
   },
   {
@@ -126,8 +126,8 @@ const gestures = [
     icon: Clock3,
     title: t("Comparar épocas", "Compare eras"),
     body: t(
-      "Abre «Historia» y pulsa el año para elegir entre 45 mapas mundiales desde 500 a. C., 15 de Estados Unidos y el atlas de hoy. Toca un territorio para leer su nombre. «Comparar» superpone las fronteras actuales en azul discontinuo. El enlace conserva la fecha, el encuadre, la comparación y el punto elegido.",
-      "Open “History” and select the year to choose from 45 world maps going back to 500 BC, 15 maps of the United States and today’s atlas. Select a territory to read its name. “Compare” overlays today’s borders as a dashed blue line. The link keeps the date, the view, the comparison and the point you chose.",
+      "Abre «Historia» y pulsa el año para elegir entre 45 mapas mundiales desde 500 a. C., 15 de Estados Unidos y el atlas de hoy. Toca un territorio para leer su nombre. «Comparar» superpone las fronteras actuales en azul discontinuo. El enlace conserva la fecha, el encuadre, la comparación y el punto elegido. «Película» recorre los siglos, «Este lugar» dice qué estados tuvo un punto, «Vidas» sigue a un país y «Dos fechas» compara dos mapas con una línea que se arrastra.",
+      "Open “History” and select the year to choose from 45 world maps going back to 500 BC, 15 maps of the United States and today’s atlas. Select a territory to read its name. “Compare” overlays today’s borders as a dashed blue line. The link keeps the date, the view, the comparison and the point you chose. “Film” travels through the centuries, “This place” tells you which states held a point, “Lives” follows one country and “Two dates” compares two maps with a line you can drag.",
     ),
   },
   {

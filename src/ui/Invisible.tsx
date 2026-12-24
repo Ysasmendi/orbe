@@ -22,24 +22,17 @@ import {
 import type { LucideIcon } from "lucide-react"
 import type { Atlas } from "../atlas"
 import type { Viewport } from "../globe/camera"
-import { english, locale, number, same, t } from "../i18n"
+import { locale, number, same, t } from "../i18n"
 import { colours, contested, css, shared } from "../invisible/colours"
 import { REACH, themes } from "../invisible/model"
 import type { Theme, Zone } from "../invisible/model"
 import { destination, kinds, themeNames, zoneName } from "../invisible/names"
+import { loadProse } from "../invisible/prose"
+import type { Prose } from "../invisible/prose"
 import { origins } from "../invisible/stories"
 import type { Address, Entry, Over, Veil } from "../invisible/veil"
 import { Close, IconButton } from "./common"
 import { useCentre } from "./Worlds"
-
-type Prose = typeof import("../invisible/prose.es")
-let words: Promise<Prose> | undefined
-/** Only the language on the screen is downloaded. */
-export function loadProse() {
-  words ??= english ? import("../invisible/prose.en") : import("../invisible/prose.es")
-  words.catch(() => (words = undefined))
-  return words
-}
 
 const icons: Record<Theme, LucideIcon> = {
   placas: Puzzle,

@@ -1,4 +1,4 @@
-import { english, locale, localized, same, t } from "./i18n.ts"
+import { locale, localized, same, t } from "./i18n.ts"
 import type { Scene } from "./stories/model.ts"
 import { mapId, epochById } from "./epochs.ts"
 import type { Epoch } from "./epochs.ts"
@@ -84,6 +84,7 @@ export type Discovery = Place & {
   url: string
   trace?: Trace
 }
+import { fetchNames } from "./time/names.ts"
 export { closestEpoch, epochs, epochByYear } from "./epochs.ts"
 export type { Epoch } from "./epochs.ts"
 export type Snapshot = { year: number; regional?: true; areas: Areas; borders: Trace[] }
@@ -186,23 +187,11 @@ export function collection(group: Group) {
   }
   return pending
 }
-// The areas of the old maps keep one name in the files, which stories and
-// links use to find them. English names are a separate, optional list.
-let territories: Record<string, string> = {}
-let dictionary: Promise<void> | undefined
-const loadTerritories = () =>
-  (dictionary ??= load<typeof territories>("./layers/en/territories.json")
-    .then((names) => {
-      territories = names
-    })
-    .catch(() => {
-      dictionary = undefined
-    }))
-export const territoryName = (name: string) => territories[name] ?? name
-
 // Cache only completed maps. A scrub across several centuries can leave
 // an aborted request for the same year the reader eventually returns to.
 const maps = new Map<string, Snapshot>()
+/** A map that has already arrived. */
+export const peek = (epoch: Epoch) => maps.get(mapId(epoch))
 export async function snapshot(epoch: Epoch, signal?: AbortSignal) {
   const id = mapId(epoch)
   if (!epochById.has(id) || !epoch.year) throw new Error("Fecha desconocida")
@@ -210,7 +199,7 @@ export async function snapshot(epoch: Epoch, signal?: AbortSignal) {
   if (!map) {
     const [raw] = await Promise.all([
       load<Parameters<typeof unpackTime>[1]>("./layers/time-" + id + ".json", signal),
-      english ? loadTerritories() : undefined,
+      fetchNames(),
     ])
     if (signal?.aborted) throw signal.reason
     map = { ...unpackTime(epoch.year, raw), regional: epoch.regional }

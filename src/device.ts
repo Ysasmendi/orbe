@@ -14,6 +14,17 @@ export const planet = (name: "preview" | "globe" | "clouds") =>
 /** Settles once the first images are here, whether or not they worked. */
 export const planetArrived = Promise.allSettled(Object.values(start?.early ?? {}))
 
+/** On a phone the borders go before the sharper planet, which is already
+ * on the screen in a lighter version. Nothing waits for them forever. */
+let linesHere = () => {}
+export const roomForDetail = phone
+  ? new Promise<void>((resolve) => {
+      linesHere = resolve
+      setTimeout(resolve, 12_000)
+    })
+  : Promise.resolve()
+export const linesArrived = () => linesHere()
+
 /** A download that index.html started. Each one can be used once. */
 export function takeEarly(url: string) {
   const blob = start?.early[url]

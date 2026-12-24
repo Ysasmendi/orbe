@@ -3,6 +3,7 @@ import type { Painter, RenderState } from "./renderer.ts"
 import { TileCache, readImage } from "./tiles.ts"
 import type { Pixels, Raster } from "./tiles.ts"
 import { ancestor, visibleCells } from "./quadtree.ts"
+import type { Sheet } from "../time/sheet.ts"
 
 // Bilinear lookup for CPU-projected maps. Preserve the two-pixel buffer
 // around each local patch so that the joins remain invisible.
@@ -51,6 +52,7 @@ export class CanvasRenderer implements Painter {
   private ratio = 1
   private shades = new WeakMap<Raster, Pixels>()
   private overview = new WeakMap<Raster, Pixels>()
+  private pasts = new WeakMap<Sheet, Pixels>()
   constructor(canvas: HTMLCanvasElement, redraw: () => void) {
     this.ctx = canvas.getContext("2d", { alpha: true, willReadFrequently: true })!
     this.tiles = new TileCache(redraw, (r) => r.bitmap.close())
@@ -63,7 +65,23 @@ export class CanvasRenderer implements Painter {
     this.ctx.canvas.height = Math.round(h * this.ratio)
   }
 
-  draw({ view, layers, moving, time, allowDownload, world, heavens, studio }: RenderState) {
+  /** A small copy of a date that can be read pixel by pixel. */
+  private past(sheet?: Sheet) {
+    if (!sheet) return
+    let pixels = this.pasts.get(sheet)
+    if (!pixels) {
+      const small = document.createElement("canvas")
+      const w = (small.width = 1440),
+        h = (small.height = 720)
+      const ctx = small.getContext("2d", { willReadFrequently: true })!
+      ctx.drawImage(sheet.canvas, 0, 0, w, h)
+      pixels = { w, h, rgba: ctx.getImageData(0, 0, w, h).data }
+      this.pasts.set(sheet, pixels)
+    }
+    return pixels
+  }
+
+  draw({ view, layers, moving, time, allowDownload, world, past, heavens, studio }: RenderState) {
     const base = this.tiles.base?.color
     if (!base) return
     const cells = view.range < 6500 ? visibleCells(view) : []
@@ -113,6 +131,10 @@ export class CanvasRenderer implements Painter {
     const lamps = layers.lamps && !studio ? night?.data : undefined
     const settled = world?.pixels
     const front = world ? world.progress() * 65535 : 0
+    const land = tiles.base?.height.data
+    const before = this.past(past?.a),
+      after = this.past(past?.b)
+    const edgeX = past?.split === undefined ? undefined : past.split * w
     const tints = world?.tints()
     const chosen = world?.chosen
     const covers = world?.covers
@@ -196,9 +218,22 @@ export class CanvasRenderer implements Painter {
             if (wet !== (covers === "sea")) tint = undefined
           }
         }
+        // No dissolve here: each pixel shows whichever date weighs more.
+        const old = (edgeX === undefined ? past && past.mix >= 0.5 : i >= edgeX) ? after : before
+        let strength = 0
+        if (old) {
+          const at =
+            4 * (Math.min(old.h - 1, Math.floor(lat * old.h)) * old.w + (Math.floor(lon * old.w) % old.w))
+          const dry = !land || sample(land, lon * land.w - 0.5, lat * land.h - 0.5, 0) > 0
+          if (dry && old.rgba[at + 3]) {
+            strength = old.rgba[at + 3] / 255
+            tint = [old.rgba[at], old.rgba[at + 1], old.rgba[at + 2]]
+          }
+        }
         for (let t = 0; t < 3; t++) {
           let color = sample(image, sx, sy, t) * shadeFactor * (1 - cloud) + 255 * cloud
-          if (tint) color = color * 0.45 + tint[t] * 0.45
+          if (tint && strength) color += (color * 0.5 + tint[t] * 0.42 - color) * strength
+          else if (tint) color = color * 0.45 + tint[t] * 0.45
           output.data[index + t] =
             color * light + haze * light * (t === 0 ? 78 : t === 1 ? 150 : 230) + lamp * [1.5, 1, 0.5][t]
         }

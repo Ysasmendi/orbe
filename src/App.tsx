@@ -27,12 +27,11 @@ import { categories, fetchAreas, fetchAtlas, types } from "./atlas"
 import type { Areas, Atlas, Category, Selection } from "./atlas"
 import { byChapter, chapters, forMap, fromLink, linkOf } from "./explore"
 import type { Destination } from "./explore"
-import { planetArrived } from "./device"
-import { HOME, clamp, wrap } from "./geo"
+import { linesArrived, planetArrived } from "./device"
+import { HOME, R, angular, clamp, coordinate, wrap } from "./geo"
 import { panoramas, reliefLevels } from "./globe/camera"
 import type { Pose, Viewport, Panorama } from "./globe/camera"
 import { sunBearing } from "./globe/lighting"
-import { Flight } from "./ui/Flight"
 import { Course, Expedition } from "./globe/flight"
 import { Pilot, SPEEDS, readSpot } from "./globe/pilot"
 import type { Spot } from "./globe/pilot"
@@ -40,26 +39,23 @@ import { fetchProse, routeById, trackOf } from "./flights"
 import type { Note } from "./flights"
 import { borderTrack, heading } from "./flights/track"
 import { fetchBook } from "./records"
-import { Cockpit, FlightLibrary } from "./ui/Pilot"
 import type { Stop } from "./records"
 import { Tracer } from "./globe/tracer"
 import { nameSpots, readTrace, routeOf, writeTrace } from "./trace"
 import { mapcard, postcard, worldcard } from "./postcard"
-import { TraceBoard, TraceLibrary, TraceResult } from "./ui/Trace"
 import type { Attempts } from "./ui/Trace"
 import { Lab } from "./worlds/lab"
 import { cleanName, firstPlan, readPlan } from "./worlds/plan"
 import type { Plan } from "./worlds/plan"
-import { Foundation, WorldBar, WorldPanel } from "./ui/Worlds"
 import { readVeil, Veil } from "./invisible/veil"
 import type { Start } from "./invisible/veil"
 import { origins } from "./invisible/stories"
 import { themeNames } from "./invisible/names"
-import { loadProse, VeilBar, VeilPanel } from "./ui/Invisible"
-import { SkyPanel } from "./ui/Sky"
+import { loadProse } from "./invisible/prose"
 import { skyText } from "./sky/text"
 import type { Moment, SkyClock } from "./sky/clock"
 import { Globe } from "./globe/engine"
+import { Pacer } from "./globe/pace"
 import { raster } from "./globe/tiles"
 import type { Pixels } from "./globe/tiles"
 import type { Origins } from "./worlds/rules"
@@ -71,18 +67,22 @@ import { NavControls } from "./ui/CameraControls"
 import { SearchBox, Catalog, tabs } from "./ui/Explore"
 import type { CatalogStart, Tab } from "./ui/Explore"
 import { Details } from "./ui/Details"
-import { Help } from "./ui/Help"
+import { later } from "./ui/later"
+import { useOffline } from "./offline/store"
+import { keepAwake, moveWithThumb } from "./touch"
 import { FirstVisit } from "./ui/FirstVisit"
 import { Music } from "./ui/Music"
 import { atRest } from "./score"
 
 import { Timeline } from "./ui/Timeline"
+import { AgeTools } from "./ui/AgeTools"
+import { ageLink, agePattern, readAge } from "./time/links"
+import type { Age } from "./time/links"
 import { StoryLibrary, StoryReader } from "./ui/Stories"
 import { Director, filmLink } from "./films/director"
 import { chapterAbout, filmAbout, readFilm } from "./films/index"
 import { compile } from "./films/timeline"
 import type { Film } from "./films/model"
-import { FilmLibrary, FilmPlayer } from "./ui/Films"
 import { overview, readScene, stopFrame } from "./stories/index"
 import { storyLink } from "./stories/model"
 import type { Scene } from "./stories/model"
@@ -101,6 +101,22 @@ import type { Stage } from "./studio/stage"
 import type { Discovery, Group } from "./layers"
 import type { Point, Position } from "./geo"
 
+const Help = later(() => import("./ui/Help").then((m) => m.Help))
+const Flight = later(() => import("./ui/Flight").then((m) => m.Flight))
+const FlightLibrary = later(() => import("./ui/Pilot").then((m) => m.FlightLibrary))
+const Cockpit = later(() => import("./ui/Pilot").then((m) => m.Cockpit))
+const TraceLibrary = later(() => import("./ui/Trace").then((m) => m.TraceLibrary))
+const TraceBoard = later(() => import("./ui/Trace").then((m) => m.TraceBoard))
+const TraceResult = later(() => import("./ui/Trace").then((m) => m.TraceResult))
+const WorldPanel = later(() => import("./ui/Worlds").then((m) => m.WorldPanel))
+const WorldBar = later(() => import("./ui/Worlds").then((m) => m.WorldBar))
+const Foundation = later(() => import("./ui/Worlds").then((m) => m.Foundation))
+const SkyPanel = later(() => import("./ui/Sky").then((m) => m.SkyPanel))
+const VeilPanel = later(() => import("./ui/Invisible").then((m) => m.VeilPanel))
+const VeilBar = later(() => import("./ui/Invisible").then((m) => m.VeilBar))
+const FilmLibrary = later(() => import("./ui/Films").then((m) => m.FilmLibrary))
+const FilmPlayer = later(() => import("./ui/Films").then((m) => m.FilmPlayer))
+const OfflinePanel = later(() => import("./ui/Offline").then((m) => m.OfflinePanel))
 const QuestMode = lazy(() => import("./ui/Quest"))
 const Studio = lazy(() => import("./studio/Studio"))
 type WindowName =
@@ -114,6 +130,7 @@ type WindowName =
   | "method"
   | "stories"
   | "trace"
+  | "offline"
   | "films"
   | "pilot"
 type Hover = Parameters<ConstructorParameters<typeof Globe>[3]["hover"]>[0]
@@ -144,10 +161,13 @@ async function loadMaterials(globe: Globe) {
 const qualityOf = (level: unknown) => ({ lite: level === 0, ultra: level === 2 })
 const PlateRoom = lazy(() => import("./ui/Plates").then((m) => ({ default: m.PlateRoom })))
 const quiet = () => () => {}
+// The time machine only downloads when somebody opens history.
+const Ages = lazy(() => import("./ui/Ages"))
 const nothing = () => false
 
 export default function App() {
   const view = useRef<HTMLDivElement>(null)
+  const room = useRef<HTMLElement>(null)
   const map = useRef<Globe | undefined>(undefined)
   const [pose, setPose] = useState<Pose>(startPose)
   const [hardware, setHardware] = useState(true)
@@ -201,6 +221,11 @@ export default function App() {
   const toggleMusic = useRef<() => void>(() => {})
   const world = useLayers(notify)
   const { overlay, selected: discovery, epoch, scene } = world
+  const [openAge, setAge] = useState<Age>()
+  const travelling = !!epoch?.year && !epoch.regional && !scene
+  const age = travelling ? openAge : undefined
+  const grabbed = useRef(() => {})
+  const rollFilm = useRef(() => {})
   const onStop = useRef<(index: number) => void>(() => {})
   const frameStory = useCallback((frame?: Viewport) => {
     if (map.current) map.current.rig.readingArea = frame
@@ -264,13 +289,17 @@ export default function App() {
       territory: world.setSpot,
       settle: (place) => onSettle.current(place),
       error: setError,
-      interrupt,
+      interrupt: () => {
+        interrupt()
+        grabbed.current()
+      },
       slow: () => {
         setLayers((prev) => ({ ...prev, lite: true, ultra: false }))
         store("quality", 0)
         notify(skyText.slow)
       },
     }))
+    globe.pacer = new Pacer(readStored("pace", 0), (level) => store("pace", level))
     let mounted = true
     const loadData = async () => {
       try {
@@ -278,6 +307,7 @@ export default function App() {
         // otherwise share the bandwidth and delay the first view.
         await planetArrived
         const data = await fetchAtlas()
+        linesArrived()
         if (!mounted) return
         setAtlas(data)
         let areas: Areas = []
@@ -328,13 +358,14 @@ export default function App() {
         ? { ...layers, relief: true, clouds: false, contours: false, cycle: false, hour: 15 }
         : stage
           ? { ...layers, clouds: false, hour: stage.hour }
-          : tracer || lab || veil || film || quest
+          : tracer || lab || veil || film || quest || age
             ? { ...layers, clouds: false }
             : layers,
       (sheet ||
         !!scene ||
         !!tracer ||
         !!lab ||
+        !!age ||
         !!veil ||
         !!film ||
         !!quest ||
@@ -359,6 +390,7 @@ export default function App() {
     expedition,
     tracer,
     lab,
+    age,
     veil,
     film,
     quest,
@@ -1073,12 +1105,14 @@ export default function App() {
       : ""
     const point = world.spot
     const options =
-      date.year && (world.compare || point)
+      date.year && !age && (world.compare || point)
         ? "/" +
           (world.compare ? "comparar" : "ver") +
           (point ? "/" + [point.lat.toFixed(4), point.lon.toFixed(4)].join(",") : "")
         : ""
-    return (scene ? storyLink(scene) : "#tiempo/" + mapId(date)) + tail + options
+    return (
+      (scene ? storyLink(scene) : age ? ageLink(age, date, point) : "#tiempo/" + mapId(date)) + tail + options
+    )
   }
   const restoredView = useRef<Pose | undefined>(undefined)
   // Measure the reader and clock before framing a distant territory.
@@ -1154,23 +1188,34 @@ export default function App() {
       globe.rig.move(widen ? { ...here, range: 1400, tilt: 10 } : here)
     }
   }
+  useEffect(() => {
+    if (!epoch) setAge(undefined)
+  }, [epoch])
   // Keep the focus and the comparison in links copied from the address bar
   // as well as in those copied with the share button.
   useEffect(() => {
     if (epoch && !welcome) setHash(timeHash(epoch))
-  }, [epoch, scene, world.compare, world.spot])
+  }, [epoch, scene, age, world.compare, world.spot])
   // Update address-bar links after manual camera changes as well. Limit
   // history writes while panning and leave a new deep link untouched.
   useEffect(() => {
     if (!epoch) return
     const expected = location.hash
     const timer = setTimeout(() => {
-      if (location.hash !== expected || !expected.startsWith(scene ? "#relato/" : "#tiempo/")) return
+      if (
+        location.hash !== expected ||
+        !(scene
+          ? expected.startsWith("#relato/")
+          : age
+            ? agePattern.test(expected)
+            : expected.startsWith("#tiempo/"))
+      )
+        return
       const link = timeHash(epoch)
       if (link !== expected) setHash(link)
     }, 400)
     return () => clearTimeout(timer)
-  }, [epoch, scene, world.compare, world.spot, pose.lat, pose.lon, pose.tilt, pose.bearing, pose.range])
+  }, [epoch, scene, age, world.compare, world.spot, pose.lat, pose.lon, pose.tilt, pose.bearing, pose.range])
 
   function leaveTime() {
     play(false)
@@ -1230,6 +1275,20 @@ export default function App() {
     }
   }, [tour, target, panel])
 
+  useEffect(
+    () =>
+      moveWithThumb(room.current!, (snap) => {
+        if (map.current) map.current.rig.peeking = snap === "peek"
+      }),
+    [],
+  )
+  const watching = tour || !!expedition || !!scene || !!air
+  useEffect(() => (watching ? keepAwake() : undefined), [watching])
+  // Dialogs fill a phone. Drawing behind them only spends battery.
+  useEffect(() => {
+    if (map.current) map.current.covered = !!(plate || panel) && matchMedia("(max-width: 729px)").matches
+  }, [panel, plate])
+
   function dismiss() {
     stopExpedition()
     close()
@@ -1267,6 +1326,23 @@ export default function App() {
     }
     setHash("#relieve/" + place.id)
   }
+
+  // Say it once when the connection goes, and once when a version arrives.
+  const { online, update, supported } = useOffline()
+  const wasOnline = useRef(online)
+  useEffect(() => {
+    if (online === wasOnline.current) return
+    wasOnline.current = online
+    if (online) notify(t("Vuelve a haber conexión", "Back online"))
+    else if (supported)
+      notify(
+        t("Sin conexión. Orbe sigue con lo guardado", "Offline. Orbe carries on with what it has stored"),
+      )
+  }, [online])
+  useEffect(() => {
+    if (update)
+      notify(t("Hay una versión nueva en «Llévate Orbe»", "New version ready in “Take Orbe with you”"))
+  }, [update])
 
   function reopenFilm(link: string, play = false) {
     const found = readFilm(link)
@@ -1376,6 +1452,13 @@ export default function App() {
       setPanel("trace")
       return
     }
+    if (hash === "#sin-conexion") {
+      dismiss()
+      setDisplay("visible")
+      setHash(hash)
+      setPanel("offline")
+      return
+    }
     if (hash.startsWith("#traza/") && startTrace(key, values)) return
     if (hash === "#invisible" || hash.startsWith("#invisible/")) return startVeil(readVeil(hash))
     if (hash === "#expedicion" || hash.startsWith("#expedicion/")) return startQuest(hash)
@@ -1395,10 +1478,11 @@ export default function App() {
         .catch(() => notify(t("No se pudo abrir la capa.", "The layer could not be opened.")))
       return
     }
-    const date = epochById.get(key)
+    const tool = readAge(hash)
+    const date = tool?.date ?? epochById.get(key)
     const story = hash.startsWith("#relato/") ? readScene(key, values) : undefined
-    if (story || (hash.startsWith("#tiempo/") && date)) {
-      const [camera, options, point] = hash.split("/").slice(story ? 3 : 2)
+    if (story || (date && (tool || hash.startsWith("#tiempo/")))) {
+      const [camera, options, point] = tool ? [tool.camera] : hash.split("/").slice(story ? 3 : 2)
       const v = camera?.split(",").map(Number)
       const pose =
         v?.length === 5 && v.every(Number.isFinite)
@@ -1415,6 +1499,11 @@ export default function App() {
       world.setCompare(options === "comparar")
       if (story) read(story, false, pose)
       else if (date) time(date, pose)
+      setAge(tool?.age)
+      if (tool?.spot) {
+        world.setSpot(tool.spot)
+        if (!pose) map.current?.fly({ ...tool.spot, span: 2600 }, 0)
+      }
       const coords = point?.split(",").map(Number)
       if (coords?.length === 2 && Math.abs(coords[0]) <= 90 && Math.abs(coords[1]) <= 180)
         world.setSpot({ lat: coords[0], lon: coords[1] })
@@ -1448,6 +1537,7 @@ export default function App() {
       panel === "stories" ||
       panel === "films" ||
       panel === "trace" ||
+      panel === "offline" ||
       panel === "pilot"
     )
       return
@@ -1468,6 +1558,22 @@ export default function App() {
     }
     setCatalog(start)
     setPanel("catalog")
+  }
+
+  /** The nearest named place, for the area the visitor is looking at. */
+  function whereabouts() {
+    const at = map.current?.rig.pose
+    if (!atlas || !at) return
+    let name = `${coordinate(at.lat, "lat")}, ${coordinate(at.lon, "lon")}`
+    let nearest = (at.range * 0.5) / R
+    for (const place of Object.values(atlas.landscapes)) {
+      const distance = angular(at, place)
+      if (distance < nearest && place.span < at.range * 4) {
+        nearest = distance
+        name = place.name
+      }
+    }
+    return { lat: at.lat, lon: at.lon, range: at.range, name }
   }
 
   function startWelcome() {
@@ -1624,6 +1730,7 @@ export default function App() {
         panel === "stories" ||
         panel === "films" ||
         panel === "trace" ||
+        panel === "offline" ||
         panel === "pilot"
       if (tracer && !isDialog && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault()
@@ -1658,6 +1765,7 @@ export default function App() {
         else if (veil) dismiss()
         else if (expedition) finishFlight()
         else if (scene && epoch) time(epoch)
+        else if (age) setAge(undefined)
         else if (epoch) leaveTime()
         else if (target || discovery) dismiss()
         return
@@ -1683,6 +1791,11 @@ export default function App() {
       if (expedition && k === " " && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault()
         expedition.toggle()
+        return
+      }
+      if (age?.mode === "film" && k === " " && !(e.target instanceof HTMLButtonElement)) {
+        e.preventDefault()
+        rollFilm.current()
         return
       }
       if (e.shiftKey && e.key.startsWith("Arrow") && e.target !== view.current && !panel) {
@@ -1726,6 +1839,7 @@ export default function App() {
 
   return (
     <main
+      ref={room}
       className={
         "app" +
         (sheet || traced ? " has-detail" : "") +
@@ -1738,6 +1852,7 @@ export default function App() {
         (sky ? " sky-mode" : "") +
         (epoch ? " history-mode" : "") +
         (scene ? " story-mode" : "") +
+        (age ? " age-mode" : "") +
         (expedition ? " on-flight" : "") +
         (air ? " on-pilot" : "") +
         (hidden ? " cinema" : "") +
@@ -1873,6 +1988,7 @@ export default function App() {
           <Settings
             {...{ layers, hardware, spin, enabled, setEnabled, hide, cycle, setCycle, sunset }}
             range={pose.range}
+            offline={() => setPanel("offline")}
             sky={() => void startSky()}
             setQuality={(level) => {
               store("quality", level)
@@ -2115,7 +2231,20 @@ export default function App() {
                 world.setSpot(place)
                 map.current?.fly(place, 0)
               }}
+              tools={travelling && <AgeTools age={age} epoch={epoch} open={setAge} />}
             />
+            {travelling && globe && (
+              <Suspense>
+                <Ages
+                  {...{ globe, age, grabbed }}
+                  state={world}
+                  open={setAge}
+                  change={time}
+                  layout={frameStory}
+                  toggle={rollFilm}
+                />
+              </Suspense>
+            )}
             {scene && (
               <StoryReader
                 key={scene.book.id}
@@ -2255,6 +2384,22 @@ export default function App() {
             open={launch}
             start={catalog}
             panorama={hardware ? panorama : undefined}
+          />
+        )}
+        {panel === "offline" && (
+          <OfflinePanel
+            close={() => {
+              if (location.hash === "#sin-conexion") changeHash()
+              close()
+            }}
+            here={whereabouts()}
+            natural={layers.natural}
+            onlineDetail={layers.detail}
+            go={(place) => {
+              close()
+              changeHash()
+              map.current?.fly(place)
+            }}
           />
         )}
         {(panel === "method" || panel === "help") && <Help method={panel === "method"} close={close} />}

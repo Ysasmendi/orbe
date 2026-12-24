@@ -304,6 +304,8 @@ export class CameraRig {
   reducedMotion = false
   autoSpin = false
   sheet = false
+  /** The sheet of a phone is folded to a strip and leaves the map free. */
+  peeking = false
   readingArea?: Viewport
   /** While someone is at the controls, this places the camera. */
   seat?: () => Seat
@@ -589,7 +591,7 @@ export class CameraRig {
     const dy = area
       ? area.y - this.height / 2
       : slim
-        ? this.sheet
+        ? this.sheet && !this.peeking
           ? 26 - Math.min(this.height * 0.22, 210)
           : -33
         : 0
