@@ -174,13 +174,15 @@ test("an unsupported recording leaves subtitles and allows retry", async ({ page
   await page.route("**/films/voice/es/*.mp3", (route) =>
     route.fulfill({ contentType: "audio/mpeg", status: 200, body: "unplayable" }),
   )
-  await button(page, "Reproducir documental").click({ noWaitAfter: true })
+  // Keyboard activation keeps the controls in focus during the failed request.
+  const play = button(page, "Reproducir documental")
+  await expect(play).toBeVisible()
+  await play.press("Enter")
   await expect(button(page, "Reintentar la narración")).toBeVisible({ timeout: 20_000 })
   await expect(words(page)).toBeVisible()
   await expect(page.locator(".film")).toHaveClass(/rolling/)
   await page.unroute("**/films/voice/es/*.mp3")
-  await page.mouse.move(405, 428)
-  await button(page, "Reintentar la narración").click()
+  await button(page, "Reintentar la narración").press("Enter")
   await expect.poll(async () => (await track(page))?.time ?? 0).toBeGreaterThan(34)
   await expect(button(page, "Quitar la voz")).toHaveAttribute("aria-pressed", "true")
 })
