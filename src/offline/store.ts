@@ -339,6 +339,8 @@ export function startOffline() {
   const begin = async () => {
     try {
       registration = await navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+      // Browsers that block these workers may answer with nothing at all.
+      if (!registration) throw new Error("blocked")
     } catch {
       set({ supported: false })
       return
