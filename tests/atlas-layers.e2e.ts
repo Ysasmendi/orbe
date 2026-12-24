@@ -172,6 +172,8 @@ test("a location in a historic record also appears in the flight profile and sha
   await expect(page.locator(".flight-place")).toContainText("Isla de los Faisanes")
   await expect(page).toHaveURL(/#vuelo\/ESP-FRA\/8\.[0-9]+\/1,0,1$/)
   await page.reload()
+  // As in start(). A slow machine needs more than one assertion's patience.
+  await expect(page.locator(".globe")).toHaveAttribute("data-loaded", "true", { timeout: 30000 })
   await expect(page.locator(".flight-notes")).toContainText("1659")
   await expect(page.locator(".flight-place")).toContainText("Isla de los Faisanes")
   await shot(page, info, "landmark")
