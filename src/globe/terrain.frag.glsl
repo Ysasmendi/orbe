@@ -21,6 +21,7 @@ uniform sampler2D worldMap;
 uniform sampler2D worldPalette;
 uniform float worldFront;
 uniform float worldChosen;
+uniform float worldGround;
 
 varying vec2 vAlbedo;
 varying vec2 vHeight;
@@ -204,7 +205,9 @@ vec3 territories(vec3 colour,float ground){
   float reached=worldFront-moment/total;
   float inside=smoothstep(0.,.006,reached)*ground;
   float light=dot(colour,vec3(.25,.62,.13));
-  vec3 tint=texelFetch(worldPalette,ivec2(int(winner+.5),0),0).rgb;
+  vec4 tone=texelFetch(worldPalette,ivec2(int(winner+.5),0),0);
+  vec3 tint=tone.rgb;
+  inside*=tone.a;
   float chosen=worldChosen<0.?1.:abs(winner-worldChosen)<.5?1.25:.62;
   vec3 painted=mix(colour*.55,tint*(.24+1.18*light)*chosen,.74);
   colour=mix(colour,painted,inside);
@@ -365,7 +368,7 @@ void main() {
     stroke*=smoothstep(.00003,.0002,diff)*(1.-smoothstep(.2,.8,diff));
     color=mix(color,vec3(.15,.115,.074),.42*stroke*step(.008,contourHeight));
   }
-  if(worldFront>=0.)color=territories(color,1.-waterMask);
+  if(worldFront>=0.)color=territories(color,worldGround<.5?1.-waterMask:worldGround<1.5?1.:waterMask);
   if(orbital>=1.){
     gl_FragColor=vec4(throughAir(orbitSurface(color,normal,eye,sea,cloudOpacity),eye),1.);
     return;

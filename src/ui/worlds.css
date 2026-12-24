@@ -154,7 +154,7 @@
 .realm-hit {
   height: 4px;
   border-radius: 2px;
-  background: #fff3c4;
+  background: var(--repeated);
 }
 .realm-miss {
   margin-left: 9px;

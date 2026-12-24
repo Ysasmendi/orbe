@@ -18,10 +18,6 @@ export const everyChoice = [0, 1, 2].flatMap((mountains) =>
   [0, 1].flatMap((rivers) => [0, 1].map((sea): Choice => ({ mountains, rivers, sea }))),
 )
 
-/** Seven quiet hues. They only tell neighbours apart, and every country is
- * also named and outlined. */
-export const palette = ["#e8a04c", "#5aa7e0", "#d9695f", "#7cc07a", "#b58be0", "#e3cf6a", "#56bfb4"] as const
-
 /** The file written by tools/worlds.ts. */
 export type Origins = {
   /** Code, capital, longitude, latitude, colour and present area in km². */

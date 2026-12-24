@@ -44,13 +44,18 @@ import { Cockpit, FlightLibrary } from "./ui/Pilot"
 import type { Stop } from "./records"
 import { Tracer } from "./globe/tracer"
 import { nameSpots, readTrace, routeOf, writeTrace } from "./trace"
-import { postcard, worldcard } from "./postcard"
+import { mapcard, postcard, worldcard } from "./postcard"
 import { TraceBoard, TraceLibrary, TraceResult } from "./ui/Trace"
 import type { Attempts } from "./ui/Trace"
 import { Lab } from "./worlds/lab"
 import { cleanName, firstPlan, readPlan } from "./worlds/plan"
 import type { Plan } from "./worlds/plan"
 import { Foundation, WorldBar, WorldPanel } from "./ui/Worlds"
+import { readVeil, Veil } from "./invisible/veil"
+import type { Start } from "./invisible/veil"
+import { origins } from "./invisible/stories"
+import { themeNames } from "./invisible/names"
+import { loadProse, VeilBar, VeilPanel } from "./ui/Invisible"
 import { SkyPanel } from "./ui/Sky"
 import { skyText } from "./sky/text"
 import type { Moment, SkyClock } from "./sky/clock"
@@ -216,6 +221,7 @@ export default function App() {
   const [sky, setSky] = useState<SkyClock>()
   const skyRequest = useRef(0)
   const [site, setSite] = useState<Position>()
+  const [veil, setVeil] = useState<Veil>()
   /** The address that opened the game, while it is being played. */
   const [quest, setQuest] = useState<string>()
   const questTouch = useRef<(place?: Position) => void>(() => {})
@@ -312,7 +318,7 @@ export default function App() {
         relief: layers.relief || panoramic,
         overlay: stage
           ? stage.overlay
-          : tracer || lab || film || quest || sky || expedition || panoramic
+          : tracer || lab || veil || film || quest || sky || expedition || panoramic
             ? undefined
             : from
               ? { ...overlay, pin: from.mark }
@@ -322,10 +328,19 @@ export default function App() {
         ? { ...layers, relief: true, clouds: false, contours: false, cycle: false, hour: 15 }
         : stage
           ? { ...layers, clouds: false, hour: stage.hour }
-          : tracer || lab || film || quest
+          : tracer || lab || veil || film || quest
             ? { ...layers, clouds: false }
             : layers,
-      (sheet || !!scene || !!tracer || !!lab || !!film || !!quest || !!sky || !!stage || !!welcome) &&
+      (sheet ||
+        !!scene ||
+        !!tracer ||
+        !!lab ||
+        !!veil ||
+        !!film ||
+        !!quest ||
+        !!sky ||
+        !!stage ||
+        !!welcome) &&
         !hidden,
       spin,
     )
@@ -344,6 +359,7 @@ export default function App() {
     expedition,
     tracer,
     lab,
+    veil,
     film,
     quest,
     stage,
@@ -541,6 +557,7 @@ export default function App() {
     })
   }, [lab])
   onSettle.current = (place) => {
+    if (veil && !hidden && !panel) return place ? void veil.locate(place) : veil.forget()
     if (quest) {
       if (!hidden) questTouch.current(place)
       return
@@ -591,6 +608,74 @@ export default function App() {
     if (!globe) return
     lab?.select()
     globe.fly({ ...place, span: Math.max(900, (place.span ?? 1200) * 1.25) }, 0)
+  }
+
+  function stopVeil() {
+    if (!veil) return
+    map.current?.simulate()
+    veil.close()
+    setVeil(undefined)
+  }
+  function startVeil(start: Start) {
+    const globe = map.current
+    if (!globe || !atlas) return
+    const { theme, story, over, place } = start
+    // Already looking at these maps. Only turn the page.
+    if (veil) return void veil.open(theme, story, over ?? null).then(() => place && veil.locate(place))
+    interrupt()
+    stopExpedition()
+    close()
+    world.reset()
+    setHover(undefined)
+    setDisplay("visible")
+    setTarget(undefined)
+    setTrail([])
+    const next = new Veil(atlas, theme, globe.rig.reducedMotion, () => globe.rig.flying?.to ?? globe.rig.pose)
+    globe.simulate(next)
+    globe.rig.sheet = true
+    setVeil(next)
+    void next.open(theme, story, over ?? null).then(() => place && next.locate(place))
+    const { pose } = globe.rig
+    if (place) globe.rig.move({ ...pose, ...place, range: 6000, tilt: 0, bearing: 0 })
+    else if (pose.range < 6000) globe.rig.move({ ...pose, range: 12000, tilt: 0, bearing: 0 })
+  }
+  // The address always describes the map on the screen, and each story
+  // takes the globe to its place.
+  useEffect(() => {
+    const globe = map.current
+    if (!veil || !globe) return
+    let last = "",
+      told = ""
+    const follow = () => {
+      const { story, theme } = veil.snapshot()
+      const link = veil.link()
+      if (link !== last) setHash(link)
+      last = link
+      const page = story === undefined ? "" : theme + story
+      if (page && page !== told) globe.fly(veil.stories[story!], 0)
+      told = page
+    }
+    follow()
+    return veil.subscribe(follow)
+  }, [veil])
+  useEffect(() => {
+    // Country outlines arrive later than the borders.
+    if (veil && map.current) veil.areas = map.current.reach
+  }, [veil, loaded])
+  async function saveVeil() {
+    const globe = map.current
+    if (!globe || !veil) return
+    const { theme, story } = veil.snapshot()
+    try {
+      const { maps, tales } = await loadProse()
+      const page = story === undefined ? maps[theme] : tales[veil.stories[story].id]
+      const text = "figure" in page ? page.figure + " " + page.label + "." : page.text
+      const credit = origins[theme][0][0] + " · NASA Blue Marble · Natural Earth"
+      const name = "orbe-invisible-" + themeNames[theme].toLowerCase()
+      download(await mapcard(globe, page.title, text, credit), name + ".jpg")
+    } catch {
+      notify(t("No se pudo crear la imagen", "The picture could not be created"))
+    }
   }
 
   function startQuest(link = "#expedicion") {
@@ -745,6 +830,7 @@ export default function App() {
     if (quest) setHash("#expedicion")
     else if (tracer) setHash(tracer.link())
     else if (lab) setHash(lab.link())
+    else if (veil) setHash(veil.link())
     else if (film) setHash(film.link())
     else if (expedition) setHash(expedition.link())
     else if (epoch) setHash(timeHash(epoch))
@@ -778,6 +864,7 @@ export default function App() {
     setStudio(undefined)
     stopTrace()
     stopWorld()
+    stopVeil()
     stopFilm()
     stopSky()
     const globe = map.current
@@ -902,6 +989,7 @@ export default function App() {
     stopPilot()
     stopTrace()
     stopWorld()
+    stopVeil()
     stopSky()
     close()
     world.reset()
@@ -1022,7 +1110,8 @@ export default function App() {
     setHash(storyLink(next))
   }
   onStop.current = (index) => {
-    if (!hidden && !panel && scene) read({ book: scene.book, index })
+    if (!hidden && !panel && veil) veil.tell(index)
+    else if (!hidden && !panel && scene) read({ book: scene.book, index })
   }
   const advanceStory = useEffectEvent(() => {
     if (scene && reading && !panel && !document.hidden)
@@ -1098,7 +1187,8 @@ export default function App() {
 
   function visit(next: Destination, back = false, automatic = false) {
     if (!atlas) return
-    if (lab) setTrail([{ world: lab.link() }])
+    const maps = lab ?? veil
+    if (maps) setTrail([{ world: maps.link() }])
     if (film) setTrail([{ film: film.link() }])
     stopExpedition()
     world.reset()
@@ -1189,6 +1279,7 @@ export default function App() {
     if (!prev) return
     setTrail(trail.slice(0, -1))
     if ("flight" in prev) reopenFlight(prev.flight)
+    else if ("world" in prev && prev.world.startsWith("#invisible")) startVeil(readVeil(prev.world))
     else if ("film" in prev) reopenFilm(prev.film)
     else if ("world" in prev) startWorld(readPlan(prev.world, known))
     else visit(prev, true)
@@ -1286,6 +1377,7 @@ export default function App() {
       return
     }
     if (hash.startsWith("#traza/") && startTrace(key, values)) return
+    if (hash === "#invisible" || hash.startsWith("#invisible/")) return startVeil(readVeil(hash))
     if (hash === "#expedicion" || hash.startsWith("#expedicion/")) return startQuest(hash)
     if (hash === "#cielo" || hash.startsWith("#cielo/")) return void startSky(hash)
     if (hash === "#mundo" || hash.startsWith("#mundo/")) return startWorld(readPlan(hash, known))
@@ -1561,6 +1653,9 @@ export default function App() {
         else if (site) setSite(undefined)
         else if (lab?.snapshot().founding) lab.setFounding(false)
         else if (lab || film || sky) dismiss()
+        else if (veil?.snapshot().address) veil.forget()
+        else if (veil?.snapshot().story !== undefined) veil.tell()
+        else if (veil) dismiss()
         else if (expedition) finishFlight()
         else if (scene && epoch) time(epoch)
         else if (epoch) leaveTime()
@@ -1635,7 +1730,7 @@ export default function App() {
         "app" +
         (sheet || traced ? " has-detail" : "") +
         (tracer ? " trace-mode" : "") +
-        (lab ? " realm-mode" : "") +
+        (lab || veil ? " realm-mode" : "") +
         (quest ? " quest-mode" : "") +
         (film ? " film-mode" : "") +
         (studio ? " studio-mode" : "") +
@@ -1811,7 +1906,7 @@ export default function App() {
             />
           </Suspense>
         )}
-        {!sheet && !expedition && !tracer && !lab && !film && !quest && !air && !sky && (
+        {!sheet && !expedition && !tracer && !lab && !veil && !film && !quest && !air && !sky && (
           <LayerDock
             state={world}
             open={panel === "layers"}
@@ -1967,6 +2062,23 @@ export default function App() {
               <WorldBar lab={lab} home={() => lab.change(firstPlan)} />
             )}
           </>
+        ) : veil ? (
+          <>
+            <VeilPanel
+              veil={veil}
+              layout={frameStory}
+              close={dismiss}
+              share={() =>
+                void writeClipboard(
+                  new URL(veil.link(), location.href).href,
+                  t("Enlace a este mapa copiado", "Link to this map copied"),
+                )
+              }
+              save={saveVeil}
+              border={(id) => visit({ kind: "border", id })}
+            />
+            <VeilBar veil={veil} />
+          </>
         ) : sky ? (
           <SkyPanel
             sky={sky}
@@ -2082,7 +2194,9 @@ export default function App() {
         <NavControls {...{ globe, home, pose, setPose, hardware }} />
         <Footer
           {...{ pose, hide, random }}
-          selected={sheet || !!epoch || !!expedition || !!tracer || !!lab || !!film || !!quest || !!sky}
+          selected={
+            sheet || !!epoch || !!expedition || !!tracer || !!lab || !!veil || !!film || !!quest || !!sky
+          }
           onlineIssue={localOnly}
           explore={() => openCatalog()}
           help={() => open("help")}
