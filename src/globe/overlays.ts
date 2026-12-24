@@ -308,6 +308,34 @@ export class OverlayPainter {
       for (const item of points) if (item !== selected) add(item)
     }
     if (scene) this.drawStory(ctx, view, tiles, project, relief, scene)
+    if (overlay.pin) {
+      const { lon, lat, date, name } = overlay.pin
+      const scale = relief ? view.overlayScale : 0
+      const height = scale ? tiles.displayedElevation(overlay.pin) * scale : 0
+      const { x, y, facing, visible } = view.project(lon, lat, height)
+      if (visible && facing > 0.045) {
+        ctx.beginPath()
+        ctx.arc(x, y, 9, 0, Math.PI * 2)
+        ctx.fillStyle = "#f0cb8252"
+        ctx.fill()
+        ctx.strokeStyle = "#ffe3ad"
+        ctx.lineWidth = 2
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(x, y, 2.6, 0, Math.PI * 2)
+        ctx.fillStyle = "#fff4d8"
+        ctx.fill()
+        ctx.font = "600 17px 'Source Serif 4 Variable', serif"
+        ctx.textAlign = "left"
+        ctx.textBaseline = "middle"
+        ctx.lineJoin = "round"
+        ctx.lineWidth = 4.5
+        ctx.strokeStyle = "#0a121de0"
+        ctx.fillStyle = "#fcf4e2"
+        ctx.strokeText(date + " " + name, x + 17, y + 1)
+        ctx.fillText(date + " " + name, x + 17, y + 1)
+      }
+    }
     ctx.restore()
   }
 }

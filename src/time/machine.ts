@@ -267,7 +267,7 @@ export class Machine {
     this.beats = beatsOf(from, last, names && ((event) => event.states.some((s) => names.has(s))))
     this.at = Math.max(
       0,
-      this.beats.findIndex((b) => b.map === epoch),
+      epoch ? this.beats.findIndex((b) => b.map === epoch) : 0,
     )
     this.spent = 0
     this.pulse = undefined
