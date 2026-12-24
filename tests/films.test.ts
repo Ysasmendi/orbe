@@ -8,7 +8,8 @@ import { chapterAbout, filmAbout, films, readFilm } from "../src/films/index.ts"
 import { filmLink } from "../src/films/director.ts"
 import { references } from "../src/films/sources.ts"
 import { bibliography, chapterAt, compile, cueAt, poseAt, spoken, takeAt } from "../src/films/timeline.ts"
-import { pickVoice } from "../src/films/voice.ts"
+import { narrationTimes } from "../src/films/timings.ts"
+import { recording } from "../src/films/voice.ts"
 
 const read = (name: string) => JSON.parse(readFileSync(`public/atlas/${name}.json`, "utf8"))
 const atlas = unpack(read("countries"), read("borders"))
@@ -117,15 +118,20 @@ test("Each film has a cover", () => {
   for (const { id } of films) assert.ok(existsSync(`public/films/${id}.webp`), id)
 })
 
-test("The voice speaks the language of the page and stays on the device", () => {
-  const voice = (name: string, lang: string, localService = true) => ({ name, lang, localService })
-  const online = voice("Google español", "es-ES", false)
-  const mexico = voice("Paulina", "es-MX")
-  const spain = voice("Mónica", "es_ES")
-  const london = voice("Daniel", "en-GB")
-  assert.equal(pickVoice([online, mexico, spain, london], "es"), spain)
-  assert.equal(pickVoice([online, mexico], "es"), mexico)
-  assert.equal(pickVoice([online], "es"), online)
-  assert.equal(pickVoice([online, mexico, spain, london], "en"), london)
-  assert.equal(pickVoice([london, voice("Rare", "est-EE")], "es"), undefined)
+test("Each film has independent Spanish and English narration in the atlas", () => {
+  for (const {
+    film: { id },
+    takes,
+  } of timelines) {
+    const times = narrationTimes(id)
+    assert.equal(times.length, takes.length, id)
+    takes.forEach(({ shot }, i) => assert.equal(times[i].length, shot.lines.length + 1, id))
+    const es = recording(id, "es")
+    const en = recording(id, "en")
+    assert.notEqual(es, en)
+    for (const track of [es, en]) {
+      assert.match(track, /^\.\/films\/voice\/(es|en)\/[a-z-]+\.mp3$/)
+      assert.ok(existsSync("public/" + track), track)
+    }
+  }
 })

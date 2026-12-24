@@ -2,6 +2,7 @@ import { arc, angular, clamp, mix, R, smooth, wrap } from "../geo.ts"
 import type { Point } from "../geo.ts"
 import type { Pose } from "../globe/camera.ts"
 import type { Course } from "../globe/flight.ts"
+import { narrationTimes } from "./timings.ts"
 import type { Chapter, Film, Line, Mark, Reference, Shot } from "./model.ts"
 
 export type Cue = Line & { start: number; end: number; shot: number }
@@ -150,6 +151,7 @@ export function compile(
   const cues: Cue[] = []
   const takes: Take[] = []
   const chapters: ChapterTime[] = []
+  const times = narrationTimes(film.id)
   let now = 0
   let last: Pose | undefined
   let before: Mark[] = []
@@ -164,11 +166,18 @@ export function compile(
       const start = now
       // The title of a chapter covers the flight that takes us there.
       now += i ? Math.max(LEAD, travel - 1.6) : Math.max(TITLE, travel - 0.6)
-      for (const { say, source } of shot.lines) {
+      const offsets = times?.[takes.length]
+      shot.lines.forEach(({ say, source }, line) => {
         const end = now + spoken(say)
-        cues.push({ say, source, start: now, end, shot: takes.length })
+        cues.push({
+          say,
+          source,
+          start: now + (offsets?.[line] ?? 0) / 1000,
+          end: end + (offsets?.[line + 1] ?? 0) / 1000,
+          shot: takes.length,
+        })
         now = end
-      }
+      })
       now += TAIL
       const marks = shot.marks ?? []
       const known = before.map((m) => m.label)

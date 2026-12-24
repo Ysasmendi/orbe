@@ -16,6 +16,8 @@ const files: FileList = Object.fromEntries(
     "music/samples.json",
     "music/la-primera-luz.mp3",
     "voices/grecia-1.mp3",
+    "films/voice/es/el-techo-partido.mp3",
+    "films/voice/en/el-techo-partido.mp3",
     "something-new/data.json",
   ].map((path) => [path, ["0", 1]]),
 )
@@ -38,6 +40,10 @@ test("sound, close landscapes and new folders find their pack, and recordings st
   assert.equal(pack("music/orchestra.mp3"), "sound")
   assert.equal(pack("music/samples.json"), "sound")
   assert.equal(pack("voices/grecia-1.mp3"), "sound")
+  for (const english of [false, true]) {
+    assert.equal(pack("films/voice/es/el-techo-partido.mp3", true, english), english ? undefined : "sound")
+    assert.equal(pack("films/voice/en/el-techo-partido.mp3", true, english), english ? "sound" : undefined)
+  }
   assert.equal(pack("music/la-primera-luz.mp3"), undefined)
   assert.equal(pack("something-new/data.json"), "world")
 })

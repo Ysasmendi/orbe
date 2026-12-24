@@ -25,7 +25,10 @@ export const packs: { id: PackId; title: string; line: string }[] = [
   {
     id: "sound",
     title: t("Música y voces", "Music and voices"),
-    line: t("Los instrumentos que tocan mientras exploras.", "The instruments that play while you explore."),
+    line: t(
+      "La música y la narración de los cuatro documentales en español.",
+      "Music and the English narration of all four documentaries.",
+    ),
   },
 ]
 
@@ -41,6 +44,8 @@ export function packOf(
   all: FileList,
 ) {
   if (recording.test(path)) return
+  const narration = /^films\/voice\/(es|en)\//.exec(path)
+  if (narration) return narration[1] === (english ? "en" : "es") ? ("sound" as const) : undefined
   const inEnglish = /(?:^|\/)en\//.test(path)
   if (inEnglish !== english) {
     if (inEnglish) return

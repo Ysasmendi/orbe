@@ -22,14 +22,18 @@ const mime: Record<string, string> = {
   json: "application/json",
   webmanifest: "application/manifest+json",
   svg: "image/svg+xml",
+  mp3: "audio/mpeg",
 }
 /** A copy of the site that a test can publish again with changes. The
  * closest landscapes are left out to keep it small. With `shortAddresses` it
  * answers like the real host: en.html redirects to /en, and an unknown
  * address gets the main page. */
-async function publish({ shortAddresses = false } = {}) {
+async function publish({ shortAddresses = false, narration = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), "orbe-"))
-  cpSync("dist", root, { recursive: true, filter: (path) => !/earth\/guides\/|\.mp3$/.test(path) })
+  cpSync("dist", root, {
+    recursive: true,
+    filter: (path) => !/earth\/guides\/|\.mp3$/.test(path) || (narration && path.includes("films/voice/")),
+  })
   writeOffline(root)
   const asked: string[] = []
   const server = createServer((request, reply) => {
@@ -178,6 +182,42 @@ test("the whole atlas can be downloaded and opens places never visited", async (
     await expect(page.locator(".time-hint")).toContainText("1 de junio")
     await page.goto(site.address + "#capa/active/gvp-383030")
     await expect(page.locator(".details")).toContainText("Teide")
+  } finally {
+    site.close()
+  }
+})
+
+test("the sound pack downloads the local narrations and supports offline seeking", async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(120_000)
+  const site = await publish({ narration: true, shortAddresses: true })
+  try {
+    await page.goto(site.address + "#sin-conexion")
+    await opened(page)
+    const dialog = page.getByRole("dialog", { name: "Orbe sin conexión" })
+    await dialog.getByRole("button", { name: "Descargar Música y voces" }).tap()
+    await expect(dialog.getByRole("button", { name: "Borrar Música y voces" })).toBeVisible({
+      timeout: 60_000,
+    })
+    expect(new Set(site.asked.filter((path) => path.startsWith("/films/voice/es/"))).size).toBe(4)
+    expect(site.asked.some((path) => path.startsWith("/films/voice/en/"))).toBe(false)
+    const path = "/films/voice/es/la-linea-de-las-cumbres.mp3"
+    await expect.poll(() => stored(page, path)).toBe(true)
+    await context.setOffline(true)
+    const result = await page.evaluate(async (path) => {
+      const r = await fetch(path, { headers: { Range: "bytes=2019-4095" } })
+      return [r.status, r.headers.get("content-type"), (await r.arrayBuffer()).byteLength]
+    }, path)
+    expect(result).toEqual([206, "audio/mpeg", 2077])
+    await page.goto(site.address + "#documental/la-linea-de-las-cumbres/121")
+    await page.getByRole("button", { name: "Reproducir documental" }).tap()
+    const position = page.getByRole("slider", { name: "Momento del documental" })
+    await expect.poll(async () => Number(await position.inputValue())).toBeGreaterThan(121)
+    await position.fill("203")
+    await expect.poll(async () => Number(await position.inputValue())).toBeGreaterThan(203)
+    await expect(page.getByRole("button", { name: "Quitar la voz" })).toHaveAttribute("aria-pressed", "true")
   } finally {
     site.close()
   }

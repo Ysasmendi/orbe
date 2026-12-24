@@ -149,7 +149,7 @@ Abre **Explorar → [Fronteras invisibles](https://orbe.jaimedelatorre.com/#invi
 
 ## Documentales
 
-Abre [**Documentales**](https://orbe.jaimedelatorre.com/#documentales) y elige una película de unos cinco minutos. Se rueda en directo sobre el globo, con cámara dirigida, seis capítulos, datos en pantalla, subtítulos y la voz de tu dispositivo.
+Abre [**Documentales**](https://orbe.jaimedelatorre.com/#documentales) y elige una película de unos cinco minutos. Se rueda en directo sobre el globo, con cámara dirigida, seis capítulos, datos en pantalla, subtítulos y una narración grabada en español e inglés.
 
 [![El Everest y la línea entre China y Nepal en un documental de Orbe](public/discover/documentales.webp)](https://orbe.jaimedelatorre.com/#documental/el-techo-partido/34)
 
@@ -162,9 +162,9 @@ Abre [**Documentales**](https://orbe.jaimedelatorre.com/#documentales) y elige u
 
 Mueve el mapa y la película se detiene. Puedes explorar, abrir la ficha de una frontera y volver con **Seguir el documental**. La barra espaciadora también pausa. El enlace guarda el segundo exacto. **Guion y fuentes** reúne todas las frases, cada una con la página en la que se apoya. Las que describen el mapa o son un comentario no llevan enlace.
 
-La voz es la que tenga instalada el dispositivo. Si no hay ninguna, los subtítulos cuentan toda la historia. Las fichas de las fronteras que aparecen en una película la ofrecen con **Ver el documental**.
+La misma narradora guía las cuatro películas en ambos idiomas. Las locuciones se han generado con IA en Sound y se han editado para seguir el guion de cada película. Se reproducen desde el propio atlas y puedes desactivarlas con **Voz**. Si no se puede cargar una grabación, la película continúa con subtítulos y puedes reintentar la reproducción. Las fichas de las fronteras que aparecen en una película la ofrecen con **Ver el documental**.
 
-Cada película es un archivo de `src/films/` con frases, fuentes y encuadres. La duración y los movimientos de cámara se calculan a partir del texto en cada idioma. `tests/films.test.ts` comprueba que ninguna frase se quede sin fuente y que la cámara no dé saltos.
+Cada película es un archivo de `src/films/` con frases, fuentes y encuadres. Las pistas de `public/films/voice/es/` y `public/films/voice/en/` incluyen las pausas de los vuelos. El reloj de la grabación guía la cámara y los subtítulos. Al cambiar una frase, revisa las dos pistas y sus tiempos en `src/films/timings.ts`. `tests/films.test.ts` comprueba que ninguna frase se quede sin fuente y que la cámara no dé saltos.
 
 ## Crea tu historia
 

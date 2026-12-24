@@ -1,5 +1,5 @@
 import type { Atlas } from "../atlas.ts"
-import { clamp, mix } from "../geo.ts"
+import { clamp } from "../geo.ts"
 import type { CameraRig } from "../globe/camera.ts"
 import { Course } from "../globe/flight.ts"
 import type { Film } from "./model.ts"
@@ -13,7 +13,7 @@ export type Reel = {
   /** The visitor has moved the map and the film waits. */
   away: boolean
   voice: boolean
-  /** This device has no voice that can read aloud. */
+  /** The recording is unavailable. The film can continue with subtitles. */
   mute: boolean
   ended: boolean
   cue: number
@@ -25,17 +25,19 @@ export type Scenery = { take: Take; alpha: number; progress: number }
 export const filmLink = (film: Film, time = 0) =>
   "#documental/" + film.id + (time >= 1 ? "/" + Math.floor(time) : "")
 
-/** Plays a film on the globe. The clock belongs to the animation frame, and
- * the voice may slow it down or hurry it, never the other way around. */
+/** The recording is the clock. With the voice off, frames advance the
+ * same timeline so the camera, chapters and shared links stay in sync. */
 export class Director {
   readonly timeline: Timeline
   private rig: CameraRig
-  private narrator = new Narrator()
+  private narrator = new Narrator(() => {
+    this.state.voice = false
+    this.state.mute = true
+    this.report()
+  })
   private listeners = new Set<() => void>()
   private state: Reel
   private current: Reel
-  private spokenCue = -1
-  private pace = 1
   private sinceReport = 0
 
   constructor(film: Film, atlas: Atlas, rig: CameraRig, hardware: boolean, voice: boolean, time = 0) {
@@ -98,17 +100,22 @@ export class Director {
     const s = this.state
     if (s.playing) return
     if (s.ended || s.time >= this.timeline.duration) s.time = 0
-    // Start the sentence again. Half a sentence explains nothing.
-    const cue = this.timeline.cues[cueAt(this.timeline, s.time)]
-    if (cue && s.time < cue.end) s.time = Math.max(cue.start, this.timeline.takes[cue.shot].start)
     s.ended = false
     s.playing = true
-    this.spokenCue = -1
     this.locate()
+    if (s.voice) this.narrator.play(this.film.id, s.time)
     this.rejoin(s.away ? undefined : 700)
   }
+  private syncVoice() {
+    const s = this.state
+    if (s.playing && s.voice) {
+      s.time = this.narrator.time(s.time, this.timeline.duration)
+      this.locate()
+    }
+  }
   pause = () => {
-    this.narrator.stop()
+    this.syncVoice()
+    this.narrator.pause()
     this.state.playing = false
     this.report()
   }
@@ -120,11 +127,10 @@ export class Director {
   }
   seek = (time: number) => {
     const s = this.state
-    this.narrator.stop()
-    this.spokenCue = -1
     s.time = clamp(time, 0, this.timeline.duration - 0.05)
     s.ended = false
     this.locate()
+    if (s.playing && s.voice) this.narrator.play(this.film.id, s.time)
     this.rejoin()
   }
   skip = (step: number) => {
@@ -137,16 +143,15 @@ export class Director {
   }
   setVoice = (voice: boolean) => {
     const s = this.state
-    this.narrator.stop()
-    this.narrator.failures = 0
+    this.syncVoice()
     s.voice = voice && Narrator.available
     s.mute = !Narrator.available
-    this.spokenCue = -1
-    this.pace = 1
+    if (s.voice && s.playing) this.narrator.play(this.film.id, s.time)
+    else this.narrator.pause()
     this.report()
   }
   close() {
-    this.narrator.stop()
+    this.narrator.close()
     this.state.playing = false
     this.listeners.clear()
   }
@@ -177,44 +182,20 @@ export class Director {
     return playing && goal ? { pose: goal.path[0], urgent } : undefined
   }
 
-  private read() {
-    const { state: s, timeline, narrator } = this
-    const cue = timeline.cues[s.cue]
-    if (!s.voice || !cue || s.cue === this.spokenCue || s.time >= cue.end) return
-    this.spokenCue = s.cue
-    narrator.say(cue.say, cue.end - cue.start)
-  }
-
   tick(dt: number) {
     const { state: s, timeline, narrator } = this
-    if (!s.playing || this.rig.flying) return false
-    if (s.voice && narrator.failures >= 2) {
-      s.voice = false
-      s.mute = true
-      narrator.stop()
-      this.report()
-    }
-    this.read()
-    const cue = timeline.cues[s.cue]
-    let target = 1
-    if (s.voice && cue && this.spokenCue === s.cue) {
-      const left = cue.end - s.time
-      // Glide to a halt while a slow voice finishes, and use up the silence
-      // that a fast one leaves.
-      if (narrator.state === "speaking") target = clamp(left / 1.6, 0, 1)
-      else if (narrator.state === "done" && left > 0) target = 1.8
-    }
-    this.pace = mix(this.pace, target, 1 - Math.exp(-dt / 260))
-    const waiting = s.voice && narrator.state === "speaking" && cue && this.spokenCue === s.cue
-    let next = s.time + (dt / 1000) * this.pace
-    if (waiting) next = Math.min(next, cue.end - 0.02)
-    s.time = Math.min(next, timeline.duration)
+    if (!s.playing || (this.rig.flying && !s.voice)) return false
+    s.time = s.voice
+      ? narrator.time(s.time, timeline.duration)
+      : Math.min(s.time + dt / 1000, timeline.duration)
     const before = s.cue,
       chapter = s.chapter,
       take = s.take
     this.locate()
+    const cue = timeline.cues[s.cue]
+    narrator.speak(s.voice && !!cue && s.time < cue.end + 0.1)
     // Without motion the picture only changes from one shot to the next.
-    const still = this.rig.reducedMotion && take === s.take
+    const still = this.rig.flying || (this.rig.reducedMotion && take === s.take)
     if (!still) this.rig.follow(this.pose())
     this.sinceReport += dt
     if (s.time >= timeline.duration) {

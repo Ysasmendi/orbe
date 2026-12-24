@@ -532,7 +532,9 @@ export class Globe {
     const wasFlying = !!rig.flying
     const piloted = this.fly3d(dt)
     const motion = !this.pilot?.seated && rig.tick(now, dt)
-    const following = piloted || (!wasFlying && (this.expedition ?? this.film)?.tick(dt))
+    // A recording continues during the camera flight back to a film.
+    const following =
+      piloted || (this.expedition ? !wasFlying && this.expedition.tick(dt) : this.film?.tick(dt))
     const moved = motion || !!following
     // A very slow orbit for unattended stops. Tile loading still runs at
     // full detail. Respect reduced motion and skip software GPU drivers.

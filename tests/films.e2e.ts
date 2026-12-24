@@ -16,23 +16,20 @@ test.beforeEach(async ({ page }) => {
       if (url.origin !== location.origin) return new Response(null, { status: 503 })
       return network(input, init)
     }
-    // A voice that reads each sentence in a third of a second and notes it.
-    const said: string[] = []
+    // Use real MP3 decoding even on machines without a system voice.
     const heard: boolean[] = []
-    Object.assign(window, { said, heard })
+    const narration: HTMLAudioElement[] = []
+    Object.assign(window, { heard, narration })
     window.addEventListener("orbe:voz", (e) => heard.push((e as CustomEvent).detail.hablando))
-    let timer = 0
-    Object.defineProperty(window, "speechSynthesis", {
-      value: {
-        getVoices: () => [],
-        cancel: () => clearTimeout(timer),
-        speak(utterance: SpeechSynthesisUtterance) {
-          said.push(utterance.text)
-          utterance.onstart?.(new Event("start") as SpeechSynthesisEvent)
-          timer = window.setTimeout(() => utterance.onend?.(new Event("end") as SpeechSynthesisEvent), 330)
-        },
-      },
-    })
+    window.Audio = class extends window.Audio {
+      constructor(src?: string) {
+        super()
+        if (src) this.src = src
+        narration.push(this)
+      }
+    }
+    Object.defineProperty(window, "speechSynthesis", { value: undefined, configurable: true })
+    Reflect.deleteProperty(window, "SpeechSynthesisUtterance")
   })
 })
 test.afterEach(async ({ page }) => {
@@ -42,7 +39,12 @@ test.afterEach(async ({ page }) => {
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true })
 const film = (page: Page, title: string) => page.getByRole("region", { name: "Documental · " + title })
 const words = (page: Page) => page.locator(".film-text p")
-const said = (page: Page) => page.evaluate(() => (window as unknown as { said: string[] }).said)
+const track = (page: Page) =>
+  page.evaluate(() => {
+    const list = (window as unknown as { narration: HTMLAudioElement[] }).narration
+    const a = list.find((el) => el.src.includes("/films/voice/"))
+    return a ? { src: a.src, time: a.currentTime, paused: a.paused, duration: a.duration } : undefined
+  })
 const heard = (page: Page) => page.evaluate(() => (window as unknown as { heard: boolean[] }).heard)
 async function start(page: Page, address: string) {
   await page.goto("./" + address)
@@ -59,7 +61,12 @@ test("a film plays from the index with voice and subtitles, and waits while the 
   await expect(film(page, "La frontera que se mueve")).toHaveClass(/rolling/)
   const first = "Dibujamos las fronteras como si fueran a quedarse quietas."
   await expect(words(page)).toHaveText(first, { timeout: 20_000 })
-  await expect.poll(() => said(page)).toContain(first)
+  await expect
+    .poll(async () => (await track(page))?.src)
+    .toContain("/films/voice/es/la-frontera-que-se-mueve.mp3")
+  await expect.poll(async () => (await track(page))?.time ?? 0).toBeGreaterThan(4)
+  expect((await track(page))?.duration).toBeCloseTo(307.83, 0)
+  expect((await heard(page)).at(-1)).toBe(true)
 
   // Dragging the globe stops the film and gives the map to the visitor.
   await page.mouse.move(420, 300)
@@ -70,11 +77,15 @@ test("a film plays from the index with voice and subtitles, and waits while the 
   await expect(resume).toBeVisible()
   await expect(words(page)).toHaveCount(0)
   expect((await heard(page)).at(-1)).toBe(false)
+  const paused = await track(page)
+  expect(paused?.paused).toBe(true)
   await resume.click()
   await expect(resume).toHaveCount(0)
   await expect(words(page)).toBeVisible()
+  await expect.poll(async () => (await track(page))?.time ?? 0).toBeGreaterThan(paused!.time)
   await page.keyboard.press("Escape")
   await expect(page.locator(".film")).toHaveCount(0)
+  await expect.poll(() => track(page)).toBeUndefined()
   await expect.poll(async () => (await heard(page)).at(-1)).toBe(false)
 })
 
@@ -100,7 +111,7 @@ test("a link opens a film paused at its moment, with the sources of every senten
   await button(page, "Reproducir documental").click()
   await expect(page.getByRole("heading", { name: "Fin" })).toBeVisible({ timeout: 30_000 })
   await expect(page.locator(".film-end > div button")).toHaveCount(3)
-  expect(await said(page)).toEqual([])
+  expect(await track(page)).toBeUndefined()
 })
 
 test("the card of a border offers its film and the film leads back to the map", async ({ page }) => {
@@ -112,18 +123,16 @@ test("the card of a border offers its film and the film leads back to the map", 
   await expect(page.locator(".film")).not.toHaveClass(/rolling/)
   await button(page, "Salir del documental").click()
   await expect(page.locator(".film")).toHaveCount(0)
+  await expect.poll(() => track(page)).toBeUndefined()
   await expect(button(page, "Explorar")).toBeVisible()
 })
 
-test.describe("on a phone, in English and without a voice", () => {
+test.describe("on a phone, in English and without speech synthesis", () => {
   test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true })
-  test("subtitles tell the whole story", async ({ page }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(window, "speechSynthesis", { value: undefined })
-      Reflect.deleteProperty(window, "SpeechSynthesisUtterance")
-    })
+  test("English narration follows seeking, mute and resume", async ({ page }) => {
     await start(page, "en.html#documental/un-pais-dentro-de-otro/84")
-    await expect(button(page, "This device has no voice")).toBeVisible()
+    await expect(button(page, "Turn the voice off")).toBeVisible()
+    expect(await track(page)).toBeUndefined()
     await expect(words(page)).toContainText("The plots were shared out one by one")
     await expect(page.locator(".film-fact")).toContainText("5,732")
     const [text, controls] = await Promise.all(
@@ -134,6 +143,44 @@ test.describe("on a phone, in English and without a voice", () => {
     expect(controls!.x + controls!.width).toBeLessThanOrEqual(390)
     await button(page, "Play documentary").click()
     await expect(page.locator(".film-head strong")).toHaveText("One country inside another")
+    await expect
+      .poll(async () => (await track(page))?.src)
+      .toContain("/films/voice/en/un-pais-dentro-de-otro.mp3")
+    await expect.poll(async () => (await track(page))?.time ?? 0).toBeGreaterThan(84)
     await expect(words(page)).not.toContainText("The plots", { timeout: 30_000 })
+    // Controls fade during playback. A tap on the globe pauses the film
+    // and brings them back, as on a real phone.
+    await page.touchscreen.tap(188, 212)
+    await expect(button(page, "Play documentary")).toBeVisible()
+    await button(page, "Turn the voice off").tap()
+    expect((await track(page))?.paused).toBe(true)
+    await page.locator(".film-rail input").fill("141")
+    await button(page, "Turn the voice on").tap()
+    await button(page, "Play documentary").tap()
+    await expect.poll(async () => (await track(page))?.time ?? 0).toBeGreaterThan(140)
+    await page.touchscreen.tap(200, 202)
+    await expect(button(page, "Play documentary")).toBeVisible()
+    await button(page, "Next chapter").tap()
+    await button(page, "Play documentary").tap()
+    await expect.poll(async () => (await track(page))?.time ?? 0).toBeGreaterThan(150)
+    await page.touchscreen.tap(225, 214)
+    await expect(button(page, "Play documentary")).toBeVisible()
+    expect((await track(page))?.paused).toBe(true)
   })
+})
+
+test("an unsupported recording leaves subtitles and allows retry", async ({ page }) => {
+  await start(page, "#documental/el-techo-partido/34")
+  await page.route("**/films/voice/es/*.mp3", (route) =>
+    route.fulfill({ contentType: "audio/mpeg", status: 200, body: "unplayable" }),
+  )
+  await button(page, "Reproducir documental").click({ noWaitAfter: true })
+  await expect(button(page, "Reintentar la narración")).toBeVisible({ timeout: 20_000 })
+  await expect(words(page)).toBeVisible()
+  await expect(page.locator(".film")).toHaveClass(/rolling/)
+  await page.unroute("**/films/voice/es/*.mp3")
+  await page.mouse.move(405, 428)
+  await button(page, "Reintentar la narración").click()
+  await expect.poll(async () => (await track(page))?.time ?? 0).toBeGreaterThan(34)
+  await expect(button(page, "Quitar la voz")).toHaveAttribute("aria-pressed", "true")
 })

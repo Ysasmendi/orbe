@@ -411,7 +411,7 @@ export function FilmPlayer({
           aria-pressed={reel.voice}
           aria-label={
             reel.mute
-              ? t("Este dispositivo no tiene voz", "This device has no voice")
+              ? t("Reintentar la narración", "Retry narration")
               : reel.voice
                 ? t("Quitar la voz", "Turn the voice off")
                 : t("Poner la voz", "Turn the voice on")
@@ -419,15 +419,15 @@ export function FilmPlayer({
           title={
             reel.mute
               ? t(
-                  "No hay ninguna voz disponible. Los subtítulos cuentan toda la historia.",
-                  "No voice is available. The subtitles tell the whole story.",
+                  "No se ha podido reproducir la narración. Pulsa para volver a intentarlo.",
+                  "The recording could not be played. Press to try again.",
                 )
               : undefined
           }
           onClick={voice}
         >
           {reel.voice ? <Volume2 size={17} /> : <VolumeX size={17} />}
-          <span>{reel.mute ? t("Sin voz", "No voice") : t("Voz", "Voice")}</span>
+          <span>{reel.mute ? t("Reintentar", "Retry") : t("Voz", "Voice")}</span>
         </button>
       </div>
       {script && <Script director={director} close={() => setScript(false)} />}
