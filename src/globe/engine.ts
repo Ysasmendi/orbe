@@ -570,6 +570,19 @@ export class Globe {
       this.lastMove = 0
       this.redraw()
     }
+    // Without a graphics card one picture can take a second, and pictures one
+    // after another leave no moment to attend to a button. Rest in between.
+    if (
+      painter.lowPower &&
+      this.ready &&
+      moved &&
+      !this.pointers.size &&
+      this.frameCost > 250 &&
+      now - this.lastDraw < Math.min(3000, this.frameCost * 1.7)
+    ) {
+      this.redraw()
+      return
+    }
     const drifting = !this.covered && this.layers.motion && (this.layers.clouds || rig.pose.range < 2000)
     if (drifting) this.clock += elapsed
     const interval =
