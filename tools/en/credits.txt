@@ -12,7 +12,7 @@ context of each border. The geometry is simplified and the distances have no
 legal value. The choice of territories, lines and names does not imply
 recognition of, or support for, any claim to sovereignty.
 
-Natural Earth · Public domain data
+Natural Earth · Public domain data, including the city names in the story studio
 Countries and territories, land boundaries, rivers and lakes, coasts and
 geographical features from the 1:10 million physical and cultural collections.
 Polygons and lines have been adapted. Places have been selected, translated and
