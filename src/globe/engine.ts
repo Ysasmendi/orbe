@@ -23,6 +23,7 @@ import type { Tracer } from "./tracer.ts"
 import type { Director } from "../films/director.ts"
 import type { Lab } from "../worlds/lab.ts"
 import type { Machine } from "../time/machine.ts"
+import { Veil } from "../invisible/veil.ts"
 import type { Sketch } from "../quest/sketch.ts"
 import type { Board } from "../studio/board.ts"
 import { atlasLight, solarHour } from "../sky/heavens.ts"
@@ -78,7 +79,7 @@ export class Globe {
   private signs?: Signs
   private tracer?: Tracer
   private unsubscribe?: () => void
-  private lab?: Lab
+  private lab?: Lab | Veil
   private machine?: Machine
   private forget?: () => void
   private quest?: Sketch
@@ -231,8 +232,9 @@ export class Globe {
     this.linesDirty = true
   }
 
-  /** Colour the globe with a simulated world instead of today's borders. */
-  simulate(lab?: Lab) {
+  /** Colour the globe with a simulated world, or with borders that other
+   * maps leave out, instead of today's countries. */
+  simulate(lab?: Lab | Veil) {
     this.unsubscribe?.()
     this.sky = undefined
     this.lab = lab
@@ -887,6 +889,11 @@ export class Globe {
         return
       }
       if (this.lab || this.quest || this.sky) {
+        const story = this.lab instanceof Veil ? this.lab.near(point, p.touch ? 8 : 3) : undefined
+        if (story !== undefined) {
+          this.events.stop(story)
+          return
+        }
         this.events.settle(this.locate(point) ?? undefined)
         return
       }

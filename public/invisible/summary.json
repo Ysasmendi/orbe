@@ -1,0 +1,71 @@
+{
+  "borders": {
+    "placas": {
+      "share": 0.029,
+      "chance": 0.018,
+      "km": 271386
+    },
+    "vida": {
+      "share": 0.016,
+      "chance": 0.012,
+      "km": 271386
+    },
+    "climas": {
+      "share": 0.254,
+      "chance": 0.209,
+      "km": 271386
+    },
+    "cuencas": {
+      "share": 0.272,
+      "chance": 0.17,
+      "km": 271386
+    },
+    "lenguas": {
+      "share": 0.268,
+      "chance": 0.14,
+      "km": 271386
+    },
+    "horas": {
+      "share": 0.436,
+      "chance": 0.059,
+      "km": 271386
+    },
+    "mares": {
+      "share": 0.015,
+      "chance": 0.002,
+      "km": 271386
+    }
+  },
+  "pairs": {
+    "placas-vida": 0.031,
+    "placas-climas": 0.386,
+    "placas-cuencas": 0.187,
+    "placas-lenguas": 0.215,
+    "placas-horas": 0.106,
+    "vida-placas": 0.04,
+    "vida-climas": 0.379,
+    "vida-cuencas": 0.183,
+    "vida-lenguas": 0.12,
+    "vida-horas": 0.177,
+    "climas-placas": 0.031,
+    "climas-vida": 0.018,
+    "climas-cuencas": 0.225,
+    "climas-lenguas": 0.156,
+    "climas-horas": 0.073,
+    "cuencas-placas": 0.019,
+    "cuencas-vida": 0.013,
+    "cuencas-climas": 0.261,
+    "cuencas-lenguas": 0.158,
+    "cuencas-horas": 0.087,
+    "lenguas-placas": 0.027,
+    "lenguas-vida": 0.011,
+    "lenguas-climas": 0.237,
+    "lenguas-cuencas": 0.197,
+    "lenguas-horas": 0.114,
+    "horas-placas": 0.025,
+    "horas-vida": 0.024,
+    "horas-climas": 0.208,
+    "horas-cuencas": 0.215,
+    "horas-lenguas": 0.233
+  }
+}

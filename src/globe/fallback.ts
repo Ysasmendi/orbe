@@ -4,7 +4,6 @@ import { TileCache, readImage } from "./tiles.ts"
 import type { Pixels, Raster } from "./tiles.ts"
 import { ancestor, visibleCells } from "./quadtree.ts"
 import type { Sheet } from "../time/sheet.ts"
-import { territories } from "../palette.ts"
 
 // Bilinear lookup for CPU-projected maps. Preserve the two-pixel buffer
 // around each local patch so that the joins remain invisible.
@@ -20,6 +19,10 @@ function sample(data: Pixels, x: number, y: number, offset: number) {
   const b = rgba[j] + (rgba[j + 4] - rgba[j]) * ax
   return a + (b - a) * ay
 }
+
+/** The same test as in terrain.frag.glsl. */
+const isSea = (red: number, green: number, blue: number) =>
+  smooth(10, 43, blue - red) * smooth(-17, 17, blue - green) > 0.4
 
 function shade(r: Raster, z: number, row: number) {
   const { w, h, rgba } = r.data!
@@ -132,10 +135,9 @@ export class CanvasRenderer implements Painter {
     const before = this.past(past?.a),
       after = this.past(past?.b)
     const edgeX = past?.split === undefined ? undefined : past.split * w
-    const tints = world?.snapshot().nations.map(({ colour }) => {
-      const hex = parseInt(territories[colour].slice(1), 16)
-      return [hex >> 16, (hex >> 8) & 255, hex & 255]
-    })
+    const tints = world?.tints()
+    const chosen = world?.chosen
+    const covers = world?.covers
     for (let j = 0; j < h; j++)
       for (let i = 0; i < w; i++) {
         const index = (j * w + i) * 4
@@ -208,6 +210,13 @@ export class CanvasRenderer implements Painter {
           const at = cell * 4
           if (settled[at + 3] && settled[at + 1] * 256 + settled[at + 2] <= front)
             tint = tints[settled[at] - 1]
+          if (tint && !tint[3]) tint = undefined
+          if (tint && chosen !== undefined && chosen !== settled[at])
+            tint = [tint[0] * 0.62, tint[1] * 0.62, tint[2] * 0.62]
+          if (tint && covers !== "all") {
+            const wet = isSea(sample(image, sx, sy, 0), sample(image, sx, sy, 1), sample(image, sx, sy, 2))
+            if (wet !== (covers === "sea")) tint = undefined
+          }
         }
         // No dissolve here: each pixel shows whichever date weighs more.
         const old = (edgeX === undefined ? past && past.mix >= 0.5 : i >= edgeX) ? after : before
