@@ -10,18 +10,31 @@ test.use({
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true })
 type Finger = [number, number]
-type Hand = { touch: (type: string, ...fingers: Finger[]) => Promise<void> }
+type Hand = {
+  touch: (type: string, ...fingers: Finger[]) => Promise<void>
+  /** From here on, touches are this many milliseconds apart by the clock of
+   * the screen, as on a real one, however long the page takes to answer. */
+  pace: (ms?: number) => void
+}
 
 async function open(page: Page, hash = "") {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.abort())
   await page.goto("/" + hash)
   await expect(page.locator('.globe[data-loaded="true"]')).toBeVisible({ timeout: 45_000 })
   const cdp: CDPSession = await page.context().newCDPSession(page)
+  let step: number | undefined
+  let last = 0
   const hand: Hand = {
+    pace: (ms) => {
+      step = ms
+      last = 0
+    },
     touch: async (type, ...fingers) => {
+      if (step) last = last ? last + step / 1000 : Date.now() / 1000
       await cdp.send("Input.dispatchTouchEvent", {
         type: type as "touchStart",
         touchPoints: fingers.map(([x, y], id) => ({ x, y, id })),
+        ...(step && { timestamp: last }),
       })
     },
   }
@@ -119,12 +132,16 @@ test("one finger zooms after a double tap and two quick fingers step back", asyn
   test.setTimeout(90_000)
   const hand = await open(page)
   await expect(nearby(page)).toHaveCount(0)
-  await hand.touch("touchStart", [195, 400])
-  await hand.touch("touchEnd")
+  hand.pace(40)
+  // A finger does not wait for the page to answer the first tap.
+  const tap = [hand.touch("touchStart", [195, 400]), hand.touch("touchEnd")]
   await drag(page, hand, [195, 400], [195, 640], 60)
+  await Promise.all(tap)
   await expect(nearby(page)).toBeVisible()
   await expect(page.locator(".details")).toHaveCount(0)
   await page.waitForTimeout(700)
+  await expect(page.locator(".details")).toHaveCount(0)
+  hand.pace(40)
   // Send both halves at once. Waiting for the page in between would make a
   // quick touch last as long as a slow machine takes to answer.
   await Promise.all([hand.touch("touchStart", [150, 400], [240, 420]), hand.touch("touchEnd")])

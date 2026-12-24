@@ -51,6 +51,8 @@ type MapEvents = {
   /** Turning the globe is not smooth on this device. */
   slow: () => void
 }
+/** Longest pause between the two taps of a double tap, in milliseconds. */
+const DOUBLE_TAP = 280
 type Pointer = Pixel & {
   id: number
   started: number
@@ -703,7 +705,7 @@ export class Globe {
       !grip &&
       !this.pointers.size &&
       !!this.lastTap &&
-      e.timeStamp - this.lastTap.time < 300 &&
+      e.timeStamp - this.lastTap.time < DOUBLE_TAP &&
       Math.hypot(pt.x - this.lastTap.point.x, pt.y - this.lastTap.point.y) < 40
     if (quick) clearTimeout(this.pickTimeout)
     this.node.setPointerCapture(e.pointerId)
@@ -959,7 +961,7 @@ export class Globe {
     const point = this.point(e)
     if (
       this.lastTap &&
-      e.timeStamp - this.lastTap.time < 300 &&
+      e.timeStamp - this.lastTap.time < DOUBLE_TAP &&
       Math.hypot(point.x - this.lastTap.point.x, point.y - this.lastTap.point.y) < 20
     ) {
       clearTimeout(this.pickTimeout)
@@ -970,7 +972,11 @@ export class Globe {
     // The contact's own time: a slow frame delivers events late.
     this.lastTap = { point, time: e.timeStamp }
     clearTimeout(this.pickTimeout)
-    this.pickTimeout = setTimeout(() => this.choose(point, p.touch ? 10 : 5), 250)
+    // After a slow frame this timer can run before a second tap that already
+    // happened. Going round once more lets the waiting touch arrive first.
+    this.pickTimeout = setTimeout(() => {
+      this.pickTimeout = setTimeout(() => this.choose(point, p.touch ? 10 : 5))
+    }, DOUBLE_TAP)
   }
 
   /** What there is at a point of the screen: a mark, a line or a country. */
