@@ -49,6 +49,12 @@ import type { Start } from "./invisible/veil"
 import { origins } from "./invisible/stories"
 import { themeNames } from "./invisible/names"
 import { loadProse, VeilBar, VeilPanel } from "./ui/Invisible"
+import { Mosaic, readTheme } from "./themes/mosaic"
+import type { Start as ThemeStart } from "./themes/mosaic"
+import { origins as themeOrigins } from "./themes/moments"
+import { modeNames } from "./themes/names"
+import { yearLabel } from "./epochs"
+import { loadThemes, page as themePage, ThemeBar, ThemePanel } from "./ui/Themes"
 import { SkyPanel } from "./ui/Sky"
 import { skyText } from "./sky/text"
 import type { Moment, SkyClock } from "./sky/clock"
@@ -191,6 +197,7 @@ export default function App() {
   const skyRequest = useRef(0)
   const [site, setSite] = useState<Position>()
   const [veil, setVeil] = useState<Veil>()
+  const [mosaic, setMosaic] = useState<Mosaic>()
   const [studio, setStudio] = useState<StudioStart>()
   const [stage, setStage] = useState<Stage>()
   const [handled, setHandled] = useState(0)
@@ -283,7 +290,7 @@ export default function App() {
         relief: layers.relief || panoramic,
         overlay: stage
           ? stage.overlay
-          : tracer || lab || veil || sky || expedition || panoramic
+          : tracer || lab || veil || mosaic || sky || expedition || panoramic
             ? undefined
             : from
               ? { ...overlay, pin: from.mark }
@@ -293,10 +300,13 @@ export default function App() {
         ? { ...layers, relief: true, clouds: false, contours: false, cycle: false, hour: 15 }
         : stage
           ? { ...layers, clouds: false, hour: stage.hour }
-          : tracer || lab || veil
-            ? { ...layers, clouds: false }
-            : layers,
-      (sheet || !!scene || !!tracer || !!lab || !!veil || !!sky || !!stage || !!welcome) && !hidden,
+          : mosaic
+            ? { ...layers, clouds: false, cycle: false, hour: 12.6 }
+            : tracer || lab || veil
+              ? { ...layers, clouds: false }
+              : layers,
+      (sheet || !!scene || !!tracer || !!lab || !!veil || !!mosaic || !!sky || !!stage || !!welcome) &&
+        !hidden,
       spin,
     )
   }, [
@@ -315,6 +325,7 @@ export default function App() {
     tracer,
     lab,
     veil,
+    mosaic,
     stage,
     sky,
     welcome,
@@ -511,6 +522,7 @@ export default function App() {
   }, [lab])
   onSettle.current = (place) => {
     if (veil && !hidden && !panel) return place ? void veil.locate(place) : veil.forget()
+    if (mosaic && !hidden && !panel) return mosaic.locate(place)
     if (sky && !hidden && !panel) return sky.mark(place)
     if (!lab || hidden || panel) return
     const { founding, busy, nations } = lab.snapshot()
@@ -625,6 +637,79 @@ export default function App() {
     }
   }
 
+  function stopMosaic() {
+    if (!mosaic) return
+    map.current?.simulate()
+    mosaic.close()
+    setMosaic(undefined)
+  }
+  function startMosaic(start: ThemeStart, view?: Position & { span: number }) {
+    const globe = map.current
+    if (!globe || !atlas) return
+    const { mode, year, place } = start
+    // Fly to the place of the address once its outline is known.
+    const show = (themes: Mosaic) => {
+      if (view) globe.fly(view, 0)
+      else if (place && themes.selection) {
+        const { frame } = themes.selection
+        globe.fly({ ...frame, span: Math.max(1400, frame.span * 1.8) }, 0)
+      }
+    }
+    // Already looking at these maps. Only turn the page.
+    if (mosaic) {
+      mosaic.stop()
+      mosaic.select()
+      return void mosaic.open(mode, year, place).then(() => show(mosaic))
+    }
+    interrupt()
+    stopExpedition()
+    close()
+    world.reset()
+    setHover(undefined)
+    setDisplay("visible")
+    setTarget(undefined)
+    setTrail([])
+    const next = new Mosaic(
+      atlas,
+      start,
+      globe.rig.reducedMotion,
+      () => globe.rig.flying?.to ?? globe.rig.pose,
+    )
+    globe.simulate(next)
+    globe.rig.sheet = true
+    setMosaic(next)
+    void next.open(mode, year, place).then(() => show(next))
+    const { pose } = globe.rig
+    if (!view && !place && pose.range < 6000) globe.rig.move({ ...pose, range: 11000, tilt: 0, bearing: 0 })
+  }
+  // The address always describes the map on the screen.
+  useEffect(() => {
+    if (!mosaic) return
+    let last = ""
+    const follow = () => {
+      const link = mosaic.link()
+      if (link !== last && !mosaic.snapshot().loading) setHash((last = link))
+    }
+    follow()
+    return mosaic.subscribe(follow)
+  }, [mosaic])
+  async function saveMosaic() {
+    const globe = map.current
+    if (!globe || !mosaic) return
+    const { mode, year } = mosaic.snapshot()
+    try {
+      const { title, text } = (await loadThemes()).maps[themePage(mode, year)]
+      const credit = themeOrigins[mode].map(([name]) => name).join(" · ")
+      const heading = title + " · " + yearLabel(year)
+      download(
+        await mapcard(globe, heading, text, credit),
+        `orbe-${modeNames[mode].toLowerCase()}-${year || "hoy"}.jpg`,
+      )
+    } catch {
+      notify(t("No se pudo crear la imagen", "The picture could not be created"))
+    }
+  }
+
   function stopSky() {
     skyRequest.current++
     if (!sky) return
@@ -709,6 +794,7 @@ export default function App() {
     if (tracer) setHash(tracer.link())
     else if (lab) setHash(lab.link())
     else if (veil) setHash(veil.link())
+    else if (mosaic) setHash(mosaic.link())
     else if (expedition) setHash(expedition.link())
     else if (epoch) setHash(timeHash(epoch))
     else if (discovery) setHash(planetLink(discovery))
@@ -739,6 +825,7 @@ export default function App() {
     stopTrace()
     stopWorld()
     stopVeil()
+    stopMosaic()
     stopSky()
     const globe = map.current
     if (globe?.expedition) {
@@ -756,6 +843,7 @@ export default function App() {
     stopTrace()
     stopWorld()
     stopVeil()
+    stopMosaic()
     stopSky()
     close()
     world.reset()
@@ -945,7 +1033,7 @@ export default function App() {
 
   function visit(next: Destination, back = false, automatic = false) {
     if (!atlas) return
-    const maps = lab ?? veil
+    const maps = lab ?? veil ?? mosaic
     if (maps) setTrail([{ world: maps.link() }])
     stopExpedition()
     world.reset()
@@ -1030,6 +1118,7 @@ export default function App() {
     setTrail(trail.slice(0, -1))
     if ("flight" in prev) reopenFlight(prev.flight)
     else if ("world" in prev && prev.world.startsWith("#invisible")) startVeil(readVeil(prev.world))
+    else if ("world" in prev && prev.world.startsWith("#tema")) startMosaic(readTheme(prev.world))
     else if ("world" in prev) startWorld(readPlan(prev.world, known))
     else visit(prev, true)
   }
@@ -1107,6 +1196,8 @@ export default function App() {
     }
     if (hash.startsWith("#traza/") && startTrace(key, values)) return
     if (hash === "#invisible" || hash.startsWith("#invisible/")) return startVeil(readVeil(hash))
+    if (hash === "#tema" || hash.startsWith("#tema/"))
+      return startMosaic(readTheme(hash, epoch && !epoch.regional ? epoch.year : 0))
     if (hash === "#cielo" || hash.startsWith("#cielo/")) return void startSky(hash)
     if (hash === "#mundo" || hash.startsWith("#mundo/")) return startWorld(readPlan(hash, known))
     if (hash.startsWith("#capa/") && groupKeys.includes(key as Group) && values) {
@@ -1371,6 +1462,9 @@ export default function App() {
         else if (veil?.snapshot().address) veil.forget()
         else if (veil?.snapshot().story !== undefined) veil.tell()
         else if (veil) dismiss()
+        else if (mosaic?.snapshot().selected !== undefined) mosaic.select()
+        else if (mosaic?.snapshot().chosen) mosaic.choose()
+        else if (mosaic) dismiss()
         else if (expedition) finishFlight()
         else if (scene && epoch) time(epoch)
         else if (epoch) leaveTime()
@@ -1438,7 +1532,7 @@ export default function App() {
         "app" +
         (sheet || traced ? " has-detail" : "") +
         (tracer ? " trace-mode" : "") +
-        (lab || veil ? " realm-mode" : "") +
+        (lab || veil || mosaic ? " realm-mode" : "") +
         (studio ? " studio-mode" : "") +
         (stage ? " studio-open" : "") +
         (sky ? " sky-mode" : "") +
@@ -1610,7 +1704,7 @@ export default function App() {
             />
           </Suspense>
         )}
-        {!sheet && !expedition && !tracer && !lab && !veil && !sky && (
+        {!sheet && !expedition && !tracer && !lab && !veil && !mosaic && !sky && (
           <LayerDock
             state={world}
             open={panel === "layers"}
@@ -1624,7 +1718,14 @@ export default function App() {
           />
         )}
         {panel === "layers" && (
-          <LayerPanel state={world} close={close} open={find} enabled={enabled} changeBorders={setEnabled} />
+          <LayerPanel
+            state={world}
+            close={close}
+            open={find}
+            enabled={enabled}
+            changeBorders={setEnabled}
+            themes={launch}
+          />
         )}
         {panel === "stories" && (
           <StoryLibrary
@@ -1716,6 +1817,23 @@ export default function App() {
               border={(id) => visit({ kind: "border", id })}
             />
             <VeilBar veil={veil} />
+          </>
+        ) : mosaic ? (
+          <>
+            <ThemePanel
+              mosaic={mosaic}
+              layout={frameStory}
+              close={dismiss}
+              share={() =>
+                void writeClipboard(
+                  new URL(mosaic.link(), location.href).href,
+                  t("Enlace a este mapa copiado", "Link to this map copied"),
+                )
+              }
+              save={saveMosaic}
+              visit={(moment) => startMosaic(moment, moment)}
+            />
+            <ThemeBar mosaic={mosaic} />
           </>
         ) : sky ? (
           <SkyPanel
@@ -1830,7 +1948,7 @@ export default function App() {
         <NavControls {...{ globe, home, pose, setPose, hardware }} />
         <Footer
           {...{ pose, hide, random }}
-          selected={sheet || !!epoch || !!expedition || !!tracer || !!lab || !!veil || !!sky}
+          selected={sheet || !!epoch || !!expedition || !!tracer || !!lab || !!veil || !!mosaic || !!sky}
           onlineIssue={localOnly}
           explore={() => openCatalog()}
           help={() => open("help")}

@@ -22,6 +22,9 @@ import {
 import { locale, t } from "../i18n"
 import { groupKeys, groups, unnamed } from "../layers"
 import { closestEpoch, yearLabel } from "../epochs"
+import { modes } from "../themes/model"
+import { modeNames } from "../themes/names"
+import { modeIcons } from "./modes"
 import type { Discovery, Group } from "../layers"
 import { normalize } from "../explore"
 import { coordinate } from "../geo"
@@ -157,12 +160,15 @@ export function LayerPanel({
   open,
   enabled,
   changeBorders,
+  themes,
 }: {
   state: LayerState
   close: () => void
   open: Open
   enabled: boolean
   changeBorders: (b: boolean) => void
+  /** Open a thematic map by its address. */
+  themes: (link: string) => void
 }) {
   const { visible, browse, showGroup, catalogues } = state
   return (
@@ -201,6 +207,17 @@ export function LayerPanel({
               />
             </div>
           )}
+          <div className="eyebrow">{t("Mapas temáticos", "Map modes")}</div>
+          <div className="mode-grid">
+            {modes.map((mode) => {
+              const Icon = modeIcons[mode]
+              return (
+                <button key={mode} onClick={() => themes("#tema/" + mode)}>
+                  <Icon size={16} /> {modeNames[mode]}
+                </button>
+              )
+            })}
+          </div>
           <div className="eyebrow">{t("Historia y naturaleza", "History and nature")}</div>
           {groupKeys.map((key) => (
             <div className="layer-row" key={key}>
@@ -227,7 +244,7 @@ export function LayerPanel({
           </p>
           {visible.length > 0 && (
             <button className="clear-all" onClick={state.clear}>
-              {t("Quitar capas temáticas", "Clear these layers")}
+              {t("Quitar estas capas", "Clear these layers")}
             </button>
           )}
         </>

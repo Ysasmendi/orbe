@@ -95,7 +95,7 @@ test("layers can be combined, searched, opened and shared without political boun
   await expect(page.locator(".finding")).toContainText("150 km")
   await button(page, "Cerrar ficha").click()
   await button(page, "Capas del atlas").click()
-  await button(page, "Quitar capas temáticas").click()
+  await button(page, "Quitar estas capas").click()
   await button(page, "Cerrar capas").click()
   await expect(page.locator(".layer-dock b")).toHaveCount(0)
 })

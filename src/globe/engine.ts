@@ -17,6 +17,7 @@ import type { Expedition } from "./flight.ts"
 import type { Tracer } from "./tracer.ts"
 import type { Lab } from "../worlds/lab.ts"
 import { Veil } from "../invisible/veil.ts"
+import type { Mosaic } from "../themes/mosaic.ts"
 import type { Board } from "../studio/board.ts"
 import { atlasLight, solarHour } from "../sky/heavens.ts"
 import type { SkyClock } from "../sky/clock.ts"
@@ -65,7 +66,7 @@ export class Globe {
   expedition?: Expedition
   private tracer?: Tracer
   private unsubscribe?: () => void
-  private lab?: Lab | Veil
+  private lab?: Lab | Veil | Mosaic
   private board?: Board
   // Apart from the others: a story is put away after the next thing has opened.
   private leaveBoard?: () => void
@@ -211,7 +212,7 @@ export class Globe {
 
   /** Colour the globe with a simulated world, or with borders that other
    * maps leave out, instead of today's countries. */
-  simulate(lab?: Lab | Veil) {
+  simulate(lab?: Lab | Veil | Mosaic) {
     this.unsubscribe?.()
     this.sky = undefined
     this.lab = lab

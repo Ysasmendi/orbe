@@ -95,6 +95,15 @@ La simulación está en [simulate.ts](../src/worlds/simulate.ts) y las reglas en
 
 Las historias están en [stories.ts](../src/invisible/stories.ts) y sus textos en `prose.es.ts` y `prose.en.ts`. Las pruebas vuelven a calcular en los mapas las cifras principales que citan.
 
+## Mapas temáticos
+
+1. Descarga V-Dem, Maddison, CShapes y The World Factbook en una carpeta con los nombres que indica la cabecera de [themes.py](themes.py).
+2. `python tools/themes.py carpeta` escribe en `public/themes/` un archivo por fecha, el índice y la cuadrícula del terreno. Tarda unos segundos y avisa si un nombre no existe en los mapas.
+
+Lo que se ha leído y decidido a mano está en [themes](themes/). `realms.psv` tiene una fila por reinado: nombre del mapa, primera y última fecha, religión de la corte, casa en los dos idiomas y artículo de Wikipedia. Un asterisco al final indica que el mapa conserva un nombre anterior. `owners.psv` dice de quién depende cada territorio (`c` colonia, `v` vasallo o protectorado), `faith-today.psv` ajusta la rama de cada religión actual, `places.psv` une los nombres antiguos con los códigos de las series y `powers.json` reúne las potencias y sus colores.
+
+Los modos, sus fechas y sus colores están en [model.ts](../src/themes/model.ts). Un territorio sin fila queda en gris. No añadas una religión o una casa sin una fuente que lo diga. Las pruebas comprueban las cifras de los momentos destacados.
+
 ## Láminas
 
 Las seis láminas están en [plates.ts](../src/plates/plates.ts). Cada una indica su encuadre, sus lugares, sus cifras y sus fuentes. Los nombres se colocan solos y `side` propone por dónde empezar a buscarles sitio. Las líneas y los puntos que salen del atlas se añaden en [scenery.ts](../src/plates/scenery.ts).

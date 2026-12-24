@@ -14,6 +14,8 @@ import { drawWorld } from "./worldmap.ts"
 import type { Lab } from "../worlds/lab.ts"
 import { drawVeil } from "./veil.ts"
 import { Veil } from "../invisible/veil.ts"
+import { drawMosaic } from "./mosaic.ts"
+import { Mosaic } from "../themes/mosaic.ts"
 import { drawBoard } from "./boardmap.ts"
 import type { Board } from "../studio/board.ts"
 import { drawSky } from "./skymarks.ts"
@@ -31,7 +33,7 @@ export type BorderStyle = {
   cursor?: Position
   hotspot?: Discovery
   tracer?: Tracer
-  world?: Lab | Veil
+  world?: Lab | Veil | Mosaic
   sky?: SkyClock
   relief: boolean
 }
@@ -227,6 +229,7 @@ export class Boundaries {
       const project = (points: Point[]) => this.path(points, view, tiles, relief)
       const { world } = style
       if (world instanceof Veil) return drawVeil(ctx, view, tiles, project, relief, world)
+      if (world instanceof Mosaic) return drawMosaic(ctx, view, tiles, project, relief, world)
       return drawWorld(ctx, view, tiles, project, relief, world)
     }
     const extras = () =>
