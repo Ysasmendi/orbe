@@ -1,0 +1,617 @@
+.hangar {
+  width: min(1060px, 100vw - 32px);
+  max-height: calc(100dvh - 48px);
+}
+.hangar[open] {
+  display: flex;
+  flex-direction: column;
+}
+.hangar-intro {
+  max-width: 720px;
+  margin: 0;
+  padding: 0 28px 18px;
+  font: 430 17px/1.45 var(--serif);
+  color: var(--cream);
+  text-wrap: pretty;
+}
+.hangar-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding: 0 28px 28px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.hangar-list button {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 16 / 10.4;
+  overflow: hidden;
+  border-radius: 15px;
+  text-align: left;
+  background: #15202f;
+}
+.hangar-list button:disabled {
+  opacity: 0.5;
+}
+.hangar-list img {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s var(--ease);
+}
+.hangar-list button:not(:disabled):hover img {
+  transform: scale(1.045);
+}
+.hangar-list span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 46px 15px 14px;
+  background: linear-gradient(to top, #040a14f5, #040a14b3 58%, #040a1400);
+}
+.hangar-list small {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--gold);
+}
+.hangar-list strong {
+  font: 500 21px/1.1 var(--serif);
+  letter-spacing: -0.015em;
+  color: var(--cream);
+  text-wrap: balance;
+}
+.hangar-list em {
+  font-size: 12.5px;
+  font-style: normal;
+  line-height: 1.4;
+  color: #d4dce8;
+}
+.hangar-free {
+  align-self: flex-start;
+  gap: 8px;
+  flex-shrink: 0;
+  margin: 14px 28px 20px;
+  padding: 10px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.hangar-free:hover {
+  background: var(--hover);
+}
+
+.globe.piloting {
+  cursor: grab;
+  touch-action: none;
+}
+.globe.piloting:active {
+  cursor: grabbing;
+}
+.on-pilot :is(.nav-tools, footer, .search-wrapper, .saved-btn, .phone-help) {
+  display: none;
+}
+.cockpit,
+.air-note,
+.air-hint,
+.logbook {
+  position: absolute;
+  z-index: 2;
+  --glass: rgba(9, 17, 29, 0.84);
+  --edge: #e5e9f333;
+}
+.cockpit {
+  left: 50%;
+  bottom: var(--bottom);
+  transform: translateX(-50%);
+  width: min(640px, 100% - 420px);
+  padding: 13px 17px 15px;
+  border-radius: 19px;
+  overflow: visible;
+}
+.cockpit.resting {
+  visibility: hidden;
+}
+.cockpit-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.cockpit-title h2 {
+  font-size: 19px;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.cockpit-title span {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--secondary);
+  white-space: nowrap;
+}
+.cockpit .bare {
+  flex-shrink: 0;
+  width: 29px;
+  height: 28px;
+}
+.dials {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr);
+  gap: 12px;
+  margin: 9px 0 11px;
+  font-variant-numeric: tabular-nums;
+}
+.dials dt,
+.throttle span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--secondary);
+}
+.dials dd {
+  margin: 1px 0 0;
+  font: 500 22px/1.15 var(--serif);
+  letter-spacing: -0.02em;
+  color: var(--cream);
+  white-space: nowrap;
+}
+.throttle span {
+  white-space: nowrap;
+  color: var(--cream);
+  font-weight: 640;
+}
+.throttle input {
+  width: 100%;
+  margin: 6px 0 0;
+  accent-color: var(--gold);
+}
+.levers {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.lever {
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  font-size: 12.5px;
+  font-weight: 620;
+  white-space: nowrap;
+}
+.lever:hover {
+  background: var(--hover);
+}
+.lever[aria-pressed="true"] {
+  color: #182336;
+  background: var(--gold);
+  border-color: transparent;
+}
+.crossings {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 680;
+  color: var(--gold);
+}
+.air-progress {
+  height: 3px;
+  margin-top: 12px;
+  border-radius: 3px;
+  background: #d8e2f324;
+  overflow: hidden;
+}
+.air-progress i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+.air-note {
+  left: var(--margin);
+  top: calc(var(--top) + 71px);
+  width: 316px;
+  padding: 15px 18px 16px;
+  border-radius: 18px;
+  animation: enter 0.35s var(--ease);
+}
+.air-note > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.air-note strong {
+  font: 450 27px/1.08 var(--serif);
+  letter-spacing: -0.025em;
+  color: var(--gold);
+  text-wrap: balance;
+}
+.air-note > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 6px 0 8px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #a7e2ff;
+}
+.air-note p {
+  margin: 0 0 9px;
+  font: 430 16px/1.45 var(--serif);
+  color: var(--cream);
+  text-wrap: pretty;
+}
+.air-hint {
+  left: 50%;
+  top: calc(var(--top) + 12px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 11px 17px;
+  border-radius: 16px;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+  animation: appear 0.5s 2s backwards;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.air-hint kbd {
+  display: inline-block;
+  min-width: 21px;
+  margin-left: 3px;
+  padding: 1px 5px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  font: inherit;
+  text-align: center;
+}
+.air-assist {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: calc(var(--bottom) + 196px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 17px;
+  background: #f1c47aeb;
+  color: #1c2430;
+  font-size: 12.5px;
+  font-weight: 680;
+  white-space: nowrap;
+}
+.radar {
+  position: absolute;
+  z-index: 2;
+  right: var(--margin);
+  bottom: var(--bottom);
+  width: 158px;
+  height: 158px;
+}
+.radar-back {
+  fill: #0a1320d1;
+  stroke: #e5e9f33b;
+  stroke-width: 0.14;
+}
+.radar-ring {
+  fill: none;
+  stroke: #dfe8f624;
+  stroke-width: 0.1;
+}
+.radar text {
+  fill: var(--secondary);
+  font-size: 1.7px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.logbook {
+  left: 50%;
+  bottom: var(--bottom);
+  transform: translateX(-50%);
+  width: min(680px, 100% - 32px);
+  padding: 18px 22px 20px;
+  border-radius: 22px;
+  --glass: rgba(9, 17, 29, 0.93);
+  animation: enter-log 0.4s var(--ease);
+}
+@keyframes enter-log {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 14px);
+  }
+}
+.logbook-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.logbook-title h2 {
+  font-size: 27px;
+}
+.logbook-title span {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--gold);
+}
+.skyline {
+  display: block;
+  width: 100%;
+  height: 104px;
+  margin: 11px 0 14px;
+}
+.skyline-ground {
+  fill: #64788f59;
+  stroke: #b9c9dc;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.skyline-flight {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.skyline-crossing {
+  stroke: #ff8f8a80;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+.logbook dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  margin: 0 0 17px;
+}
+.logbook dl div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.logbook dt {
+  font-size: 12px;
+  color: var(--secondary);
+}
+.logbook dd {
+  margin: 0;
+  font: 480 23px/1.15 var(--serif);
+  color: var(--cream);
+}
+.logbook-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.logbook-actions button {
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--edge);
+  border-radius: 19px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.logbook-actions button:hover {
+  background: var(--hover);
+}
+.logbook-actions .primary {
+  color: #182336;
+  background: var(--gold);
+  border-color: transparent;
+}
+@media (pointer: coarse) {
+  .air-hint .for-keys {
+    display: none;
+  }
+}
+@media (max-width: 1060px) {
+  .cockpit {
+    left: var(--margin);
+    transform: none;
+    width: min(620px, 100% - 230px);
+  }
+}
+@media (max-width: 860px) {
+  .hangar-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 729px) {
+  .hangar-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hangar-list button {
+    aspect-ratio: auto;
+    min-height: 168px;
+  }
+  .hangar-intro {
+    font-size: 15px;
+    padding: 0 16px 12px;
+  }
+  .hangar-list {
+    padding: 0 16px 18px;
+  }
+  .cockpit {
+    left: 10px;
+    bottom: calc(9px + env(safe-area-inset-bottom));
+    width: calc(100% - 20px);
+    padding: 9px 12px 11px;
+  }
+  .cockpit-title h2 {
+    font-size: 16px;
+  }
+  .dials {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px 10px;
+    margin: 5px 0 9px;
+  }
+  .dials dd {
+    font-size: 18px;
+  }
+  .throttle {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .throttle span {
+    flex-shrink: 0;
+    width: 92px;
+  }
+  .throttle input {
+    margin: 0;
+  }
+  .lever {
+    height: 36px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .air-note {
+    left: 10px;
+    right: 10px;
+    top: calc(var(--top) + 52px);
+    width: auto;
+    padding: 10px 13px 11px;
+    max-height: 32dvh;
+    overflow: auto;
+  }
+  .air-note strong {
+    font-size: 21px;
+  }
+  .air-note p {
+    font-size: 14px;
+    line-height: 1.4;
+    margin-bottom: 5px;
+  }
+  .air-note > span {
+    margin: 2px 0 5px;
+  }
+  .radar {
+    right: 10px;
+    bottom: calc(246px + env(safe-area-inset-bottom));
+    width: 92px;
+    height: 92px;
+  }
+  .air-assist {
+    bottom: calc(228px + env(safe-area-inset-bottom));
+    left: 10px;
+    transform: none;
+    max-width: calc(100% - 122px);
+    white-space: normal;
+  }
+  .air-hint {
+    top: calc(var(--top) + 54px);
+    width: calc(100% - 40px);
+  }
+  .logbook {
+    padding: 13px 15px 15px;
+  }
+  .logbook-title h2 {
+    font-size: 21px;
+  }
+  .skyline {
+    height: 72px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .air-note {
+    left: 10px;
+    top: 10px;
+    right: auto;
+    width: 38%;
+    max-height: calc(100dvh - 128px);
+    overflow: auto;
+    padding: 8px 12px;
+  }
+  .air-note p {
+    font-size: 13px;
+  }
+  .cockpit {
+    left: 10px;
+    bottom: 8px;
+    transform: none;
+    width: calc(100% - 132px);
+    padding: 6px 11px 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 12px;
+  }
+  .cockpit-title {
+    grid-column: 1 / -1;
+  }
+  .cockpit-title h2 {
+    font-size: 14px;
+  }
+  .dials {
+    margin: 2px 0 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px 8px;
+  }
+  .dials dd {
+    font-size: 15px;
+  }
+  .throttle {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 8px;
+  }
+  .levers {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 4px;
+  }
+  .lever {
+    height: 30px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+  .air-progress {
+    display: none;
+  }
+  .radar {
+    right: 10px;
+    bottom: 10px;
+    width: 104px;
+    height: 104px;
+  }
+  .skyline {
+    height: 46px;
+    margin: 5px 0;
+  }
+}
+.take-over {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 15px;
+  background: var(--gold);
+  color: #182336;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@media (max-width: 729px), (orientation: landscape) and (max-height: 500px) {
+  .on-pilot .earth-credit {
+    bottom: auto;
+    top: calc(var(--top) + 38px);
+    right: 10px;
+  }
+}
