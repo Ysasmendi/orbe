@@ -14,6 +14,8 @@ import type { Signs } from "./signs.ts"
 import type { Tracer } from "./tracer.ts"
 import { drawWorld } from "./worldmap.ts"
 import type { Lab } from "../worlds/lab.ts"
+import { drawQuest } from "./questmap.ts"
+import type { Sketch } from "../quest/sketch.ts"
 import { drawFilm } from "../films/paint.ts"
 import type { Scenery } from "../films/director.ts"
 import { drawBoard } from "./boardmap.ts"
@@ -34,6 +36,7 @@ export type BorderStyle = {
   hotspot?: Discovery
   tracer?: Tracer
   world?: Lab
+  quest?: Sketch
   film?: Scenery
   sky?: SkyClock
   relief: boolean
@@ -232,6 +235,10 @@ export class Boundaries {
     if (style.tracer) {
       const project = (points: Point[]) => this.path(points, view, tiles, relief)
       return drawSketch(ctx, view, tiles, project, relief, style.tracer)
+    }
+    if (style.quest) {
+      const project = (points: Point[]) => this.path(points, view, tiles, relief)
+      return drawQuest(ctx, view, tiles, project, relief, style.quest)
     }
     if (style.world) {
       const project = (points: Point[]) => this.path(points, view, tiles, relief)

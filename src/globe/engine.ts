@@ -22,6 +22,7 @@ import type { Named } from "./signs.ts"
 import type { Tracer } from "./tracer.ts"
 import type { Director } from "../films/director.ts"
 import type { Lab } from "../worlds/lab.ts"
+import type { Sketch } from "../quest/sketch.ts"
 import type { Board } from "../studio/board.ts"
 import { atlasLight, solarHour } from "../sky/heavens.ts"
 import type { SkyClock } from "../sky/clock.ts"
@@ -77,6 +78,7 @@ export class Globe {
   private tracer?: Tracer
   private unsubscribe?: () => void
   private lab?: Lab
+  private quest?: Sketch
   private board?: Board
   // Apart from the others: a story is put away after the next thing has opened.
   private leaveBoard?: () => void
@@ -237,6 +239,13 @@ export class Globe {
     this.redraw()
   }
 
+  /** Replace every border with what the game wants to show. */
+  play(quest?: Sketch) {
+    if (!quest !== !this.quest) this.hideHover()
+    this.quest = quest
+    this.linesDirty = true
+  }
+
   /** Put someone at the controls, or bring the camera back into orbit. */
   takeOff(pilot?: Pilot, places: Named[] = []) {
     const last = this.pilot
@@ -308,7 +317,7 @@ export class Globe {
   }
 
   private get studio() {
-    return !!(this.tracer || this.lab || this.board || this.style.overlay?.epoch?.year)
+    return !!(this.tracer || this.lab || this.quest || this.board || this.style.overlay?.epoch?.year)
   }
 
   // Up close, the solar hour belongs to the centre of the map. From orbit the
@@ -548,6 +557,7 @@ export class Globe {
         relief: terrain,
         tracer: this.tracer,
         world: this.lab,
+        quest: this.quest,
         film: this.film?.scenery(),
         sky: this.sky,
       })
@@ -706,7 +716,7 @@ export class Globe {
     if (this.pilot) return original && this.steer(original, point)
     if (!original) {
       if (this.pointers.size || e.pointerType === "touch" || this.rig.flying || this.expedition) return
-      if (this.lab || this.sky || this.film?.playing) return
+      if (this.lab || this.quest || this.sky || this.film?.playing) return
       if (this.board) {
         this.node.classList.toggle("on-border", this.board.editing && !!this.board.near(point))
         return
@@ -858,7 +868,7 @@ export class Globe {
         this.board.pick()
         return
       }
-      if (this.lab || this.sky) {
+      if (this.lab || this.quest || this.sky) {
         this.events.settle(this.locate(point) ?? undefined)
         return
       }
@@ -942,7 +952,7 @@ export class Globe {
       ArrowUp: [0, 1],
       ArrowDown: [0, -1],
     }
-    if (e.key === "Enter" && (this.lab || this.sky)) {
+    if (e.key === "Enter" && (this.lab || this.quest || this.sky)) {
       e.preventDefault()
       this.events.settle(this.rig.pose)
       return

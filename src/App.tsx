@@ -95,6 +95,7 @@ import type { Stage } from "./studio/stage"
 import type { Discovery, Group } from "./layers"
 import type { Point, Position } from "./geo"
 
+const QuestMode = lazy(() => import("./ui/Quest"))
 const Studio = lazy(() => import("./studio/Studio"))
 type WindowName =
   | "layers"
@@ -214,6 +215,10 @@ export default function App() {
   const [sky, setSky] = useState<SkyClock>()
   const skyRequest = useRef(0)
   const [site, setSite] = useState<Position>()
+  /** The address that opened the game, while it is being played. */
+  const [quest, setQuest] = useState<string>()
+  const questTouch = useRef<(place?: Position) => void>(() => {})
+  const questEscape = useRef<() => void>(() => {})
   const [studio, setStudio] = useState<StudioStart>()
   const [stage, setStage] = useState<Stage>()
   const [handled, setHandled] = useState(0)
@@ -306,7 +311,7 @@ export default function App() {
         relief: layers.relief || panoramic,
         overlay: stage
           ? stage.overlay
-          : tracer || lab || film || sky || expedition || panoramic
+          : tracer || lab || film || quest || sky || expedition || panoramic
             ? undefined
             : from
               ? { ...overlay, pin: from.mark }
@@ -316,10 +321,11 @@ export default function App() {
         ? { ...layers, relief: true, clouds: false, contours: false, cycle: false, hour: 15 }
         : stage
           ? { ...layers, clouds: false, hour: stage.hour }
-          : tracer || lab || film
+          : tracer || lab || film || quest
             ? { ...layers, clouds: false }
             : layers,
-      (sheet || !!scene || !!tracer || !!lab || !!film || !!sky || !!stage || !!welcome) && !hidden,
+      (sheet || !!scene || !!tracer || !!lab || !!film || !!quest || !!sky || !!stage || !!welcome) &&
+        !hidden,
       spin,
     )
   }, [
@@ -338,6 +344,7 @@ export default function App() {
     tracer,
     lab,
     film,
+    quest,
     stage,
     sky,
     welcome,
@@ -533,6 +540,10 @@ export default function App() {
     })
   }, [lab])
   onSettle.current = (place) => {
+    if (quest) {
+      if (!hidden) questTouch.current(place)
+      return
+    }
     if (sky && !hidden && !panel) return sky.mark(place)
     if (!lab || hidden || panel) return
     const { founding, busy, nations } = lab.snapshot()
@@ -579,6 +590,25 @@ export default function App() {
     globe.fly({ ...place, span: Math.max(900, (place.span ?? 1200) * 1.25) }, 0)
   }
 
+  function startQuest(link = "#expedicion") {
+    if (!map.current || !atlas) return
+    interrupt()
+    stopExpedition()
+    close()
+    world.reset()
+    setHover(undefined)
+    setDisplay("visible")
+    setTarget(undefined)
+    setTrail([])
+    setFrom(undefined)
+    setHash(link)
+    setQuest(link)
+  }
+  function leaveQuest() {
+    setQuest(undefined)
+    changeHash()
+    map.current?.rig.reset()
+  }
   function stopFilm() {
     if (!film) return
     film.close()
@@ -709,7 +739,8 @@ export default function App() {
   function leavePlate() {
     setPlate(undefined)
     // Whatever was open below keeps its own address.
-    if (tracer) setHash(tracer.link())
+    if (quest) setHash("#expedicion")
+    else if (tracer) setHash(tracer.link())
     else if (lab) setHash(lab.link())
     else if (film) setHash(film.link())
     else if (expedition) setHash(expedition.link())
@@ -738,6 +769,7 @@ export default function App() {
   }
 
   function stopExpedition() {
+    setQuest(undefined)
     boarding.current = undefined
     stopPilot()
     setStudio(undefined)
@@ -1117,6 +1149,8 @@ export default function App() {
   }
 
   function home() {
+    // Seeing the whole globe would give the place away.
+    if (quest) return questEscape.current()
     interrupt()
     dismiss()
     if (panoramic) setDisplay("visible")
@@ -1249,6 +1283,7 @@ export default function App() {
       return
     }
     if (hash.startsWith("#traza/") && startTrace(key, values)) return
+    if (hash === "#expedicion" || hash.startsWith("#expedicion/")) return startQuest(hash)
     if (hash === "#cielo" || hash.startsWith("#cielo/")) return void startSky(hash)
     if (hash === "#mundo" || hash.startsWith("#mundo/")) return startWorld(readPlan(hash, known))
     if (hash.startsWith("#capa/") && groupKeys.includes(key as Group) && values) {
@@ -1502,6 +1537,7 @@ export default function App() {
       }
       if (e.metaKey || e.ctrlKey || e.altKey || isDialog) return
       const k = e.key.toLowerCase()
+      if (quest && ["b", "r", "/", "k"].includes(k)) return
       if (welcome) {
         if (k === "escape") leaveWelcome()
         else if (e.key.startsWith("Arrow") && e.target !== view.current) {
@@ -1513,7 +1549,11 @@ export default function App() {
       if (k === "escape") {
         if (hidden) hide()
         else if (panel) close()
-        else if (air) finishPilot()
+        else if (quest) {
+          // Or the browser would also close the dialog that opens next.
+          e.preventDefault()
+          questEscape.current()
+        } else if (air) finishPilot()
         else if (tracer) leaveTrace()
         else if (site) setSite(undefined)
         else if (lab?.snapshot().founding) lab.setFounding(false)
@@ -1593,6 +1633,7 @@ export default function App() {
         (sheet || traced ? " has-detail" : "") +
         (tracer ? " trace-mode" : "") +
         (lab ? " realm-mode" : "") +
+        (quest ? " quest-mode" : "") +
         (film ? " film-mode" : "") +
         (studio ? " studio-mode" : "") +
         (stage ? " studio-open" : "") +
@@ -1766,7 +1807,7 @@ export default function App() {
             />
           </Suspense>
         )}
-        {!sheet && !expedition && !tracer && !lab && !film && !air && !sky && (
+        {!sheet && !expedition && !tracer && !lab && !film && !quest && !air && !sky && (
           <LayerDock
             state={world}
             open={panel === "layers"}
@@ -1828,7 +1869,27 @@ export default function App() {
             }
           />
         )}
-        {air && atlas ? (
+        {quest && atlas && globe ? (
+          loaded && (
+            <Suspense fallback={null}>
+              <QuestMode
+                key={quest}
+                {...{ atlas, globe, attempts, notify, setHash }}
+                link={quest}
+                settle={questTouch}
+                escape={questEscape}
+                exit={leaveQuest}
+                openBorder={(id) => visit({ kind: "border", id })}
+                trace={(pair) => {
+                  if (pair) return void startTrace(pair)
+                  leaveQuest()
+                  setPanel("trace")
+                }}
+                copy={(text, message) => void writeClipboard(text, message)}
+              />
+            </Suspense>
+          )
+        ) : air && atlas ? (
           <Cockpit
             key={air.id}
             {...air}
@@ -2017,7 +2078,7 @@ export default function App() {
         <NavControls {...{ globe, home, pose, setPose, hardware }} />
         <Footer
           {...{ pose, hide, random }}
-          selected={sheet || !!epoch || !!expedition || !!tracer || !!lab || !!film || !!sky}
+          selected={sheet || !!epoch || !!expedition || !!tracer || !!lab || !!film || !!quest || !!sky}
           onlineIssue={localOnly}
           explore={() => openCatalog()}
           help={() => open("help")}

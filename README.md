@@ -62,6 +62,22 @@ Pulsa [**Trazar**](https://orbe.jaimedelatorre.com/#traza) y Orbe borra la líne
 
 Hay doce retos con su propio encargo y uno distinto cada día. El botón **Trázala tú** aparece en las fichas de 319 fronteras. Faltan las que rodean un país entero, como la de Lesoto, y las de pocos kilómetros. En los Pirineos, la comparación salta Andorra y deja fuera el enclave de Llívia.
 
+## Expediciones
+
+Pulsa [**Explorar → Expediciones**](https://orbe.jaimedelatorre.com/#expedicion) y el atlas pierde sus fronteras. Cada una que resuelves vuelve a encenderse en tu globo.
+
+[![Tres trazados posibles entre España y Francia sobre los Pirineos. Solo uno es la frontera real](public/expedicion.jpg)](https://orbe.jaimedelatorre.com/#expedicion)
+
+- **Frontera sin nombre.** Apareces junto a una línea sin rótulos. Puedes moverte, pero no alejarte demasiado. Gasta víveres en pistas, como la altitud, la latitud, la hora del mediodía o una página de la cronología con los nombres tachados. Después clava la bandera en el globo y elige, entre tres historias, por qué la línea va por ahí.
+- **Tres líneas.** Tres trazados separan dos países y dos son inventados. Los falsos comparten los extremos con el real y pasan lejos de él.
+- **Mapa sin fecha.** Mira cómo se repartía el mundo y mueve el reloj hasta su año.
+
+Hay doce rutas que se abren con estrellas, una [expedición del día](https://orbe.jaimedelatorre.com/#expedicion/hoy) con las mismas cinco etapas para todo el mundo, expediciones libres por continente y dificultad, y **Sin retorno**, que termina cuando pierdes tres tiendas. Las fronteras que fallas vuelven al día siguiente en **Cuentas pendientes**, y cada vez más tarde si las reconoces. Las que dibujas en **Traza tu frontera** con un 30 % de parecido cuentan en la misma colección.
+
+**Retar a alguien** copia un enlace con tus etapas y tus resultados. Quien lo abre juega lo mismo y ve tu bandera después de clavar la suya. No hay cuentas ni servidor, así que tampoco hay clasificación mundial, y un enlace se puede falsificar. El progreso se guarda solo en el navegador. En [**Tu atlas**](https://orbe.jaimedelatorre.com/#expedicion/atlas) puedes descargar una copia y recuperarla en otro aparato.
+
+Cada etapa termina con la nota de la frontera, un episodio y un enlace para comprobarlo. Entran 315 de las 341 parejas. Faltan las muy cortas y las bases o zonas especiales. La dificultad depende de lo conocidos que son los países para el público de Orbe y es una estimación editorial. Los mapas anteriores a 1886 son reconstrucciones aproximadas.
+
 ## Mundos posibles
 
 Pulsa [**Mundos**](https://orbe.jaimedelatorre.com/#mundo) y las fronteras de hoy desaparecen. Cada país sale de su capital y avanza por el relieve real. Subir una montaña, cruzar un río o echarse al mar cuesta tiempo. Donde dos países se encuentran nace una frontera.
@@ -189,7 +205,7 @@ npm run build
 npm run preview
 ```
 
-Sirve el contenido de `dist/` por HTTP o HTTPS. Los recursos usan rutas relativas y los destinos viven en el fragmento de la URL. La compilación añade en `traza/` una página pequeña por frontera para que los retos compartidos tengan título e imagen propios. `mundo.html` hace lo mismo con los mundos simulados. Funciona también en un subdirectorio, sin reescrituras de rutas. Ejemplos de entrada son `/#viaje/everest`, `/#frontera/ESP-FRA`, `/#pais/CHL` y `/#paisaje/q208081`.
+Sirve el contenido de `dist/` por HTTP o HTTPS. Los recursos usan rutas relativas y los destinos viven en el fragmento de la URL. La compilación añade en `traza/` una página pequeña por frontera para que los retos compartidos tengan título e imagen propios. `mundo.html` hace lo mismo con los mundos simulados, y `expedicion.html` y `expedition.html` con los retos de las expediciones. Funciona también en un subdirectorio, sin reescrituras de rutas. Ejemplos de entrada son `/#viaje/everest`, `/#frontera/ESP-FRA`, `/#pais/CHL` y `/#paisaje/q208081`.
 
 ### Dos idiomas
 
@@ -215,6 +231,7 @@ Los cuatro botones que rodean la brújula permiten hacer ajustes precisos. Una p
 | Pilotar | Arrastrar el paisaje, `W` `A` `S` `D` o las flechas |
 | Velocidad, piloto automático, vista y luz al pilotar | `Q` y `E` o la rueda, `P`, `C`, `L` |
 | Trazar una frontera | Arrastrar, tocar o llevar el centro del mapa con las flechas y pulsar `Intro`. `Ctrl` o `Cmd` y `Z` deshace |
+| Clavar la bandera en una expedición | Tocar el globo, o llevar el centro del mapa con las flechas y pulsar `Intro` |
 | Reproducir o detener un mundo simulado | Barra espaciadora |
 | Elegir un país o fundarlo en un mundo simulado | Tocar el globo, o llevar el centro del mapa con las flechas y pulsar `Intro` |
 | Alternar fronteras, controles, música o pantalla completa | `B`, `H`, `M`, `F` |
