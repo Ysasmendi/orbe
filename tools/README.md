@@ -28,7 +28,7 @@ python public/layers/sources/history.py tools/data
 python tools/phenomena.py tools/data
 python tools/landscapes.py
 python tools/terrain.py
-python tools/stars.py
+python tools/night.py tools/data
 python tools/plates.py
 python tools/itineraries.py
 python tools/optical.py tools/data
@@ -36,6 +36,7 @@ python tools/reflectance.py tools/data
 python tools/orchestra.py
 npm run credits
 node tools/orbit.mjs
+node tools/orbit.mjs --sky
 node tools/orbit.mjs --panoramas
 node tools/record.mjs --all
 ```
@@ -48,14 +49,15 @@ node tools/record.mjs --all
 - **phenomena.py** combina los catálogos de volcanes, fallas, terremotos e impactos con los nombres de [epicentres.psv](epicentres.psv) y las selecciones de [battle.psv](battle.psv) y [extinct.psv](extinct.psv). Si la respuesta de un catálogo vivo cambia, revisa el contenido y los criterios de selección antes de renovar la suma SHA-256. Guarda una copia local de la edición utilizada.
 - **landscapes.py** selecciona y normaliza nombres y encuadres de la geografía física. Incluye ríos, islas, cumbres, mares y otras formas del relieve. Los identificadores se basan en Wikidata o en los registros de Natural Earth.
 - **terrain.py** crea la máscara de tierra, colores y sombreado multiescala, y la pirámide de textura y elevación de `public/earth/`. Se conservan `land.tif` y `pigments.tif` como caché. Si cambias materias primas o la paleta, genera en un nuevo directorio de datos o aparta las cachés correspondientes antes de volver a ejecutar. El argumento `--base-only` después del directorio limita la salida a las texturas globales.
-- **stars.py** usa una semilla fija para el fondo de estrellas. **plates.py** toma los encuadres de `src/explore.ts` y recorta el mismo ráster de color para las tarjetas.
+- **night.py** genera las luces nocturnas `night.webp`, el catálogo de estrellas `stars.bin` y la Vía Láctea `galaxy.webp`. Lee de AWS una versión reducida de cinco composiciones mensuales de VIIRS. Necesita en la carpeta de datos `stars.8.json` y `mw.json`, del paquete `d3-celestial` 0.7.35. Se queda con la mediana de los meses para descartar incendios y auroras. Cada estrella ocupa seis bytes, que `src/globe/stars.ts` interpreta.
+- **plates.py** toma los encuadres de `src/explore.ts` y recorta el mismo ráster de color para las tarjetas.
 - **itineraries.ts** selecciona las teselas de las vistas cercanas. **itineraries.py** descarga las que faltan de AWS y Terrascope, comprime la elevación en intervalos de dos metros y neutraliza las clases urbanas y agrícolas. Solo se registran recursos válidos en `src/globe/regions.json`. La disponibilidad externa puede variar. Con `python tools/itineraries.py tools/data --local` se actualiza el índice utilizando únicamente los archivos ya presentes. Usa `--layer dem` o `--layer cover` para descargar solo elevación o cobertura. Si una fuente limita la frecuencia, respeta su pausa antes de volver a intentarlo.
 - **optical.py** descarga y convierte a WebP las teselas de Sentinel-2 con cobertura del suelo y relieve locales. Genera el índice de textura óptica en `regions.json` después de actualizar los itinerarios. Acepta `--local`. Se utiliza el mosaico EOxCloudless de 2016, bajo CC BY 4.0. Otras ediciones pueden tener condiciones distintas.
 - **reflectance.py** recorta las escenas Sentinel-2 especificadas en [summits.json](../src/globe/summits.json). Lee las ventanas de las bandas de 10 m mediante peticiones HTTP parciales, conserva una caché en `tools/data/reflectance/` y las combina en el disco. Para generar una sola vista, por ejemplo, usa `--only everest`. El recorte de cada cumbre se proyecta en Web Mercator y el shader suaviza las transiciones con la textura mundial. Si cambias de granulado, revisa el desplazamiento radiométrico de su ficha STAC y actualiza las atribuciones.
 - **orchestra.py** prepara las muestras CC0 de VSCO 2 CE en mono a 32 kHz. Produce un banco MP3 y un índice con la nota y los tiempos de cada muestra. La música se compone por compases en `src/score.ts`. La orquestación varía según el paisaje y el movimiento de la cámara. `src/soundstage.ts` combina los instrumentos acústicos y la síntesis, `src/ambience.ts` genera el ambiente y `src/audio.ts` sincroniza cada pieza con el reloj de Web Audio.
 - **record.mjs** graba una interpretación estéreo a 44,1 kHz y 160 kbit/s con Chromium y FFmpeg. Pasa el número de la pieza o `--all` para grabar las seis. El segundo argumento puede ser una carpeta de salida. Por defecto escribe en `tools/data/recordings/`. Las tomas simulan la transición entre la órbita, el agua y las montañas. Las variaciones pequeñas de afinación y ataque son intencionadas. Después de revisar las grabaciones, copia los seis MP3 a `public/music/` conservando sus nombres. El banco de muestras `orchestra.mp3` se prepara por separado.
 - **notices.mjs** reúne las atribuciones de [credits.txt](credits.txt) y los avisos de las dependencias distribuidas en el producto. Ejecuta `npm run credits` también después de actualizar esas dependencias.
-- **orbit.mjs** arranca un servidor de desarrollo temporal y Chromium con WebGL 2 para renderizar la imagen de arranque usando el mismo motor del visor. Con `--panoramas` genera las tarjetas de Europa, los Andes y el Himalaya en `public/places/relieve-*.webp` y una vista de Europa de 1969 × 1280 píxeles en `public/relieve.jpg`. Ambos formatos usan los datos locales y las cámaras de `src/globe/camera.ts`. Respeta `CHROMIUM_PATH` y la instalación de Chromium de Playwright.
+- **orbit.mjs** arranca un servidor de desarrollo temporal y Chromium con WebGL 2 para renderizar la imagen de arranque usando el mismo motor del visor. Con `--sky` genera el fondo de estrellas `sky.webp`. Con `--panoramas` genera las tarjetas de Europa, los Andes y el Himalaya en `public/places/relieve-*.webp` y una vista de Europa de 1969 × 1280 píxeles en `public/relieve.jpg`. Ambos formatos usan los datos locales y las cámaras de `src/globe/camera.ts`. Respeta `CHROMIUM_PATH` y la instalación de Chromium de Playwright.
 
 Los comandos de Python que leen datos permiten indicar un directorio diferente como primer argumento. Para `orchestra.py` indica el subdirectorio `vsco` de esa ruta.
 

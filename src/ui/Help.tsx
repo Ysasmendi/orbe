@@ -7,6 +7,7 @@ import {
   Music,
   PencilLine,
   Plane,
+  Sun,
   Sunrise,
   Mountain,
   Hand,
@@ -91,6 +92,11 @@ const gestures = [
     icon: Mountain,
     title: "Explorar por capas",
     body: "En Capas puedes combinar batallas, volcanes activos y extintos, fallas, impactos y terremotos. Abre una lista para buscar un lugar, o pulsa un símbolo sobre el mapa para consultar la ficha.",
+  },
+  {
+    icon: Sun,
+    title: "La Tierra ahora mismo",
+    body: "Pulsa el sol de la esquina para ver qué parte del planeta tiene luz en este instante. Puedes adelantar el reloj, cambiar el día del año o viajar a los próximos eclipses. Toca un lugar para saber a qué hora sale y se pone el Sol.",
   },
   {
     icon: Sunrise,
@@ -241,6 +247,16 @@ const sources = [
     "Solar System Scope · CC BY 4.0",
     "https://www.solarsystemscope.com/textures/",
     "Textura de nubes adaptada para la animación. Las nubes no son datos meteorológicos en directo.",
+  ],
+  [
+    "Banco Mundial · Light Every Night · CC BY 4.0",
+    "https://registry.opendata.aws/wb-light-every-night/",
+    "Luces de las ciudades medidas por el sensor VIIRS entre 2024 y 2025 y compuestas por Earth Observation Group.",
+  ],
+  [
+    "Astronomy Engine y d3-celestial",
+    "https://github.com/cosinekitty/astronomy",
+    "Cálculo del Sol, la Luna y los eclipses, y catálogo de estrellas con el contorno de la Vía Láctea.",
   ],
   [
     "VS Chamber Orchestra · Community Edition",
