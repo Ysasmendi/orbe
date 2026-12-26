@@ -28,7 +28,11 @@ const mime: Record<string, string> = {
  * closest landscapes are left out to keep it small. With `shortAddresses` it
  * answers like the real host: en.html redirects to /en, and an unknown
  * address gets the main page. */
-async function publish({ shortAddresses = false, narration = false } = {}) {
+async function publish({
+  shortAddresses = false,
+  narration = false,
+  worker,
+}: { shortAddresses?: boolean; narration?: boolean; worker?: Promise<void> } = {}) {
   const root = mkdtempSync(join(tmpdir(), "orbe-"))
   cpSync("dist", root, {
     recursive: true,
@@ -36,9 +40,10 @@ async function publish({ shortAddresses = false, narration = false } = {}) {
   })
   writeOffline(root)
   const asked: string[] = []
-  const server = createServer((request, reply) => {
+  const server = createServer(async (request, reply) => {
     const path = new URL(request.url!, "http://orbe").pathname
     asked.push(path)
+    if (path === "/sw.js") await worker
     if (shortAddresses && path.endsWith(".html"))
       return void reply.writeHead(307, { location: path.replace(/(index)?\.html$/, "") }).end()
     let file = join(root, path === "/" ? "index.html" : path)
@@ -192,15 +197,29 @@ test("the sound pack downloads the local narrations and supports offline seeking
   context,
 }) => {
   test.setTimeout(120_000)
-  const site = await publish({ narration: true, shortAddresses: true })
+  // A fast download on the first visit may beat the service worker.
+  let release!: () => void
+  const worker = new Promise<void>((done) => {
+    release = done
+  })
+  const site = await publish({ narration: true, shortAddresses: true, worker })
   try {
     await page.goto(site.address + "#sin-conexion")
     await opened(page)
     const dialog = page.getByRole("dialog", { name: "Orbe sin conexión" })
     await dialog.getByRole("button", { name: "Descargar Música y voces" }).tap()
+    const preparing = dialog.getByRole("status").filter({ hasText: "Activando el modo sin conexión" })
+    await expect(preparing).toBeVisible({ timeout: 30_000 })
+    await expect(dialog.getByRole("button", { name: "Borrar Música y voces" })).toHaveCount(0)
+    await dialog.getByRole("button", { name: "Detener la descarga de Música y voces" }).tap()
+    await expect(preparing).toHaveCount(0)
+    await dialog.getByRole("button", { name: "Descargar Música y voces" }).tap()
+    await expect(preparing).toBeVisible()
+    release()
     await expect(dialog.getByRole("button", { name: "Borrar Música y voces" })).toBeVisible({
       timeout: 60_000,
     })
+    expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
     expect(new Set(site.asked.filter((path) => path.startsWith("/films/voice/es/"))).size).toBe(4)
     expect(site.asked.some((path) => path.startsWith("/films/voice/en/"))).toBe(false)
     const path = "/films/voice/es/la-linea-de-las-cumbres.mp3"
@@ -219,6 +238,7 @@ test("the sound pack downloads the local narrations and supports offline seeking
     await expect.poll(async () => Number(await position.inputValue())).toBeGreaterThan(203)
     await expect(page.getByRole("button", { name: "Quitar la voz" })).toHaveAttribute("aria-pressed", "true")
   } finally {
+    release()
     site.close()
   }
 })

@@ -8,7 +8,7 @@ import { areaTiles, filesOf, MAX_AREAS } from "./packs"
 import type { Area, FileList, PackId } from "./packs"
 
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
-type Job = { done: number; total: number }
+type Job = { done: number; total: number; preparing?: boolean }
 type State = {
   /** The browser can keep Orbe, and this is a published copy of it. */
   supported: boolean
@@ -69,6 +69,7 @@ export const useOffline = () => useSyncExternalStore(subscribe, () => state)
 
 let invitation: InstallPrompt | undefined
 let registration: ServiceWorkerRegistration | undefined
+let registerOnDemand: (() => void) | undefined
 let list: Promise<FileList> | undefined
 const cancelled = new Map<string, AbortController>()
 
@@ -147,6 +148,40 @@ function progress(id: PackId | "area", job?: Job) {
   set({ jobs })
 }
 
+// On a fresh visit, a small pack can finish before the worker takes
+// control. Until clients.claim() succeeds even a cached MP3 needs the network.
+async function readyToUse(id: PackId | "area", signal: AbortSignal) {
+  signal.throwIfAborted()
+  const workers = navigator.serviceWorker
+  if (workers.controller) return
+  if (!state.supported) throw new Error("blocked")
+  progress(id, { done: 1, total: 1, preparing: true })
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(fail, 30_000)
+    const unsubscribe = subscribe(() => {
+      if (!state.supported) fail()
+    })
+    function finish() {
+      clearTimeout(timer)
+      unsubscribe()
+      workers.removeEventListener("controllerchange", check)
+      signal.removeEventListener("abort", fail)
+    }
+    function check() {
+      if (!workers.controller) return
+      finish()
+      resolve()
+    }
+    function fail() {
+      finish()
+      reject(new Error("offline"))
+    }
+    signal.addEventListener("abort", fail)
+    workers.addEventListener("controllerchange", check)
+    check()
+  })
+}
+
 export async function keepPack(id: PackId) {
   if (state.jobs[id]) return
   const control = new AbortController()
@@ -182,6 +217,7 @@ export async function keepPack(id: PackId) {
       show,
     )
     if (failures) throw new Error("incomplete")
+    await readyToUse(id, control.signal)
     const kept = known.filter((k) => k === id || state.kept.includes(k))
     store("offline", kept)
     set({ kept })
@@ -247,6 +283,7 @@ export async function keepArea(name: string, center: Position, radius: number, n
       () => progress("area", { done: ++done, total }),
     )
     if (!arrived.length) throw new Error("empty")
+    await readyToUse("area", control.signal)
     const areas = [...state.areas, { ...center, name, radius, tiles: arrived }]
     store("areas", areas)
     set({ areas })
@@ -290,6 +327,7 @@ export function openUpdate() {
 /** What a panel shows about sizes. */
 export async function readSizes() {
   void measure()
+  registerOnDemand?.()
   if (state.sizes || !state.supported) return
   try {
     const all = await files()
@@ -369,8 +407,12 @@ export function startOffline() {
       if (!state.problem) store("offline-version", version)
     }
   }
-  // Never compete with the first view for the network.
-  const later = () => setTimeout(() => void begin(), 2500)
+  // Keep the first view first, unless someone opens the offline panel.
+  registerOnDemand = () => {
+    registerOnDemand = undefined
+    void begin()
+  }
+  const later = () => setTimeout(() => registerOnDemand?.(), 2500)
   if (document.readyState === "complete") later()
   else window.addEventListener("load", later, { once: true })
 }

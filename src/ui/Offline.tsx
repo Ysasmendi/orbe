@@ -24,7 +24,19 @@ const apple =
   /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
 
-function Progress({ done, total, label }: { done: number; total: number; label: string }) {
+function Progress({
+  done,
+  total,
+  label,
+  preparing,
+}: {
+  done: number
+  total: number
+  label: string
+  preparing?: boolean
+}) {
+  if (preparing)
+    return <p role="status">{t("Activando el modo sin conexión…", "Preparing offline access…")}</p>
   const share = Math.min(1, done / Math.max(1, total))
   return (
     <div
