@@ -2,7 +2,7 @@ import { categories, hasCountry, types } from "../atlas.ts"
 import type { Areas, Atlas, Category, Segment, Selection } from "../atlas.ts"
 import { angular, clamp, geographic, R, RAD, smooth, unit, wrap } from "../geo.ts"
 import type { Point, Position } from "../geo.ts"
-import type { Pixel, Projection } from "./camera.ts"
+import type { Pixel, Projection, Viewport } from "./camera.ts"
 import type { TileCache } from "./tiles.ts"
 
 import type { Discovery, Overlay } from "../layers.ts"
@@ -45,6 +45,7 @@ export type BorderStyle = {
   hotspot?: Discovery
   tracer?: Tracer
   world?: Lab | Veil | Mosaic | March
+  readingArea?: Viewport
   machine?: Machine
   quest?: Sketch
   film?: Scenery
@@ -242,7 +243,8 @@ export class Boundaries {
       const project = (points: Point[]) => this.path(points, view, tiles, relief)
       const { world } = style
       if (world instanceof Veil) return drawVeil(ctx, view, tiles, project, relief, world)
-      if (world instanceof March) return drawMarch(ctx, view, tiles, project, relief, world)
+      if (world instanceof March)
+        return drawMarch(ctx, view, tiles, project, relief, world, style.readingArea)
       if (world instanceof Mosaic) return drawMosaic(ctx, view, tiles, project, relief, world)
       return drawWorld(ctx, view, tiles, project, relief, world)
     }

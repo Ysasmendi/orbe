@@ -120,6 +120,7 @@ export function moveWithThumb(root: HTMLElement, changed: (snap: Snap) => void) 
       (e) => {
         drag = undefined
         const target = e.target as Element
+        if (kind === "sheet" && target.closest("dialog")) return
         if (!upright.matches || e.touches.length > 1 || target.closest(FIXED)) return
         const { clientX: x, clientY: y } = e.touches[0]
         drag = {
@@ -147,6 +148,12 @@ export function moveWithThumb(root: HTMLElement, changed: (snap: Snap) => void) 
           const atTop = !drag.scroller || drag.scroller.scrollTop <= 0
           if (Math.abs(dx) > Math.abs(dy)) drag.mode = kind === "reader" && !drag.head ? "turn" : "none"
           else if (kind === "sheet") {
+            if (el.dataset.folded && dy < 0) {
+              drag.mode = "none"
+              if (e.cancelable) e.preventDefault()
+              el.querySelector<HTMLButtonElement>("[data-unfold]")?.click()
+              return
+            }
             drag.sizes = measure(el)
             const grows = dy < 0 && snapOf(el) !== "full" && drag.sizes.full > el.offsetHeight + 8
             drag.mode = drag.head || (dy > 0 ? atTop : grows) ? "move" : "none"
@@ -225,6 +232,7 @@ export function moveWithThumb(root: HTMLElement, changed: (snap: Snap) => void) 
       (e) => {
         const target = e.target as Element
         if (!upright.matches || !target.closest(".sheet-actions") || target.closest("button, a")) return
+        if (el.dataset.folded) return el.querySelector<HTMLButtonElement>("[data-unfold]")?.click()
         const sizes = measure(el)
         const now = snapOf(el)
         const taller = sizes.full > sizes.half + 8

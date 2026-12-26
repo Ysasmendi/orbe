@@ -1968,7 +1968,7 @@ export default function App() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       // The studio and the plates have their own keys.
-      if (studio || plate) return
+      if (studio || plate || (march && document.querySelector("dialog[open]"))) return
       const isDialog =
         panel === "catalog" ||
         panel === "method" ||

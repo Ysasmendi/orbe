@@ -131,9 +131,11 @@ Abre **Explorar → [Grandes campañas](https://orbe.jaimedelatorre.com/#campana
 
 [![La ruta de Aníbal, más estrecha cuanto más pequeño es su ejército](public/campaigns/anibal.webp)](https://orbe.jaimedelatorre.com/#campana/anibal)
 
-- **Seguir la campaña** pasa las etapas sola y deja tiempo para leer. La barra también salta a cualquier fecha.
+- Filtra las campañas por época. **Seguir la campaña** pasa las etapas automáticamente y deja tiempo para leer.
+- Abre el **Índice de etapas** para saltar a un episodio por su nombre. En la barra de fechas, usa las flechas y pulsa Intro para ir a la etapa elegida.
+- Pliega la ficha para ver más mapa. En el móvil, desliza hacia arriba sobre la ficha para volver a abrirla.
 - La ruta avanza sobre un mapa histórico pintado por bandos. La última etapa compara el antes y el después.
-- Cannas, Lepanto y Austerlitz llevan un esquema en tres pasos.
+- [Cannas](https://orbe.jaimedelatorre.com/#campana/anibal/cannas), Lepanto y Austerlitz tienen un plano ampliable en tres pasos. Al ampliarlo o cerrarlo se conserva el paso elegido.
 - Aníbal y Escipión cuentan la misma guerra. Un botón cambia de bando sin cambiar de fecha.
 - El enlace guarda la campaña y la etapa.
 
@@ -310,6 +312,8 @@ Cada función se apunta sola en el índice con un archivo en `src/features`. La 
 En un **trackpad**, desliza dos dedos en horizontal para girar y en vertical para acercar o alejar. También puedes pellizcar para ajustar el zoom sobre el punto señalado. Mantén **Mayús** y desliza dos dedos en vertical para cambiar la inclinación. Con Mayús y arrastre puedes combinar ambos ángulos.
 
 Los cuatro botones que rodean la brújula permiten hacer ajustes precisos. Una pulsación gira 15° o inclina 10°. Mantén pulsado cualquier botón de dirección o de zoom para continuar. También puedes arrastrar la aguja de la brújula. El rumbo y la inclinación se muestran durante el ajuste.
+
+Si el terreno tarda en cargar, aparece un arco dorado alrededor de la brújula. Puedes seguir explorando mientras llega el detalle.
 
 | Acción                                                    | Ratón, pantalla táctil o teclado                                                                                                                           |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |

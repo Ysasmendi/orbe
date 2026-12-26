@@ -19,7 +19,7 @@ export type Plan = {
  * many there were or how far they walked. */
 export const plans: Record<PlanId, Plan> = {
   cannae: {
-    title: same("Cannae"),
+    title: t("Cannas", "Cannae"),
     scenery: [
       {
         kind: "water",

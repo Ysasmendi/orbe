@@ -40,6 +40,19 @@
   border-radius: 50%;
   --glass: rgba(11, 19, 32, 0.88);
 }
+.terrain-activity {
+  position: absolute;
+  inset: -1px;
+  border: 2px solid transparent;
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .terrain-activity {
+    animation: spin 1.65s linear infinite;
+  }
+}
 .camera-pad .icon-btn {
   position: static;
   width: var(--control);

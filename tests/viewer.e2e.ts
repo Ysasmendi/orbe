@@ -225,6 +225,24 @@ test("guided visits, horizon and terrain remain usable when the online elevation
   await expect(page).not.toHaveURL(/#viaje\/pirineos$/)
 })
 
+test("the compass signals a slow terrain request and clears when the detail arrives", async ({ page }) => {
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => (release = resolve))
+  await page.route("**/earth/guides/dem-*", async (route) => {
+    await gate
+    await route.continue()
+  })
+  const signal = page.getByRole("status", { name: "Cargando el detalle del terreno" })
+  try {
+    await start(page, "#viaje/everest")
+    await expect(signal).toBeVisible()
+    await expect(button(page, "Acercar")).toBeEnabled()
+  } finally {
+    release()
+  }
+  await expect(signal).toHaveCount(0, { timeout: 35_000 })
+})
+
 test("a summit link defers orbital images until the camera returns to the globe", async ({ page }) => {
   const requested: string[] = []
   page.on("request", (r) => requested.push(new URL(r.url()).pathname))

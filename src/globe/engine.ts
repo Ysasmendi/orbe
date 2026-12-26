@@ -410,6 +410,9 @@ export class Globe {
   get reach() {
     return this.areas
   }
+  get loadingTerrain() {
+    return this.hardware && this.painter.tiles.loadingTerrain
+  }
   ground = (p: Position) => this.painter.tiles.elevation(p)
 
   private locate(point: Pixel) {
@@ -656,6 +659,7 @@ export class Globe {
         relief: terrain,
         tracer: this.tracer,
         world: this.lab,
+        readingArea: rig.sheet ? rig.readingArea : undefined,
         machine: this.machine,
         quest: this.quest,
         film: this.film?.scenery(),

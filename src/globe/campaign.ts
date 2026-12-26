@@ -3,7 +3,7 @@ import type { March, Road, Sign } from "../campaigns/march.ts"
 import type { Side } from "../campaigns/model.ts"
 import { clamp, smooth } from "../geo.ts"
 import type { Point, Position } from "../geo.ts"
-import type { Projection } from "./camera.ts"
+import type { Projection, Viewport } from "./camera.ts"
 import { drawMosaic } from "./mosaic.ts"
 import type { Box } from "./mosaic.ts"
 import type { TileCache } from "./tiles.ts"
@@ -243,6 +243,7 @@ export function drawMarch(
   project: Project,
   relief: boolean,
   march: March,
+  area?: Viewport,
 ) {
   const { stage, before } = march.snapshot()
   const { roads, signs, walked, terrain, campaign: tale } = march
@@ -282,6 +283,12 @@ export function drawMarch(
     .filter(({ sign, now }) => now && !sign.size)
     .map(({ at }) => ({ x: at.x - 9, y: at.y - 9, w: 18, h: 18 }))
   const labels: Label[] = []
+  // Fit names between the story, playback controls and the compass. When the
+  // controls are hidden the whole canvas is available again.
+  const leftEdge = area ? area.x - area.width / 2 : 4
+  const rightEdge = area ? area.x + area.width / 2 : view.width - 4
+  const topEdge = area ? area.y - area.height / 2 : 4
+  const bottomEdge = area ? area.y + area.height / 2 : view.height - 4
   ctx.save()
   const rank = ({ sign: { kind }, now }: Seen) =>
     (now ? 0 : 10) + (kind === "battle" || kind === "siege" ? 0 : kind === "city" ? 2 : 1)
@@ -310,8 +317,8 @@ export function drawMarch(
         .map(([left, top], order) => {
           const box = { x: left, y: top, w, h }
           const own = taken.reduce((sum, other) => sum + covered(box, other), 0)
-          const out = left < 4 || top < 4 || left + w > view.width - 4 || top + h > view.height - 4
-          return { box, cost: own + (out ? 900 : 0) + order * 0.01, free: !out && own === 0 }
+          const out = left < leftEdge || top < topEdge || left + w > rightEdge || top + h > bottomEdge
+          return { box, cost: out ? Infinity : own + order * 0.01, free: !out && own === 0 }
         })
         .sort((a, b) => a.cost - b.cost)[0]
     }
@@ -319,19 +326,28 @@ export function drawMarch(
     let best = fit(note)
     if (!best.free && note) {
       const short = fit()
-      if (short.free) {
+      if (short.free || short.cost < best.cost) {
         best = short
         note = undefined
       }
     }
     // Only the battles of the open stage may write over something else.
-    if (!best.free && (faint || cover || rank({ sign, at, alpha, now }) > 0)) continue
+    if (!Number.isFinite(best.cost) || (!best.free && (faint || cover || rank({ sign, at, alpha, now }) > 0)))
+      continue
     taken.push(best.box)
     labels.push({ box: best.box, sign, alpha, note, faint })
   }
 
+  // Territory names are curved. Keep every letter clear of the same edges.
+  if (area)
+    taken.push(
+      { x: 0, y: 0, w: view.width, h: topEdge },
+      { x: 0, y: bottomEdge, w: view.width, h: view.height - bottomEdge },
+      { x: 0, y: 0, w: leftEdge, h: view.height },
+      { x: rightEdge, y: 0, w: view.width - rightEdge, h: view.height },
+    )
   drawMosaic(ctx, view, tiles, project, relief, terrain, {
-    busy: [...labels.map(({ box }) => box), ...taken],
+    busy: taken,
     quiet: terrain.quiet,
   })
 

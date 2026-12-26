@@ -1,17 +1,34 @@
 import { useState } from "react"
+import { Maximize2 } from "lucide-react"
 import { t } from "../i18n"
-import type { PlanId } from "../campaigns/model"
+import type { Campaign, PlanId } from "../campaigns/model"
 import { plans } from "../campaigns/plans"
+import { Close, Dialog } from "./common"
 
 /** How a battle was won, in three moves. */
-export function BattlePlan({ id }: { id: PlanId }) {
+export function BattlePlan({
+  id,
+  sides,
+  pause,
+}: {
+  id: PlanId
+  sides: Campaign["sides"]
+  pause: () => void
+}) {
   const [phase, setPhase] = useState(0)
+  const [expanded, setExpanded] = useState(false)
   const { title, scenery, bodies, phases } = plans[id]
   const [name, text] = phases[phase]
-  return (
-    <section className="battle-plan" aria-label={t("Cómo fue la batalla", "How the battle went")}>
-      <h3 className="eyebrow">{t("La batalla en tres pasos", "The battle in three moves")}</h3>
-      <svg viewBox="0 0 320 200" role="img" aria-label={title + ". " + name + ". " + text}>
+  const heading = t("La batalla en tres pasos", "The battle in three moves")
+  const close = () => setExpanded(false)
+  const plan = (
+    <div className="plan-content">
+      <svg
+        className="plan-field"
+        viewBox="0 0 320 200"
+        role="img"
+        aria-label={title + ". " + name + ". " + text}
+      >
         {scenery.map((s) => (
           <g key={s.name}>
             <path className={"plan-" + s.kind} d={s.path} />
@@ -79,7 +96,15 @@ export function BattlePlan({ id }: { id: PlanId }) {
       </svg>
       <div className="plan-steps" role="group" aria-label={t("Pasos de la batalla", "Moves of the battle")}>
         {phases.map(([step], i) => (
-          <button key={step} aria-pressed={i === phase} onClick={() => setPhase(i)}>
+          <button
+            key={step}
+            aria-pressed={i === phase}
+            aria-description={step}
+            onClick={() => {
+              pause()
+              setPhase(i)
+            }}
+          >
             {i + 1}
           </button>
         ))}
@@ -92,6 +117,45 @@ export function BattlePlan({ id }: { id: PlanId }) {
           "This is a sketch by Orbe to explain the idea. It is not to scale.",
         )}
       </small>
-    </section>
+    </div>
+  )
+  return (
+    <>
+      <section className="battle-plan" aria-label={t("Cómo fue la batalla", "How the battle went")}>
+        <h3 className="eyebrow">{heading}</h3>
+        <button
+          className="plan-open"
+          aria-haspopup="dialog"
+          onClick={() => {
+            pause()
+            setExpanded(true)
+          }}
+        >
+          <Maximize2 size={15} aria-hidden />
+          {t("Ampliar plano", "Enlarge plan")}
+        </button>
+        {plan}
+      </section>
+      {expanded && (
+        <Dialog title={title} className="plan-dialog" onClose={close}>
+          <div className="dialog-heading">
+            <div className="plan-title">
+              <p className="eyebrow">{heading}</p>
+              <h2>{title}</h2>
+              <ul className="campaign-legend">
+                {(["own", "foe"] as const).map((side) => (
+                  <li key={side}>
+                    <i style={{ background: `var(--march-${side})` }} />
+                    {sides[side]}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <Close label={t("Cerrar el plano", "Close the plan")} onClick={close} />
+          </div>
+          {plan}
+        </Dialog>
+      )}
+    </>
   )
 }

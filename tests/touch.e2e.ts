@@ -88,6 +88,19 @@ test("a panel grows, folds to a strip and closes under the thumb", async ({ page
   await expect(sheet).toHaveCount(0)
 })
 
+test("a folded campaign opens on the same stage after an upward swipe", async ({ page }) => {
+  const hand = await open(page, "#campana/anibal/cannas")
+  const story = page.locator(".campaign-panel")
+  await expect(story).toContainText("El abrazo")
+  await button(page, "Plegar la ficha").tap()
+  await expect(story.locator(".sheet-body")).toBeHidden()
+  const top = (await story.boundingBox())!.y
+  await drag(page, hand, [194, top + 7], [194, top - 155])
+  await expect(story.locator(".sheet-body")).toBeVisible()
+  await expect(story).toContainText("El abrazo")
+  await expect(page).toHaveURL(/#campana\/anibal\/cannas$/)
+})
+
 test("the header of a panel also changes its height with a tap", async ({ page }) => {
   await open(page, "#pais/ESP")
   const sheet = page.locator(".details")

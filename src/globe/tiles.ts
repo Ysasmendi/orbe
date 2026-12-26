@@ -225,6 +225,11 @@ export class TileCache {
     return this.requests.size > 0 || this.pending.length > 0
   }
 
+  get loadingTerrain() {
+    // The local summit photograph can finish after the last terrain tile.
+    return this.streaming || !!this.summitRequest
+  }
+
   /** How long without a new tile before a sharp picture is drawn anyway. A
    * slow frame holds back the tiles too, so it must not count as a pause. */
   patience = 1600
@@ -264,7 +269,6 @@ export class TileCache {
           return
         }
         this.summit = { place, raster: bitmap }
-        this.invalidate()
       })
       .catch(() => {
         if (!controller.signal.aborted || controller.signal.reason === "timeout")
@@ -272,7 +276,10 @@ export class TileCache {
       })
       .finally(() => {
         clearTimeout(timeout)
-        if (this.summitRequest?.controller === controller) this.summitRequest = undefined
+        if (this.summitRequest?.controller === controller) {
+          this.summitRequest = undefined
+          if (!this.life.signal.aborted) this.invalidate()
+        }
       })
   }
 

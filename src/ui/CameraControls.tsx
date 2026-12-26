@@ -184,6 +184,23 @@ type NavigationProps = {
   hardware: boolean
 }
 
+/** Skip short bursts from the cache. Frame reports already refresh the
+ * controls when a batch of tiles arrives, so no polling is needed. */
+function TerrainActivity() {
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setVisible(true), 400)
+    return () => clearTimeout(timer)
+  }, [])
+  return visible ? (
+    <span
+      className="terrain-activity"
+      role="status"
+      aria-label={t("Cargando el detalle del terreno", "Loading terrain detail")}
+    />
+  ) : null
+}
+
 export function NavControls({ globe, home, pose, setPose, hardware }: NavigationProps) {
   // The compass normally receives throttled frame reports. Publish the
   // last drawn pose with the pointer event, before the held action clears.
@@ -209,6 +226,7 @@ export function NavControls({ globe, home, pose, setPose, hardware }: Navigation
       onPointerCancelCapture={finishHold}
     >
       <div className="camera-pad glass" role="group" aria-label={t("Giro e inclinación", "Rotate and tilt")}>
+        {globe?.loadingTerrain && <TerrainActivity />}
         <North globe={globe} angle={pose.bearing} />
         <HoldButton
           rig={globe?.rig}

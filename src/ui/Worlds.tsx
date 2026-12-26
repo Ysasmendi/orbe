@@ -471,7 +471,11 @@ function Bars({ verdict, flat }: { verdict: Verdict; flat: Verdict }) {
 }
 
 /** Centre the globe in the part of the window that stays free. */
-export function useCentre(panel: { current: HTMLElement | null }, layout: (area?: Viewport) => void) {
+export function useCentre(
+  panel: { current: HTMLElement | null },
+  layout: (area?: Viewport) => void,
+  belowHeader = false,
+) {
   const report = useRef(layout)
   useLayoutEffect(() => {
     report.current = layout
@@ -485,9 +489,11 @@ export function useCentre(panel: { current: HTMLElement | null }, layout: (area?
         bar = root.querySelector(".realm-bar, .realm-form, .age-mode .time-machine")?.getBoundingClientRect(),
         tools = root.querySelector(".nav-tools")!.getBoundingClientRect()
       const stacked = box.width > whole.width * 0.6
-      const top = stacked && bar && bar.top < box.top ? bar.bottom + 8 : 8,
+      const folded = !stacked && !!sheet.dataset.folded
+      const header = belowHeader ? (root.querySelector("header")?.getBoundingClientRect().bottom ?? 0) : 0
+      const top = (stacked && bar && bar.top < box.top ? bar.bottom : folded ? box.bottom : header) + 8,
         bottom = (stacked ? box.top : (bar?.top ?? whole.height)) - 8,
-        left = stacked ? 8 : box.right + 8,
+        left = stacked || folded ? 8 : box.right + 8,
         right =
           tools.width && !(stacked && tools.width > whole.width * 0.6) ? tools.left - 8 : whole.width - 8
       const width = Math.max(120, right - left),
@@ -497,11 +503,13 @@ export function useCentre(panel: { current: HTMLElement | null }, layout: (area?
     const observer = new ResizeObserver(measure)
     observer.observe(root)
     observer.observe(sheet)
+    const bar = root.querySelector(".realm-bar")
+    if (bar) observer.observe(bar)
     return () => {
       observer.disconnect()
       report.current()
     }
-  }, [panel])
+  }, [panel, belowHeader])
 }
 
 export function WorldPanel({
