@@ -251,6 +251,8 @@
 
 .campaign-bar.realm-bar.veil-bar {
   container-type: inline-size;
+  /* The desktop footer is inset by the same margin as the side panel. */
+  right: calc(var(--margin) + 124px);
   flex-wrap: wrap;
   gap: 0 6px;
   padding: 7px 10px;

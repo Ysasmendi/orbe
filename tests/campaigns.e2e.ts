@@ -101,6 +101,23 @@ test("an unknown campaign opens the shelf", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "Grandes campañas" })).toBeVisible({ timeout: 25_000 })
 })
 
+test("the campaign track leaves the footer controls accessible on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await start(page, "#campana/anibal/cannas")
+  const bar = page.locator(".campaign-bar")
+  const hide = button(page, "Ocultar controles")
+  await expect(bar).toBeVisible({ timeout: 25_000 })
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [1440, 1221, 2000]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(hide).toBeVisible()
+    const track = (await bar.boundingBox())!
+    const controls = (await hide.boundingBox())!
+    expect(controls.x - (track.x + track.width)).toBeGreaterThanOrEqual(12)
+    await hide.click({ trial: true })
+  }
+})
+
 test("the index pauses playback, remembers the current stage and works in English", async ({ page }) => {
   await start(page, "en.html#campana/napoleon")
   await button(page, "Start the campaign").click()
