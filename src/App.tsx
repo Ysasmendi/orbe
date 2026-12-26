@@ -1,4 +1,5 @@
 import {
+  Fragment,
   lazy,
   Suspense,
   useCallback,
@@ -55,6 +56,9 @@ import { themeNames } from "./invisible/names"
 import { loadProse } from "./invisible/prose"
 import { Mosaic, readTheme } from "./themes/mosaic"
 import type { Start as ThemeStart } from "./themes/mosaic"
+import { loadCampaigns } from "./campaigns/load"
+import { readMarch } from "./campaigns/model"
+import { March } from "./campaigns/march"
 import { origins as themeOrigins } from "./themes/moments"
 import { modeNames } from "./themes/names"
 import { loadThemes, page as themePage } from "./themes/prose"
@@ -125,6 +129,9 @@ const VeilPanel = later(() => import("./ui/Invisible").then((m) => m.VeilPanel))
 const VeilBar = later(() => import("./ui/Invisible").then((m) => m.VeilBar))
 const ThemePanel = later(() => import("./ui/Themes").then((m) => m.ThemePanel))
 const ThemeBar = later(() => import("./ui/Themes").then((m) => m.ThemeBar))
+const CampaignLibrary = later(() => import("./ui/Campaigns").then((m) => m.CampaignLibrary))
+const CampaignPanel = later(() => import("./ui/Campaigns").then((m) => m.CampaignPanel))
+const CampaignBar = later(() => import("./ui/Campaigns").then((m) => m.CampaignBar))
 const FilmLibrary = later(() => import("./ui/Films").then((m) => m.FilmLibrary))
 const FilmPlayer = later(() => import("./ui/Films").then((m) => m.FilmPlayer))
 const OfflinePanel = later(() => import("./ui/Offline").then((m) => m.OfflinePanel))
@@ -143,6 +150,7 @@ type WindowName =
   | "trace"
   | "offline"
   | "films"
+  | "campaigns"
   | "pilot"
 type Hover = Parameters<ConstructorParameters<typeof Globe>[3]["hover"]>[0]
 const startPose = { ...HOME, bearing: 0, tilt: 0, range: 23500 }
@@ -267,6 +275,10 @@ export default function App() {
   const [site, setSite] = useState<Position>()
   const [veil, setVeil] = useState<Veil>()
   const [mosaic, setMosaic] = useState<Mosaic>()
+  const [march, setMarch] = useState<March>()
+  const marchRequest = useRef(0)
+  /** The visitor moved the globe, so the camera leaves it there. */
+  const strayed = useRef(false)
   /** The address that opened the game, while it is being played. */
   const [quest, setQuest] = useState<string>()
   const questTouch = useRef<(place?: Position) => void>(() => {})
@@ -368,7 +380,7 @@ export default function App() {
         relief: layers.relief || panoramic,
         overlay: stage
           ? stage.overlay
-          : tracer || lab || veil || mosaic || film || quest || sky || expedition || panoramic
+          : tracer || lab || veil || mosaic || march || film || quest || sky || expedition || panoramic
             ? undefined
             : from
               ? { ...overlay, pin: from.mark }
@@ -378,7 +390,7 @@ export default function App() {
         ? { ...layers, relief: true, clouds: false, contours: false, cycle: false, hour: 15 }
         : stage
           ? { ...layers, clouds: false, hour: stage.hour }
-          : mosaic
+          : mosaic || march
             ? { ...layers, clouds: false, cycle: false, hour: 12.6 }
             : tracer || lab || veil || film || quest || age
               ? { ...layers, clouds: false }
@@ -390,6 +402,7 @@ export default function App() {
         !!age ||
         !!veil ||
         !!mosaic ||
+        !!march ||
         !!film ||
         !!quest ||
         !!sky ||
@@ -416,6 +429,7 @@ export default function App() {
     age,
     veil,
     mosaic,
+    march,
     film,
     quest,
     stage,
@@ -611,6 +625,14 @@ export default function App() {
   onSettle.current = (place) => {
     if (veil && !hidden && !panel) return place ? void veil.locate(place) : veil.forget()
     if (mosaic && !hidden && !panel) return mosaic.locate(place)
+    if (march && !hidden && !panel) {
+      const found = place && march.near(place, pose.range * 0.03)
+      if (found && found !== march.snapshot().stage) {
+        march.stop()
+        march.go(found)
+      }
+      return
+    }
     if (quest) {
       if (!hidden) questTouch.current(place)
       return
@@ -872,6 +894,117 @@ export default function App() {
     }
   }
 
+  function stopMarch() {
+    marchRequest.current++
+    if (!march) return
+    map.current?.simulate()
+    march.close()
+    setMarch(undefined)
+  }
+  function frameMarch(next = march) {
+    const globe = map.current
+    if (!globe || !next) return
+    const { centre, points } = next.view()
+    globe.rig.frame(centre, points)
+  }
+  async function startMarch(hash: string) {
+    const globe = map.current
+    if (!globe || !atlas) return
+    const { id, stage } = readMarch(hash)
+    // Already on the way. Only turn the page.
+    if (march?.campaign.id === id) {
+      march.stop()
+      return march.go(march.campaign.stages.findIndex((s) => s.id === stage) + 1)
+    }
+    interrupt()
+    stopExpedition()
+    close()
+    world.reset()
+    setHover(undefined)
+    setDisplay("visible")
+    setTarget(undefined)
+    setTrail([])
+    const request = ++marchRequest.current
+    try {
+      const { campaigns, words } = await loadCampaigns()
+      if (request !== marchRequest.current) return
+      const campaign = campaigns.find((c) => c.id === id)
+      if (!campaign) {
+        setHash("#campanas")
+        return setPanel("campaigns")
+      }
+      const next = new March(
+        atlas,
+        campaign,
+        words[id],
+        globe.rig.reducedMotion,
+        () => globe.rig.flying?.to ?? globe.rig.pose,
+      )
+      globe.simulate(next)
+      globe.rig.sheet = true
+      strayed.current = false
+      frameMarch(next)
+      next.go(campaign.stages.findIndex((s) => s.id === stage) + 1)
+      setMarch(next)
+    } catch {
+      if (request === marchRequest.current)
+        notify(t("No se pudo abrir la campaña", "The campaign could not be opened"))
+    }
+  }
+  // The address and the camera follow the march.
+  const followMarch = useEffectEvent(() => {
+    if (!march) return
+    strayed.current = false
+    setHash(march.link())
+    frameMarch()
+  })
+  useEffect(() => {
+    if (!march) return
+    let last = march.snapshot().stage
+    followMarch()
+    return march.subscribe(() => {
+      const { stage } = march.snapshot()
+      if (stage === last) return
+      last = stage
+      followMarch()
+    })
+  }, [march])
+  // Whoever takes hold of the globe also stops the march.
+  useEffect(() => {
+    if (!march || !handled) return
+    strayed.current = true
+    march.stop()
+  }, [handled])
+  // The panel grows and shrinks with its text, and the map with it.
+  function layoutMarch(area?: Viewport) {
+    const old = map.current?.rig.readingArea
+    frameStory(area)
+    if (!area || strayed.current) return
+    if (!old || Math.abs(old.width - area.width) + Math.abs(old.height - area.height) > 6) frameMarch()
+  }
+  async function saveMarch() {
+    const globe = map.current
+    if (!globe || !march) return
+    const { tale, stage, campaign, ground } = march
+    const maps = ground?.map.startsWith("eeuu")
+      ? same("Atlas of Historical County Boundaries")
+      : same("Historical Basemaps")
+    try {
+      const text = stage && tale.stages[stage.id]
+      download(
+        await mapcard(
+          globe,
+          text ? text.title + " · " + text.date : tale.title + " · " + tale.years,
+          text ? text.text : tale.lead,
+          maps + " · NASA Blue Marble · Natural Earth",
+        ),
+        "orbe-" + campaign.id + (stage ? "-" + stage.id : "") + ".jpg",
+      )
+    } catch {
+      notify(t("No se pudo crear la imagen", "The picture could not be created"))
+    }
+  }
+
   function stopSky() {
     skyRequest.current++
     if (!sky) return
@@ -958,6 +1091,7 @@ export default function App() {
     else if (lab) setHash(lab.link())
     else if (veil) setHash(veil.link())
     else if (mosaic) setHash(mosaic.link())
+    else if (march) setHash(march.link())
     else if (film) setHash(film.link())
     else if (expedition) setHash(expedition.link())
     else if (epoch) setHash(timeHash(epoch))
@@ -993,6 +1127,7 @@ export default function App() {
     stopWorld()
     stopVeil()
     stopMosaic()
+    stopMarch()
     stopFilm()
     stopSky()
     const globe = map.current
@@ -1119,6 +1254,7 @@ export default function App() {
     stopWorld()
     stopVeil()
     stopMosaic()
+    stopMarch()
     stopSky()
     close()
     world.reset()
@@ -1329,7 +1465,7 @@ export default function App() {
 
   function visit(next: Destination, back = false, automatic = false) {
     if (!atlas) return
-    const maps = lab ?? veil ?? mosaic
+    const maps = lab ?? veil ?? mosaic ?? march
     if (maps) setTrail([{ world: maps.link() }])
     if (film) setTrail([{ film: film.link() }])
     stopExpedition()
@@ -1454,6 +1590,7 @@ export default function App() {
     if ("flight" in prev) reopenFlight(prev.flight)
     else if ("world" in prev && prev.world.startsWith("#invisible")) startVeil(readVeil(prev.world))
     else if ("world" in prev && prev.world.startsWith("#tema")) startMosaic(readTheme(prev.world))
+    else if ("world" in prev && prev.world.startsWith("#campana/")) void startMarch(prev.world)
     else if ("film" in prev) reopenFilm(prev.film)
     else if ("world" in prev) startWorld(readPlan(prev.world, known))
     else visit(prev, true)
@@ -1535,6 +1672,13 @@ export default function App() {
     // elsewhere waits, because browsers do not let it speak yet.
     const pressed = launched.current
     launched.current = false
+    if (hash === "#campanas" || hash === "#campana") {
+      dismiss()
+      setHash(hash)
+      setPanel("campaigns")
+      return
+    }
+    if (hash.startsWith("#campana/")) return void startMarch(hash)
     if (hash.startsWith("#documental/") && reopenFilm(hash, pressed)) return
     if (hash === "#volar") {
       dismiss()
@@ -1636,6 +1780,7 @@ export default function App() {
       panel === "method" ||
       panel === "stories" ||
       panel === "films" ||
+      panel === "campaigns" ||
       panel === "trace" ||
       panel === "offline" ||
       panel === "pilot"
@@ -1829,6 +1974,7 @@ export default function App() {
         panel === "help" ||
         panel === "stories" ||
         panel === "films" ||
+        panel === "campaigns" ||
         panel === "trace" ||
         panel === "offline" ||
         panel === "pilot"
@@ -1884,6 +2030,8 @@ export default function App() {
         else if (mosaic?.snapshot().selected !== undefined) mosaic.select()
         else if (mosaic?.snapshot().chosen) mosaic.choose()
         else if (mosaic) dismiss()
+        else if (march?.snapshot().stage) march.step(-march.snapshot().stage)
+        else if (march) dismiss()
         else if (expedition) finishFlight()
         else if (scene && epoch) time(epoch)
         else if (age) setAge(undefined)
@@ -1897,6 +2045,11 @@ export default function App() {
       if (lab && k === " " && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault()
         lab.play()
+        return
+      }
+      if (march && k === " " && !(e.target instanceof HTMLButtonElement)) {
+        e.preventDefault()
+        march.toggle()
         return
       }
       if (film && k === " " && !(e.target instanceof HTMLButtonElement)) {
@@ -1962,7 +2115,8 @@ export default function App() {
 
   // Something is open on the map, so the header offers the way back to the index.
   const elsewhere =
-    sheet || !!(epoch || expedition || tracer || lab || quest || film || air || veil || mosaic || openAge)
+    sheet ||
+    !!(epoch || expedition || tracer || lab || quest || film || air || veil || mosaic || march || openAge)
 
   return (
     <main
@@ -1971,7 +2125,7 @@ export default function App() {
         "app" +
         (sheet || traced ? " has-detail" : "") +
         (tracer ? " trace-mode" : "") +
-        (lab || veil || mosaic ? " realm-mode" : "") +
+        (lab || veil || mosaic || march ? " realm-mode" : "") +
         (quest ? " quest-mode" : "") +
         (film ? " film-mode" : "") +
         (studio ? " studio-mode" : "") +
@@ -2157,19 +2311,29 @@ export default function App() {
             />
           </Suspense>
         )}
-        {!sheet && !expedition && !tracer && !lab && !veil && !mosaic && !film && !quest && !air && !sky && (
-          <LayerDock
-            state={world}
-            open={panel === "layers"}
-            layers={() => (panel === "layers" ? close() : showLayers())}
-            time={() => (epoch ? leaveTime() : time(1914))}
-            stories={() => {
-              if (!epoch) setHash("#relatos")
-              open("stories")
-            }}
-            library={panel === "stories"}
-          />
-        )}
+        {!sheet &&
+          !expedition &&
+          !tracer &&
+          !lab &&
+          !veil &&
+          !mosaic &&
+          !march &&
+          !film &&
+          !quest &&
+          !air &&
+          !sky && (
+            <LayerDock
+              state={world}
+              open={panel === "layers"}
+              layers={() => (panel === "layers" ? close() : showLayers())}
+              time={() => (epoch ? leaveTime() : time(1914))}
+              stories={() => {
+                if (!epoch) setHash("#relatos")
+                open("stories")
+              }}
+              library={panel === "stories"}
+            />
+          )}
         {panel === "layers" && (
           <LayerPanel
             state={world}
@@ -2197,6 +2361,15 @@ export default function App() {
               close()
             }}
             go={(next) => startFilm(next)}
+          />
+        )}
+        {panel === "campaigns" && (
+          <CampaignLibrary
+            close={() => {
+              if (location.hash.startsWith("#campana")) changeHash()
+              close()
+            }}
+            go={launch}
           />
         )}
         {atlas && panel === "trace" && (
@@ -2355,6 +2528,23 @@ export default function App() {
             />
             <ThemeBar mosaic={mosaic} />
           </>
+        ) : march ? (
+          <Fragment key={march.campaign.id}>
+            <CampaignPanel
+              march={march}
+              layout={layoutMarch}
+              close={dismiss}
+              share={() =>
+                void writeClipboard(
+                  new URL(march.link(), location.href).href,
+                  t("Enlace a esta etapa copiado", "Link to this stage copied"),
+                )
+              }
+              save={saveMarch}
+              launch={launch}
+            />
+            <CampaignBar march={march} />
+          </Fragment>
         ) : sky ? (
           <SkyPanel
             sky={sky}
@@ -2491,6 +2681,7 @@ export default function App() {
             !!lab ||
             !!veil ||
             !!mosaic ||
+            !!march ||
             !!film ||
             !!quest ||
             !!sky

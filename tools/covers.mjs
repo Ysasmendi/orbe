@@ -1,6 +1,7 @@
 // Take the 960 × 540 picture that a feature shows in the index.
 //   npm run build && npm run preview
 //   node tools/covers.mjs mundos "#mundo" [seconds] ["css"]
+// LOCALE=es-ES writes the names on the map in Spanish.
 // Without arguments it renews every picture in the list below.
 import { chromium } from "@playwright/test"
 import { writeFile } from "node:fs/promises"
@@ -24,7 +25,11 @@ const browser = await chromium.launch({
   args: ["--enable-unsafe-swiftshader"],
 })
 async function shoot([name, link, wait]) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" })
+  const page = await browser.newPage({
+    viewport: { width: 1280, height: 720 },
+    reducedMotion: "reduce",
+    locale: process.env.LOCALE,
+  })
   await page.addInitScript(() => localStorage.setItem("orbe:visited", "true"))
   await page.goto("http://127.0.0.1:4173/" + link)
   await page.waitForSelector(".globe[data-loaded]")

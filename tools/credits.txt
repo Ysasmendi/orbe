@@ -270,6 +270,9 @@ Basemaps, de André Ourednik y colaboradores, bajo GPL 3.0.
 La serie regional de EE. UU. procede del Atlas of Historical County Boundaries,
 The Newberry Library, Chicago. Abarca 15 fechas entre 1783 y 1869.
 https://digital.newberry.org/ahcb/downloads/index.html
+Las cifras y la línea de la campaña de Rusia de 1812 proceden del gráfico de
+Charles Joseph Minard (1869), digitalizado por Leland Wilkinson.
+https://friendly.github.io/HistData/reference/Minard.html
 Las trazas de fallas y la selección de impactos se ofrecen bajo CC BY-SA 4.0.
 
 EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)

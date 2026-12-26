@@ -272,6 +272,9 @@ by André Ourednik and contributors, under GPL 3.0.
 The regional US series comes from the Atlas of Historical County Boundaries,
 The Newberry Library, Chicago. It covers 15 dates between 1783 and 1869.
 https://digital.newberry.org/ahcb/downloads/index.html
+The figures and the line of the 1812 Russian campaign come from the chart by
+Charles Joseph Minard (1869), digitised by Leland Wilkinson.
+https://friendly.github.io/HistData/reference/Minard.html
 The fault traces and the selection of impacts are offered under CC BY-SA 4.0.
 
 EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)
