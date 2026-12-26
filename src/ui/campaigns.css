@@ -1,0 +1,416 @@
+.campaign-shelf {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.campaign-shelf > button {
+  min-height: 214px;
+}
+.campaign-shelf .film-card strong {
+  font-size: 22px;
+}
+.campaign-shelf .film-card em {
+  font-size: var(--text-ui);
+}
+
+.campaign-bar.realm-bar {
+  gap: 8px;
+  padding: 8px 14px 8px 9px;
+  --glass: rgba(9, 17, 29, 0.91);
+}
+.campaign-ruler {
+  flex: 1;
+  min-width: 0;
+}
+.campaign-ruler > span {
+  display: flex;
+  gap: 10px;
+  font-size: var(--text-ui);
+  color: var(--cream);
+}
+.campaign-ruler b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 640;
+}
+.campaign-ruler span i {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  color: var(--secondary);
+}
+.campaign-ruler > div {
+  position: relative;
+  height: 24px;
+  margin: 0 8px;
+}
+.campaign-ruler > div::before,
+.campaign-ruler > div > i {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: #ffffff2e;
+}
+.campaign-ruler > div > i {
+  background: var(--gold);
+  transition: width 0.7s ease;
+}
+.campaign-ruler button {
+  position: absolute;
+  top: 0;
+  width: 20px;
+  height: 24px;
+  margin-left: -10px;
+  padding: 0;
+}
+.campaign-ruler button::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border: 2px solid #c8d0dc;
+  border-radius: 50%;
+  background: #101b2c;
+}
+.campaign-ruler button:hover::before,
+.campaign-ruler button.past::before {
+  border-color: var(--gold);
+}
+.campaign-ruler button[aria-current]::before {
+  width: 14px;
+  height: 14px;
+  border-color: var(--cream);
+  background: var(--gold);
+}
+
+.campaign-panel .campaign-back {
+  margin-right: auto;
+  padding: 6px 0;
+  text-align: left;
+}
+.campaign-back:hover {
+  color: var(--gold);
+}
+.campaign-date {
+  margin: 0 0 5px;
+  font-size: var(--text-ui);
+  font-weight: 680;
+  color: var(--gold);
+}
+.campaign-subtitle {
+  margin: 7px 0 0;
+  font: 480 var(--text-lead) / 1.35 var(--serif);
+  color: var(--cream);
+}
+.campaign-figure {
+  margin: 15px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+  line-height: 1.4;
+}
+.campaign-figure strong {
+  display: block;
+  font: 500 34px/1.1 var(--serif);
+  letter-spacing: -0.02em;
+  color: var(--cream);
+}
+.campaign-figure span {
+  font-size: var(--text-body);
+  color: var(--secondary);
+}
+.campaign-army {
+  margin-top: 15px;
+}
+.campaign-army > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--text-ui);
+  color: var(--secondary);
+}
+.campaign-army b {
+  margin-left: auto;
+  color: var(--cream);
+  font-variant-numeric: tabular-nums;
+}
+.campaign-army > i {
+  display: block;
+  height: 9px;
+  margin-top: 6px;
+  border-radius: var(--corner-pill);
+  background: #ffffff1f;
+  overflow: hidden;
+}
+.campaign-army > i > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--march-own);
+  transition: width 1.4s ease;
+}
+.campaign-trust {
+  margin: 16px 0 0;
+  font-size: var(--text-ui);
+  line-height: 1.5;
+  color: var(--secondary);
+}
+.campaign-trust b {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 1px 9px;
+  border: 1px solid currentColor;
+  border-radius: var(--corner-pill);
+  font-size: var(--text-small);
+  font-weight: 680;
+  color: #b4dcb4;
+}
+.campaign-trust.trust-debated b {
+  color: #eacb8f;
+}
+.campaign-trust.trust-legend b {
+  border-style: dashed;
+  color: #d0aee6;
+}
+.campaign-panel .takeoff {
+  justify-content: center;
+  margin-top: 16px;
+}
+.campaign-panel .takeoff svg {
+  margin: 0;
+}
+.campaign-big {
+  margin: 18px 0 0;
+}
+.campaign-big > div {
+  display: grid;
+  grid-template-columns: minmax(84px, max-content) 1fr;
+  gap: 13px;
+  align-items: baseline;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.campaign-big dt {
+  font: 520 25px/1 var(--serif);
+  color: var(--cream);
+}
+.campaign-big dd {
+  margin: 0;
+  font-size: var(--text-ui);
+  line-height: 1.4;
+  color: var(--secondary);
+}
+.campaign-other {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 11px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--edge);
+  border-radius: var(--corner-m);
+  font-size: var(--text-ui);
+  font-weight: 640;
+  text-align: left;
+  color: var(--cream);
+}
+.campaign-other:hover {
+  background: var(--hover);
+}
+.campaign-other svg {
+  flex-shrink: 0;
+  color: var(--gold);
+}
+.campaign-other small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--secondary);
+}
+.campaign-panel .campaign-compare {
+  margin-top: 16px;
+}
+.campaign-stages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.campaign-stages button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 8px 5px;
+  border-radius: var(--corner-s);
+  font-size: var(--text-body);
+  line-height: 1.35;
+  text-align: left;
+  color: var(--cream);
+}
+.campaign-stages button:hover {
+  background: var(--hover);
+}
+.campaign-stages b {
+  width: 22px;
+  flex-shrink: 0;
+  font: 520 19px/1 var(--serif);
+  text-align: center;
+  color: var(--gold);
+}
+.campaign-stages small {
+  display: block;
+  font-size: var(--text-small);
+  color: var(--secondary);
+}
+.campaign-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-ui);
+  color: var(--cream);
+}
+.campaign-legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+.campaign-legend i {
+  width: 24px;
+  height: 12px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.campaign-legend .campaign-line {
+  height: 5px;
+}
+.campaign-legend .campaign-band {
+  background: var(--march-own);
+  clip-path: polygon(0 0, 100% 38%, 100% 62%, 0 100%);
+}
+.campaign-legend .campaign-dash {
+  height: 3px;
+  background: repeating-linear-gradient(90deg, var(--cream) 0 7px, transparent 7px 12px);
+}
+.campaign-legend .campaign-dash.thin {
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--cream) 0 2px, transparent 2px 6px);
+}
+.campaign-legend .campaign-circle {
+  width: 14px;
+  height: 14px;
+  margin: 0 5px;
+  border: 1px solid var(--cream);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--march-own) 62%, transparent);
+}
+.campaign-links {
+  margin: 14px 0 0;
+  font-size: var(--text-small);
+  line-height: 1.7;
+  color: var(--secondary);
+}
+.campaign-links a {
+  margin-right: 9px;
+  color: var(--cream);
+}
+
+.battle-plan {
+  margin-top: 4px;
+}
+.battle-plan svg {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--edge);
+  border-radius: var(--corner-s);
+  background: #17243a;
+}
+.plan-water {
+  fill: #38618a;
+}
+.plan-hill {
+  fill: #6d6a55;
+}
+.battle-plan text {
+  font:
+    650 9.5px "Manrope Variable",
+    system-ui,
+    sans-serif;
+  fill: #14202f;
+}
+.battle-plan .plan-place,
+.battle-plan .plan-name {
+  fill: #f5ecd9;
+}
+.battle-plan .plan-place {
+  font-weight: 500;
+  font-style: italic;
+  opacity: 0.85;
+}
+.battle-plan .plan-place {
+  text-anchor: middle;
+}
+.plan-body,
+.plan-body rect {
+  transition:
+    transform 1.1s ease-in-out,
+    opacity 0.7s ease;
+}
+.plan-own {
+  fill: var(--march-own);
+}
+.plan-foe {
+  fill: var(--march-foe);
+}
+.plan-steps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+}
+.plan-steps button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  font-weight: 680;
+  color: var(--cream);
+}
+.plan-steps button[aria-pressed="true"] {
+  border-color: transparent;
+  color: #182336;
+  background: #f0cf96;
+}
+.plan-steps strong {
+  margin-left: 5px;
+  font: 570 var(--text-read) / 1.2 var(--serif);
+  color: var(--cream);
+}
+.battle-plan p {
+  margin: 8px 0 5px;
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+.battle-plan small {
+  font-size: var(--text-small);
+  color: var(--secondary);
+}
+
+@media (max-width: 900px) {
+  .campaign-shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .campaign-shelf {
+    grid-template-columns: 1fr;
+  }
+  .campaign-shelf > button {
+    min-height: 168px;
+  }
+  .campaign-bar.realm-bar {
+    gap: 3px;
+    padding: 6px 6px 5px 8px;
+  }
+}

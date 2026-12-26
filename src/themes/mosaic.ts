@@ -1,6 +1,6 @@
 import type { Areas, Atlas, Polygon } from "../atlas.ts"
 import { fetchAreas } from "../atlas.ts"
-import { epochByYear } from "../epochs.ts"
+import { epochById, epochByYear, mapId } from "../epochs.ts"
 import { R, RAD, angular, clamp, framePaths, wrap } from "../geo.ts"
 import type { Place, Point, Position } from "../geo.ts"
 import type { Painted } from "../globe/painted.ts"
@@ -54,7 +54,7 @@ export type MosaicState = {
 const REVEAL = 1500
 /** How long each date stays while the years go by. */
 const PAUSE = 3200
-const charts = new Map<number, Promise<Chart>>()
+const charts = new Map<string, Promise<Chart>>()
 let facts: Promise<Index> | undefined
 let ground: Promise<{ w: number; h: number; cells: Uint8Array }> | undefined
 
@@ -148,13 +148,17 @@ function sides(points: Point[], grid: Uint16Array): [number, number] {
   return best ? [Math.floor(best[0] / 65536) - 1, (best[0] % 65536) - 1] : [-1, -1]
 }
 
-function load(year: number, atlas: Atlas) {
-  let chart = charts.get(year)
+/** One map with its territories, by the name of its file. The regional maps
+ * have no table. */
+export function loadChart(id: string, atlas: Atlas) {
+  let chart = charts.get(id)
   if (!chart) {
+    const epoch = epochById.get(id)!
+    const { year } = epoch
     chart = (async () => {
       const [table, map] = await Promise.all([
-        json<Table>(String(year || "hoy")),
-        year ? snapshot(epochByYear.get(year)!) : fetchAreas(),
+        epoch.regional ? {} : json<Table>(id),
+        year ? snapshot(epoch) : fetchAreas(),
       ])
       const areas = Array.isArray(map) ? map : map.areas
       const lines = Array.isArray(map)
@@ -173,12 +177,12 @@ function load(year: number, atlas: Atlas) {
         })
       return { year, territories, position, grid, near: neighbours(grid), edges, table }
     })()
-    charts.set(year, chart)
-    chart.catch(() => charts.delete(year))
+    charts.set(id, chart)
+    chart.catch(() => charts.delete(id))
   }
   // Each map takes 16 MB. Keep the last ones.
-  charts.delete(year)
-  charts.set(year, chart)
+  charts.delete(id)
+  charts.set(id, chart)
   if (charts.size > 3) charts.delete(charts.keys().next().value!)
   return chart
 }
@@ -192,15 +196,15 @@ export class Mosaic implements Painted {
   pixels?: Uint8Array
   /** Where the colours start. */
   origin: Position = { lon: 0, lat: 0 }
-  private still: boolean
+  protected still: boolean
   private centre: () => Position
   private moment = 0
-  private request = 0
-  private closed = false
+  protected request = 0
+  protected closed = false
   private timer?: ReturnType<typeof setTimeout>
   private listeners = new Set<() => void>()
   private watchers = new Set<() => void>()
-  private state: MosaicState
+  protected state: MosaicState
 
   constructor(atlas: Atlas, start: Start, still: boolean, centre: () => Position) {
     this.atlas = atlas
@@ -224,7 +228,12 @@ export class Mosaic implements Painted {
       this.watchers.delete(notify)
     }
   }
-  private report(change: Partial<MosaicState>) {
+  /** Take every colour away. */
+  protected clear() {
+    this.pixels = undefined
+    this.moment = 0
+  }
+  protected report(change: Partial<MosaicState>) {
     if (this.closed) return
     this.state = { ...this.state, ...change }
     this.listeners.forEach((f) => f())
@@ -248,7 +257,7 @@ export class Mosaic implements Painted {
     this.report({ mode, year, loading: true, failed: false, chosen: undefined })
     try {
       const [chart, index, land] = await Promise.all([
-        load(year, this.atlas),
+        loadChart(mapId(epochByYear.get(year)!), this.atlas),
         loadIndex(),
         mode === "terreno" ? loadGround() : undefined,
       ])
@@ -276,7 +285,7 @@ export class Mosaic implements Painted {
 
   /** Every cell knows when it appears. The colours spread from the centre
    * of the screen. */
-  private unroll(at: (x: number, y: number) => number) {
+  protected unroll(at: (x: number, y: number) => number) {
     const pixels = new Uint8Array(W * H * 4)
     const from = (this.origin = this.centre())
     const sine = Math.sin(from.lat * RAD),

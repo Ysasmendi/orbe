@@ -1,0 +1,896 @@
+import type { Tale } from "./model.ts"
+
+export const words: Record<string, Tale> = {
+  troya: {
+    title: "Troya",
+    subtitle: "Mil naves para una ciudad",
+    years: "Hacia 1200 a. C.",
+    lead: "La guerra más famosa de Grecia quizá no ocurrió nunca, al menos no como la contó Homero. Pero la ciudad existió, ardió y está excavada. Aquí van juntos el poema y las ruinas.",
+    big: [
+      ["1186", "naves suma el catálogo de la Ilíada"],
+      ["29", "contingentes, con 46 capitanes"],
+      ["0", "pruebas definitivas de un ataque griego"],
+    ],
+    method:
+      "Las naves y sus puertos salen del canto 2 de la Ilíada. Varias de esas ciudades solo se conocen por el poema, así que su sitio en el mapa es aproximado. Las rutas son una reconstrucción de Orbe. No hay mapa de territorios de esta época: el más antiguo de Orbe es de 500 a. C.",
+    stages: {
+      catalogo: {
+        date: "Según la leyenda",
+        title: "La lista de los barcos",
+        text: "Homero detiene la Ilíada para pasar lista. Nombra a cada pueblo griego, a sus jefes y sus naves. El área de cada círculo es el número de barcos. Agamenón, rey de Micenas, lleva cien. Ulises, desde la pequeña Ítaca, solo doce.",
+        figure: ["100", "naves trae Micenas, más que nadie"],
+        doubt:
+          "Es poesía, no un registro. Algunos estudiosos creen que guarda recuerdos de la geografía de siglos anteriores.",
+      },
+      aulide: {
+        date: "Según la leyenda",
+        title: "Todos a Áulide",
+        text: "Las flotas se juntan en Áulide, una bahía protegida frente a la isla de Eubea. Y allí se quedan, porque el viento no sopla. En el mito, la diosa Ártemis exige a Agamenón que sacrifique a su hija Ifigenia.",
+        doubt: "Áulide es un lugar real. La reunión de la flota solo la cuentan los poemas.",
+      },
+      travesia: {
+        date: "Según la leyenda",
+        title: "Diez años ante las murallas",
+        text: "La flota cruza el Egeo de isla en isla y desembarca junto a los Dardanelos. Quien mandaba en ese estrecho vigilaba el paso hacia el mar Negro. La Ilíada solo cuenta unas semanas del último año: la ira de Aquiles y la muerte de Héctor.",
+        figure: ["10", "años dura el asedio en la leyenda"],
+      },
+      caballo: {
+        date: "Según la leyenda",
+        title: "El caballo no sale en la Ilíada",
+        text: "La Ilíada termina con el funeral de Héctor, antes de que caiga la ciudad. El caballo de madera aparece en la Odisea y, siglos después, en la Eneida del romano Virgilio, que es quien lo cuenta con más detalle.",
+        doubt: "No hay ningún resto del caballo, ni forma de saber si nació de un hecho real.",
+      },
+      ruinas: {
+        date: "Hacia 1180 a. C.",
+        title: "Una ciudad quemada de verdad",
+        text: "En la colina de Hisarlik, en Turquía, hay varias Troyas, una encima de otra. La llamada VI cayó hacia 1300 a. C. con señales de terremoto. La VIIa ardió hacia 1180 a. C. y tiene señales de ataque. Los hititas llamaban Wilusa a una ciudad que muchos identifican con esta.",
+        doubt:
+          "Hubo destrucción. Quién la causó no se sabe. Heinrich Schliemann abrió en 1870 una zanja que se llevó por delante parte de las capas que buscaba.",
+      },
+      despues: {
+        date: "Hacia 1150 a. C.",
+        title: "Los vencedores también caen",
+        text: "En esas mismas décadas se hunden los palacios griegos y el imperio hitita. Los especialistas discuten la mezcla de causas: sequías, terremotos, invasiones, comercio roto. Durante siglos casi nadie escribe en Grecia. La historia de Troya sobrevive cantada.",
+        doubt: "Las fechas de esta época bailan varias décadas según el método.",
+      },
+    },
+  },
+  termopilas: {
+    title: "300",
+    subtitle: "Jerjes contra Grecia",
+    years: "480 a 479 a. C.",
+    lead: "El rey de Persia cruza de Asia a Europa con uno de los mayores ejércitos de la Antigüedad. Un puñado de ciudades griegas, que se llevaban fatal, decide plantarle cara. Los famosos trescientos no estaban solos.",
+    big: [
+      ["7000", "griegos, más o menos, defendían el paso"],
+      ["300", "eran espartanos de Leónidas"],
+      ["3", "días de batalla en las Termópilas"],
+    ],
+    method:
+      "Casi todo viene de Heródoto, un griego que escribió unas décadas después. No tenemos el relato persa. Las rutas unen los lugares que él nombra. El fondo es el mapa de 500 a. C. y, al final, el de 400 a. C.",
+    stages: {
+      canal: {
+        date: "483 a 480 a. C.",
+        title: "Un canal para no doblar el cabo",
+        text: "Años antes, una flota persa se había estrellado contra el monte Athos. Jerjes no quiere repetir y manda abrir un canal en el istmo. Durante siglos se dudó de que existiera. En los años noventa del siglo XX, los geofísicos lo encontraron bajo la arena.",
+        figure: ["2 km", "de largo y unos 30 metros de ancho"],
+      },
+      puentes: {
+        date: "Primavera de 480 a. C.",
+        title: "Un puente hecho de barcos",
+        text: "Para pasar de Asia a Europa, los ingenieros atan cientos de barcos y ponen un camino encima. Heródoto cuenta que una tormenta rompió los primeros y que Jerjes mandó azotar al mar. En Dorisco, el rey cuenta a su ejército.",
+        figure: ["2.641.610", "combatientes da Heródoto"],
+        doubt:
+          "Nadie se cree esa cifra. Los cálculos modernos van de unos 100.000 a 300.000, y alguno llega a 500.000.",
+      },
+      terma: {
+        date: "Verano de 480 a. C.",
+        title: "Tres meses pegados a la costa",
+        text: "Un ejército así vacía los pozos y los graneros por donde pasa. Por eso avanza junto al mar, donde los barcos pueden traerle comida. Es su fuerza y también su punto débil: sin flota, no hay ejército.",
+        figure: ["600 km", "aproximadamente hasta Terma, en unos tres meses"],
+        doubt: "La flota persa tenía 1207 trirremes según Heródoto. También se discute.",
+      },
+      paso: {
+        date: "Agosto o septiembre de 480 a. C.",
+        title: "Tres días en un pasillo",
+        text: "Entre la montaña y el mar apenas cabía un carro. Ahí, ser muchos no sirve. Unos 7000 griegos aguantan dos días, hasta que un vecino enseña a los persas un sendero por detrás. Leónidas se queda con 300 espartanos, 700 tespios y 400 tebanos.",
+        figure: ["1400", "se quedaron el último día, no trescientos"],
+        doubt:
+          "El día exacto se discute. Hoy el paso ya no es estrecho: los ríos han alejado el mar varios kilómetros.",
+      },
+      atenas: {
+        date: "Septiembre de 480 a. C.",
+        title: "Atenas, vacía y en llamas",
+        text: "Con el paso abierto, nada protege Atenas. La gente huye en barco a Salamina y otras ciudades. Los persas queman los templos de la Acrópolis. Desde la isla, los atenienses ven el humo de su propia ciudad.",
+      },
+      salamina: {
+        date: "Finales de septiembre de 480 a. C.",
+        title: "La trampa del estrecho",
+        text: "Temístocles manda decir a Jerjes que los griegos van a escapar. Es mentira. La flota persa entra de noche en el estrecho para cerrarlo y, al amanecer, sus barcos se estorban unos a otros. Jerjes lo mira todo desde la orilla.",
+        figure: ["≈ 375", "barcos griegos contra 600 a 800 persas"],
+        doubt: "Las cifras de barcos y el día, 26 o 27, son estimaciones.",
+      },
+      platea: {
+        date: "Agosto de 479 a. C.",
+        title: "El final no fue en las Termópilas",
+        text: "Jerjes vuelve a Asia, pero deja un ejército en Grecia. Al año siguiente, las ciudades griegas reúnen al suyo y lo derrotan en Platea. Por las mismas fechas, la flota griega gana en Mícala, ya en la costa de Asia.",
+        figure: ["70.000 a 120.000", "persas, según cálculos modernos"],
+        doubt: "Heródoto da 300.000 persas. Los historiadores rebajan mucho esa cifra.",
+      },
+      despues: {
+        date: "Mapa de 400 a. C.",
+        title: "Persia sigue ahí",
+        text: "Compara los dos mapas: el imperio persa apenas cambia. Lo que cambia es Grecia. Atenas monta una liga de ciudades contra Persia, cobra a sus aliados y acaba mandando sobre ellos. De ahí sale la guerra con Esparta.",
+      },
+    },
+  },
+  alejandro: {
+    title: "Alejandro Magno",
+    subtitle: "Once años sin volver a casa",
+    years: "334 a 323 a. C.",
+    lead: "Sale de Macedonia con unos veintiún años. Vence al mayor imperio que se conocía, llega a la India y muere en Babilonia sin haber cumplido los treinta y tres.",
+    big: [
+      ["48.100", "soldados de a pie al cruzar a Asia"],
+      ["6100", "jinetes"],
+      ["32", "años tenía al morir"],
+    ],
+    method:
+      "Los relatos que quedan se escribieron siglos después, a partir de testigos cuyos libros se perdieron. Las grandes ciudades están bien situadas; los caminos entre ellas son aproximados. El fondo es el mapa de 400 a. C. hasta que Alejandro muere: no hay ninguno de los años de la conquista.",
+    stages: {
+      granico: {
+        date: "Mayo de 334 a. C.",
+        title: "Cruzar a Asia",
+        text: "Alejandro pasa el Helesponto en 120 barcos y busca pelea cuanto antes. En el río Gránico carga al frente de su caballería y casi lo matan. La victoria le abre las ciudades de la costa, muchas de ellas griegas.",
+        figure: ["120", "barcos para cruzar el estrecho"],
+      },
+      issos: {
+        date: "Noviembre de 333 a. C.",
+        title: "El rey de Persia huye",
+        text: "Darío III acude en persona. Pero la batalla ocurre en una franja estrecha entre el monte y el mar, donde su ejército no cabe. Alejandro carga hacia él, Darío escapa y deja atrás a su madre, su esposa y sus hijos.",
+        figure: ["37.000", "macedonios y aliados, más o menos"],
+        doubt:
+          "Los antiguos hablan de 250.000 a 600.000 persas. Los cálculos modernos bajan a entre 108.000 y 158.000.",
+      },
+      tiro: {
+        date: "Enero a julio de 332 a. C.",
+        title: "Una isla que dejó de serlo",
+        text: "La ciudad de Tiro estaba en una isla y tenía la mejor flota de la zona. Alejandro construye un camino de piedra hasta ella. La arena se ha ido acumulando contra aquella obra y hoy Tiro está unida a tierra.",
+        figure: ["1 km", "de camino sobre el mar"],
+        doubt:
+          "Las fuentes antiguas dicen que mataron a miles de habitantes y vendieron como esclavos a unos 30.000.",
+      },
+      egipto: {
+        date: "332 a 331 a. C.",
+        title: "Una ciudad con su nombre",
+        text: "Egipto se entrega sin batalla. Alejandro funda Alejandría entre el mar y un lago, y luego cruza el desierto hasta el oráculo de Siwa. Fundará más de veinte ciudades. Esta será la mayor de todas.",
+        figure: ["> 20", "ciudades fundadas en total"],
+      },
+      gaugamela: {
+        date: "1 de octubre de 331 a. C.",
+        title: "La batalla decisiva",
+        text: "Darío elige esta vez una llanura enorme y la hace alisar para sus carros. Alejandro estira su línea hacia un lado, los persas lo siguen, se abre un hueco en el centro y por ahí entra. Darío vuelve a huir.",
+        figure: ["47.000", "contra un ejército mucho mayor"],
+        doubt:
+          "Se discute el lugar exacto y el tamaño del ejército persa: de 50.000 a 250.000 según los modernos, hasta 1.000.000 según los antiguos.",
+      },
+      persepolis: {
+        date: "331 a 330 a. C.",
+        title: "Arde el palacio",
+        text: "Babilonia y Susa abren sus puertas. En las montañas, los persas frenan a Alejandro durante un mes. Después toma Persépolis, la capital de las ceremonias, y pasa allí cinco meses. El palacio acaba en llamas.",
+        doubt: "Unas fuentes dicen que fue una venganza calculada. Otras, una borrachera.",
+      },
+      sogdiana: {
+        date: "330 a 327 a. C.",
+        title: "La guerra más larga",
+        text: "A Darío lo mata uno de los suyos, Beso. En Asia Central ya no hay grandes batallas, sino emboscadas. Para tomar la Roca Sogdiana, trescientos voluntarios la escalan de noche con clavos de tienda. Alejandro se casa allí con Roxana.",
+        figure: ["300", "escaladores; unos 30 cayeron"],
+        doubt: "No se sabe con seguridad dónde estaba la Roca.",
+      },
+      hidaspes: {
+        date: "326 a. C.",
+        title: "Hasta aquí",
+        text: "En el río Hidaspes, el rey Poro planta cara con sus elefantes. Pierde, pero Alejandro lo deja en el trono. Unos ríos más allá, agotados por las lluvias y los años, los soldados se niegan a seguir. Es el punto más lejano.",
+        figure: ["85 a 200", "elefantes de guerra tenía Poro"],
+        doubt: "Algunos historiadores no lo llaman motín, sino un descontento que obligó a ceder.",
+      },
+      gedrosia: {
+        date: "326 a 324 a. C.",
+        title: "La vuelta, peor que la ida",
+        text: "Bajan por el Indo peleando, y a Alejandro una flecha casi lo mata. Luego el grupo se divide: una parte vuelve por mar y otra cruza con él el desierto de Gedrosia. La sed mata a más gente que muchas batallas.",
+        figure: ["60", "días de desierto"],
+        doubt: "Plutarco dice que se perdieron tres cuartas partes. Hoy se cree que exagera.",
+      },
+      babilonia: {
+        date: "Junio de 323 a. C.",
+        title: "Un imperio sin heredero",
+        text: "Alejandro enferma en Babilonia y muere en pocos días, con 32 años. Su hijo todavía no ha nacido. Este es el mapa de ese año: de Grecia al Indo, todo depende de un hombre que ya no está.",
+        doubt: "La causa se desconoce. Se han propuesto fiebres, bebida y veneno.",
+      },
+      despues: {
+        date: "Mapa de 300 a. C.",
+        title: "Cuatro trozos y un idioma",
+        text: "Sus generales pelean durante décadas y se reparten el imperio: Seleuco en Asia, Ptolomeo en Egipto, Casandro en Macedonia, Lisímaco en Tracia. Ninguno logra juntarlo. Pero el griego se queda como lengua común de medio mundo durante siglos.",
+      },
+    },
+  },
+  anibal: {
+    title: "Aníbal",
+    subtitle: "Elefantes sobre los Alpes",
+    years: "219 a 202 a. C.",
+    lead: "Roma mandaba en el mar, así que Aníbal fue por tierra. Salió de Hispania, cruzó dos cordilleras y ganó casi todas las batallas durante quince años. Perdió la guerra.",
+    big: [
+      ["102.000", "personas al salir, según Polibio"],
+      ["26.000", "al llegar a Italia"],
+      ["15", "años en Italia sin que lo echaran"],
+    ],
+    method:
+      "El ancho de la ruta hasta los Alpes sigue las cifras de Polibio, que decía haberlas leído en una inscripción del propio Aníbal. Muchos historiadores creen que la cifra de salida está inflada. El fondo es el mapa de 300 a. C. y, al final, el de 200 a. C.: el primero no recoge las conquistas cartaginesas en Hispania.",
+    stages: {
+      sagunto: {
+        date: "219 a. C.",
+        title: "La chispa",
+        text: "Aníbal tiene 28 años y manda el ejército cartaginés de Hispania. Ataca Sagunto, amiga de Roma. La ciudad resiste ocho meses esperando una ayuda que no llega. Cuando cae, Roma declara la guerra.",
+        figure: ["8", "meses de asedio"],
+      },
+      rodano: {
+        date: "Verano de 218 a. C.",
+        title: "Un ejército que se encoge",
+        text: "Roma lo espera en Hispania y en África. Él ya está en camino hacia Italia. Entre combates, guarniciones y soldados que manda a casa, al pasar los Pirineos le queda poco más de la mitad. El Ródano lo cruzan en balsas, elefantes incluidos.",
+        figure: ["46.000", "personas y 37 elefantes en el Ródano"],
+        doubt: "Otras páginas dan 38 elefantes. Sus cifras se discuten desde hace dos siglos.",
+      },
+      alpes: {
+        date: "Otoño de 218 a. C.",
+        title: "¿Por dónde pasó?",
+        text: "Quince días de nieve, desprendimientos y ataques de los pueblos de la montaña. Nadie sabe por qué paso. El mapa dibuja tres de los candidatos. En la Traversette se ha encontrado tierra removida y bacterias de estiércol de caballo de esa época.",
+        figure: ["26.000", "llegan vivos: 20.000 a pie y 6000 a caballo"],
+        doubt: "Esa pista no es una prueba. También se proponen Montgenèvre y Mont Cenis.",
+      },
+      trebia: {
+        date: "Noviembre y diciembre de 218 a. C.",
+        title: "Desayunar antes de pelear",
+        text: "Los galos del norte se unen a él. En una mañana helada provoca a los romanos, que cruzan el río Trebia en ayunas y con el agua al pecho. Los suyos han desayunado junto al fuego y se han untado de aceite. Otro grupo espera escondido.",
+      },
+      trasimeno: {
+        date: "21 de junio de 217 a. C.",
+        title: "Emboscada en la niebla",
+        text: "El ejército romano avanza en fila entre el lago y las colinas, con niebla. Detrás de las colinas está todo el ejército de Aníbal. Muchos historiadores la consideran una de las mayores emboscadas de la historia.",
+        figure: ["15.000", "romanos muertos de unos 25.000"],
+      },
+      cannas: {
+        date: "2 de agosto de 216 a. C.",
+        title: "El abrazo",
+        text: "Roma reúne el mayor ejército que ha tenido. Aníbal pone a sus soldados menos fuertes en el centro, en curva, y les pide que cedan poco a poco. Los romanos empujan y se meten solos en un saco. Mira los tres pasos en el esquema.",
+        figure: ["86.000", "romanos contra 40.000 o 50.000"],
+        doubt:
+          "Muertos romanos: 70.000 según Polibio, unos 48.200 según Livio. Hay cálculos modernos mucho más bajos, de 10.500 a 16.000.",
+      },
+      capua: {
+        date: "211 a. C.",
+        title: "Aníbal ante las puertas",
+        text: "Varias ciudades se pasan a su bando, y Capua es la mayor. Pero Roma ya no acepta batallas: asedia a sus aliados uno a uno. Para salvar Capua, Aníbal marcha hasta las murallas de Roma. Roma no pica y Capua cae.",
+      },
+      metauro: {
+        date: "207 a. C.",
+        title: "La ayuda que no llegó",
+        text: "Su hermano Asdrúbal repite el viaje por los Alpes con refuerzos. Los romanos capturan a sus mensajeros, juntan dos ejércitos en secreto y lo derrotan junto al Metauro. Livio cuenta que Aníbal se enteró cuando le lanzaron la cabeza de su hermano al campamento.",
+        figure: ["35.000", "hombres traía Asdrúbal, aproximadamente"],
+      },
+      zama: {
+        date: "Octubre de 202 a. C.",
+        title: "Escipión aprende la lección",
+        text: "Un romano, Escipión, ha llevado la guerra a África. Cartago llama a Aníbal, que vuelve tras quince años. En Zama, los romanos abren pasillos para que pasen los elefantes, y la caballería númida, ahora aliada de Roma, lo rodea por detrás.",
+        figure: ["80", "elefantes no bastaron"],
+        doubt: "No se sabe dónde fue exactamente la batalla. El punto es uno de los propuestos.",
+      },
+      despues: {
+        date: "Mapa de 200 a. C.",
+        title: "Cartago se queda sin mar",
+        text: "Cartago pierde Hispania, su flota y sus elefantes. Debe pagar 10.000 talentos en 50 años y solo puede tener 10 barcos de guerra. Roma sale de Italia y ya no volverá a encerrarse. Aníbal acabará en el exilio y se quitará la vida para que no lo entreguen.",
+        figure: ["10.000", "talentos de plata en 50 años"],
+      },
+    },
+  },
+  escipion: {
+    title: "Escipión",
+    subtitle: "Ganar a Aníbal lejos de Aníbal",
+    years: "210 a 202 a. C.",
+    lead: "Es la misma guerra vista desde el otro lado. Mientras Aníbal sigue invicto en Italia, un romano muy joven le va quitando Hispania, los aliados y, al final, África.",
+    big: [
+      ["25", "años, más o menos, al recibir el mando"],
+      ["4", "años le bastaron en Hispania"],
+      ["1", "batalla contra Aníbal, y la ganó"],
+    ],
+    method:
+      "La fuente principal es Polibio, amigo de la familia de Escipión, así que conviene leerlo con cuidado. Las rutas unen los lugares conocidos. El fondo es el mapa de 300 a. C. y, desde Zama, el de 200 a. C.",
+    stages: {
+      mando: {
+        date: "210 a. C.",
+        title: "El puesto que nadie quería",
+        text: "El padre y el tío de Escipión han muerto luchando en Hispania. Él pide el mando allí con unos 25 años, sin haber tenido nunca un cargo tan alto. Desembarca con unos 10.000 hombres de refuerzo.",
+        figure: ["10.000", "hombres de refuerzo"],
+      },
+      cartagonova: {
+        date: "209 a. C.",
+        title: "Una puerta en la laguna",
+        text: "En vez de buscar a los tres ejércitos cartagineses, ataca su base, la actual Cartagena. Mientras todos miran a la puerta principal, quinientos soldados cruzan la laguna, que tiene poca agua, y suben por el muro que nadie vigila.",
+        figure: ["500", "hombres por la laguna"],
+        doubt: "Por qué bajó el agua se discute: la marea, el viento o un canal.",
+      },
+      ilipa: {
+        date: "208 a 206 a. C.",
+        title: "Engañar con la rutina",
+        text: "En Ilipa forma varios días igual, con sus mejores tropas en el centro. El último día, antes del amanecer, las pone en los lados. Los cartagineses salen corriendo, sin desayunar y mal colocados. Hispania deja de ser cartaginesa.",
+        figure: ["48.000", "romanos y aliados contra unos 54.500"],
+      },
+      sicilia: {
+        date: "205 a 204 a. C.",
+        title: "Un ejército de voluntarios",
+        text: "El Senado no se fía de atacar África y no le da soldados nuevos. Escipión reúne unos 7000 voluntarios y entrena en Sicilia a los supervivientes de Cannas, a los que Roma tenía castigados. En 204 a. C. desembarca cerca de Útica.",
+        figure: ["7000", "voluntarios y 30 barcos"],
+      },
+      llanuras: {
+        date: "203 a. C.",
+        title: "Fuego de noche",
+        text: "Mientras fingen negociar, los romanos queman los campamentos enemigos, hechos de cañas y madera. Después vencen en las Grandes Llanuras y capturan al rey Sífax. Los jinetes de Numidia, los mejores de la zona, pasan a manos de Masinisa, aliado de Roma.",
+      },
+      zama: {
+        date: "Octubre de 202 a. C.",
+        title: "Cara a cara",
+        text: "Según Polibio, los dos generales hablan antes de la batalla y no se ponen de acuerdo. Los elefantes pasan de largo por los pasillos que Escipión ha dejado. La infantería se atasca, hasta que la caballería vuelve y ataca por detrás, como en Cannas, pero al revés.",
+        figure: ["20.000", "muertos cartagineses, según Polibio"],
+        doubt: "El lugar no es seguro, y las cifras son las de los vencedores.",
+      },
+      despues: {
+        date: "Mapa de 200 a. C.",
+        title: "El Africano se marcha",
+        text: "Roma le da el nombre de su victoria: Africano. Unos años después, sus rivales políticos lo acusan de quedarse dinero. Se retira a Literno y muere allí hacia 183 a. C., más o menos a la vez que Aníbal.",
+      },
+    },
+  },
+  cesar: {
+    title: "Julio César",
+    subtitle: "De la Galia al poder",
+    years: "58 a 44 a. C.",
+    lead: "En ocho años conquista la Galia. En otros cuatro vence a la mitad de Roma. Casi todo lo sabemos por sus propios libros, y era muy bueno contando su versión.",
+    big: [
+      ["8", "años de guerra en la Galia"],
+      ["10", "días para hacer un puente sobre el Rin"],
+      ["4", "años de guerra contra otros romanos"],
+    ],
+    method:
+      "La fuente principal es el propio César, que escribía para quedar bien. Sus cifras de enemigos suelen estar infladas. Las rutas unen los lugares que nombra. El fondo es el mapa de 100 a. C. y, al final, el del año 1 a. C.",
+    stages: {
+      bibracte: {
+        date: "58 a. C.",
+        title: "Una mudanza como excusa",
+        text: "Los helvecios dejan los Alpes y piden cruzar tierras romanas. César, gobernador con deudas y ganas de fama, les cierra el paso, los persigue y los vence cerca de Bibracte. Ese mismo año expulsa al rey germano Ariovisto.",
+        doubt: "El lugar de la batalla contra Ariovisto no se conoce. El punto es orientativo.",
+      },
+      belgas: {
+        date: "57 a 56 a. C.",
+        title: "De los belgas al Atlántico",
+        text: "En el norte, los nervios casi lo derrotan junto al río Sabis. En la costa, los vénetos tienen barcos más altos y fuertes. Los romanos atan hoces a palos largos, les cortan las cuerdas de las velas y los abordan.",
+        figure: ["220", "barcos vénetos, más o menos"],
+        doubt: "Hay varias propuestas sobre qué río era el Sabis.",
+      },
+      britania: {
+        date: "55 a 54 a. C.",
+        title: "Un puente y una isla",
+        text: "César levanta un puente de madera sobre el Rin, cruza, asusta y lo desmonta. Luego pasa a Britania con dos legiones y, al año siguiente, con cinco. No se queda con nada, pero en Roma parece que ha llegado al fin del mundo.",
+        figure: ["10", "días tardó el puente"],
+      },
+      gergovia: {
+        date: "Primavera de 52 a. C.",
+        title: "La Galia se une",
+        text: "Un joven noble arverno, Vercingétorix, junta a pueblos que siempre se habían peleado. Quema los campos para dejar a los romanos sin comida. César toma Avaricum, donde dice que murieron 40.000 personas, pero en Gergovia pierde.",
+        figure: ["40.000", "muertos en Avaricum, según César"],
+      },
+      alesia: {
+        date: "Septiembre de 52 a. C.",
+        title: "El que asedia, asediado",
+        text: "Vercingétorix se encierra en Alesia. César rodea la ciudad con un muro y, como viene un ejército a rescatarla, construye otro mirando hacia fuera. Los romanos luchan en medio, por los dos lados. Vercingétorix se rinde.",
+        figure: ["16 y 21 km", "medían los dos muros, aproximadamente"],
+        doubt: "César habla de 250.000 galos al rescate. Los cálculos modernos dan entre 50.000 y 100.000.",
+      },
+      rubicon: {
+        date: "Enero de 49 a. C.",
+        title: "Un río muy pequeño",
+        text: "El Senado le ordena dejar el ejército. Cruzar armado el Rubicón, el límite de su provincia, es ir a la guerra. Lo cruza con una legión. Pompeyo, su antiguo aliado, abandona Roma y escapa por mar desde Brindisi.",
+        doubt: "No está claro qué arroyo de hoy es el Rubicón.",
+      },
+      ilerda: {
+        date: "Verano de 49 a. C.",
+        title: "Primero, Hispania",
+        text: "Antes de seguir a Pompeyo, César va contra sus legiones de Hispania. Junto a Ilerda, la Lérida de hoy, los deja sin agua ni comida a base de moverse mejor. Se rinden casi sin batalla y él los suelta.",
+      },
+      farsalia: {
+        date: "Agosto de 48 a. C.",
+        title: "Pompeyo, vencido",
+        text: "César cruza a Grecia en pleno invierno. En Dirraquio está a punto de perderlo todo. En Farsalia, con menos gente, esconde una línea extra de soldados que frena a la caballería de Pompeyo. Pompeyo huye a Egipto y allí lo asesinan.",
+        figure: ["22.000", "legionarios contra 36.000 a 47.000"],
+        doubt: "El lugar exacto de la batalla se sigue discutiendo.",
+      },
+      vini: {
+        date: "48 a 47 a. C.",
+        title: "Cleopatra y tres palabras",
+        text: "En Alejandría se mete en la pelea entre Cleopatra y su hermano, y pasa el invierno sitiado en el palacio. Después vence tan rápido al rey Farnaces en Zela que lo resume así: «Llegué, vi, vencí».",
+      },
+      munda: {
+        date: "46 a 45 a. C.",
+        title: "La última, la más difícil",
+        text: "Quedan los partidarios de Pompeyo. Los derrota en Tapso, en África, y luego en Munda, en el sur de Hispania. Los antiguos cuentan que en Munda dijo que otras veces había luchado por la victoria, y esa vez por su vida.",
+        doubt: "No se sabe con certeza dónde estaba Munda.",
+      },
+      idus: {
+        date: "15 de marzo de 44 a. C.",
+        title: "Los idus de marzo",
+        text: "Nombrado dictador para siempre, César muere apuñalado por un grupo de senadores que quería salvar la República. Consiguen lo contrario: más guerras civiles y un emperador, su heredero Augusto. Compara los dos mapas.",
+      },
+    },
+  },
+  mexico: {
+    title: "México",
+    subtitle: "La caída de Tenochtitlan",
+    years: "1519 a 1521",
+    lead: "Unos cientos de españoles no vencieron solos a un imperio. Lo hicieron con decenas de miles de aliados indígenas, enemigos de los mexicas, y con una enfermedad que nadie allí había visto.",
+    big: [
+      ["630", "hombres, más o menos, salieron de Cuba"],
+      ["50.000", "aliados indígenas, como mínimo, en el asedio"],
+      ["80", "días, aproximadamente, duró el asedio final"],
+    ],
+    method:
+      "Hay relatos de los conquistadores y otros recogidos después en náhuatl. No coinciden en muchas cosas. Las cifras de muertos varían muchísimo. El fondo es el mapa de 1500 y, al final, el de 1530.",
+    stages: {
+      costa: {
+        date: "Febrero y marzo de 1519",
+        title: "Salir sin permiso",
+        text: "Hernán Cortés zarpa de Cuba con 11 barcos, aunque el gobernador ha cambiado de idea. En Potonchán, tras un combate, le entregan veinte mujeres. Una habla maya y náhuatl. Es Malinche, y sin sus palabras nada de lo que sigue se entiende.",
+        figure: ["11", "barcos"],
+      },
+      veracruz: {
+        date: "Abril a agosto de 1519",
+        title: "Los primeros aliados",
+        text: "En la costa, Cortés recibe a los enviados de Moctezuma, que le traen regalos y le piden que no siga. En Cempoala, los totonacas se quejan de los tributos que les cobran los mexicas. Cortés entiende que el imperio tiene muchos enemigos dentro.",
+      },
+      tlaxcala: {
+        date: "Septiembre y octubre de 1519",
+        title: "Rivales, y luego amigos",
+        text: "Tlaxcala, que los mexicas nunca habían dominado, pelea varios días contra los recién llegados. Después cambia de idea y se alía con ellos. Será la alianza decisiva. En Cholula, españoles y tlaxcaltecas matan a miles de personas.",
+        figure: ["3000", "muertos en Cholula, según Cortés"],
+        doubt: "Si fue una emboscada descubierta o un ataque planeado depende de quién lo cuente.",
+      },
+      encuentro: {
+        date: "8 de noviembre de 1519",
+        title: "Una ciudad sobre un lago",
+        text: "Por una calzada recta entran en Tenochtitlan, una de las mayores ciudades del mundo. Moctezuma los recibe y los aloja. A los pocos días, los invitados tienen preso al anfitrión.",
+        doubt: "Lo que Moctezuma dijo ese día solo se conoce por versiones muy interesadas.",
+      },
+      noche: {
+        date: "Junio y julio de 1520",
+        title: "Huir por el agua",
+        text: "Cortés sale a frenar a Narváez, enviado a detenerlo. En su ausencia, los suyos matan a gente desarmada en plena fiesta. La ciudad se levanta y Moctezuma muere. La noche del 30 de junio, los españoles escapan por la calzada con enormes pérdidas.",
+        figure: ["400 a 1000", "españoles muertos, según la fuente"],
+        doubt: "También murieron miles de tlaxcaltecas. Se discute quién mató a Moctezuma.",
+      },
+      viruela: {
+        date: "Otoño de 1520",
+        title: "El enemigo invisible",
+        text: "La viruela llega con los barcos. En Tenochtitlan dura unos sesenta días y mata al nuevo señor, Cuitláhuac. Casi nadie tiene defensas. Mientras, en Tlaxcala se construyen a escondidas las piezas de una flota para el lago.",
+        figure: ["60", "días de epidemia en la ciudad"],
+        doubt: "No hay cifras fiables de cuántas personas murieron.",
+      },
+      asedio: {
+        date: "26 de mayo a 13 de agosto de 1521",
+        title: "Trece barcos en un lago",
+        text: "Trece bergantines, montados en Texcoco, cierran el lago. Los sitiadores cortan el agua dulce y avanzan casa por casa. Los mexicas, con Cuauhtémoc, resisten hasta el 13 de agosto. La ciudad queda en ruinas.",
+        figure: ["13", "bergantines"],
+        doubt: "Los cálculos de muertos mexicas van de 100.000 a 240.000.",
+      },
+      despues: {
+        date: "Mapa de 1530",
+        title: "Nueva España",
+        text: "Sobre las ruinas se levanta la Ciudad de México. El mapa cambia de nombre en nueve años, pero no de golpe: Tlaxcala guarda privilegios por su alianza, el náhuatl se sigue escribiendo y muchas regiones tardarán décadas o siglos en ser dominadas.",
+      },
+    },
+  },
+  peru: {
+    title: "Perú",
+    subtitle: "Una tarde en Cajamarca",
+    years: "1528 a 1572",
+    lead: "El Imperio inca acababa de salir de una guerra entre dos hermanos cuando llegaron 168 españoles. Capturaron al vencedor en una tarde. Dominar el país les llevó cuarenta años más.",
+    big: [
+      ["168", "españoles en Cajamarca"],
+      ["62", "de ellos, a caballo"],
+      ["40", "años resistió Vilcabamba, más o menos"],
+    ],
+    method:
+      "Casi todos los relatos de la época son de españoles. Los que recogen la voz inca se escribieron décadas después. La ruta sigue los tramos conocidos del camino inca, simplificados. El fondo es el mapa de 1530 y, al final, el de 1600.",
+    stages: {
+      gallo: {
+        date: "Hacia 1528",
+        title: "Trece en una isla",
+        text: "Hambre, mosquitos y manglares: los primeros viajes de Pizarro son un desastre. En la isla del Gallo, cuenta la crónica, traza una raya en la arena y pide que la cruce quien quiera seguir. La cruzan trece. Poco después ven Tumbes, y descubren que el imperio existe.",
+        figure: ["13", "se quedaron con él"],
+        doubt: "La escena de la raya quizá se adornó con los años.",
+      },
+      guerra: {
+        date: "Hacia 1529 a 1532",
+        title: "Dos hermanos, un trono",
+        text: "El Inca Huayna Cápac y su heredero mueren, quizá por una epidemia llegada de fuera. Sus hijos se enfrentan: Huáscar desde Cuzco y Atahualpa desde Quito. Gana Atahualpa. Celebra su victoria en Cajamarca cuando le avisan de que vienen unos extranjeros.",
+        doubt: "Se discute si aquella epidemia fue viruela.",
+      },
+      cajamarca: {
+        date: "16 de noviembre de 1532",
+        title: "La emboscada",
+        text: "Pizarro sube a los Andes con 168 hombres. Atahualpa tiene cerca un ejército enorme y no los teme: entra en la plaza con miles de acompañantes casi sin armas. Un fraile le ofrece un libro. Suenan los cañones y salen los caballos.",
+        figure: ["168", "contra un ejército de unos 80.000 acampado cerca"],
+        doubt: "Se calcula que murieron de 2000 a 3000 personas del séquito inca.",
+      },
+      rescate: {
+        date: "Hasta mediados de 1533",
+        title: "Un cuarto lleno de oro",
+        text: "Atahualpa ofrece llenar una sala de oro y dos veces de plata. Durante meses llegan cargas de todo el imperio. Los españoles funden casi todo en barras, se lo reparten y, aun así, lo condenan a muerte.",
+        figure: ["7 × 5 m", "medía la sala, aproximadamente"],
+        doubt: "Se dan dos fechas para la ejecución: finales de julio o el 29 de agosto de 1533.",
+      },
+      cuzco: {
+        date: "15 de noviembre de 1533",
+        title: "Por el camino del Inca",
+        text: "Los españoles avanzan por la mejor red de caminos de América, construida por sus rivales. Muchos pueblos sometidos por los incas y los partidarios de Huáscar los ayudan. En Cuzco los reciben casi como libertadores. Dura poco.",
+      },
+      manco: {
+        date: "Mayo de 1536 a marzo de 1537",
+        title: "El Inca que se rebeló",
+        text: "Manco Inca, coronado por Pizarro, escapa y rodea Cuzco con un ejército inmenso. Dentro hay 190 españoles y miles de aliados indígenas. La pelea por la fortaleza de Sacsayhuamán decide el cerco. Aguantan diez meses.",
+        figure: ["190", "españoles, con miles de aliados indígenas"],
+        doubt: "El ejército de Manco se calcula entre 40.000 y 200.000 personas.",
+      },
+      vilcabamba: {
+        date: "1537 a 1572",
+        title: "El último reino inca",
+        text: "Manco se retira a la selva de montaña y funda un reino propio en Vilcabamba. Allí reinan él y, después, tres de sus hijos. En 1572 lo toman los españoles, y ejecutan en Cuzco al último Inca, Túpac Amaru.",
+        doubt: "La ruta y algunos lugares de Vilcabamba son aproximados.",
+      },
+      despues: {
+        date: "Mapa de 1600",
+        title: "La capital baja a la costa",
+        text: "Cuzco estaba en el centro de los Andes. Lima, fundada en 1535, mira al mar y a los barcos. El virreinato del Perú abarca casi toda la Sudamérica española, al menos sobre el papel: el mapa pinta tierras que nadie en Lima controlaba.",
+      },
+    },
+  },
+  lepanto: {
+    title: "Lepanto",
+    subtitle: "Dos flotas en un golfo",
+    years: "1571",
+    lead: "No es un viaje largo, es un choque. Más de cuatrocientas galeras se encuentran en la entrada de un golfo griego. En unas horas se decide la mayor batalla de remos de su época.",
+    big: [
+      ["206", "galeras y 6 galeazas cristianas"],
+      ["211", "galeras otomanas y 63 más pequeñas"],
+      ["7 oct", "de 1571, casi todo en una tarde"],
+    ],
+    method:
+      "Las rutas de las flotas son esquemáticas. Las bajas varían mucho de una fuente a otra. La costa ha cambiado: el lugar de la batalla está hoy en parte relleno por el barro de los ríos. El fondo es el mapa de 1600, el más cercano a la fecha.",
+    stages: {
+      chipre: {
+        date: "1 de agosto de 1571",
+        title: "La isla que lo empezó todo",
+        text: "Los otomanos invaden Chipre, que era de Venecia. Famagusta resiste casi un año y cae el 1 de agosto. Se había pactado respetar a los defensores, pero a su jefe, Bragadin, lo torturan hasta la muerte. La noticia tarda semanas en llegar.",
+      },
+      mesina: {
+        date: "Agosto y septiembre de 1571",
+        title: "Una alianza de rivales",
+        text: "El papa Pío V logra juntar a España, Venecia y otros estados que no se fían unos de otros. Las escuadras se reúnen en Mesina. Manda don Juan de Austria, medio hermano del rey Felipe II, con 24 años.",
+        figure: ["70.000", "personas a bordo: 30.000 soldados y 40.000 remeros y marineros"],
+      },
+      encuentro: {
+        date: "16 de septiembre a 6 de octubre de 1571",
+        title: "Buscarse a ciegas",
+        text: "La Liga cruza a Corfú y baja hacia el sur. La flota otomana espera en el puerto de Lepanto. Cada bando cree que el otro es más pequeño. En Cefalonia, los cristianos se enteran de lo ocurrido en Famagusta.",
+        doubt: "Los recorridos exactos no se conocen. La línea une los lugares seguros.",
+      },
+      batalla: {
+        date: "7 de octubre de 1571",
+        title: "La tarde de los remos",
+        text: "Delante van seis galeazas, enormes y llenas de cañones, que rompen el orden otomano. Hacia mediodía cambia el viento. En el centro chocan las dos naves capitanas y se lucha cubierta a cubierta. Miguel de Cervantes recibe tres heridas.",
+        figure: ["117", "galeras otomanas capturadas"],
+        doubt: "Muertos: entre 7500 y 10.000 de la Liga, y de 20.000 a 40.000 otomanos, según la fuente.",
+      },
+      despues: {
+        date: "Mapa de 1600",
+        title: "Ganar la batalla, perder la isla",
+        text: "En unos seis meses, el sultán tiene otra flota de más de 150 galeras. En 1573, Venecia firma la paz por su cuenta y entrega Chipre. El mapa casi no se mueve. Los historiadores aún discuten si Lepanto frenó a los otomanos o solo les hizo perder a sus mejores marinos.",
+        figure: ["6", "meses para reconstruir la flota"],
+      },
+    },
+  },
+  flandes: {
+    title: "Flandes",
+    subtitle: "Ochenta años y un camino",
+    years: "1566 a 1648",
+    lead: "No fue una campaña, fue una guerra de tres generaciones. España mandaba soldados a pie por media Europa para conservar unas provincias que acabaron siendo un país nuevo.",
+    big: [
+      ["1000 km", "tenía el Camino Español"],
+      ["123.000", "soldados fueron por tierra entre 1567 y 1620"],
+      ["80", "años de guerra, con una tregua de 12"],
+    ],
+    method:
+      "El Camino Español no era una carretera, sino una cadena de territorios amigos que cambiaba con cada guerra. La línea une sus etapas principales. El fondo son los mapas de 1530, 1600 y 1650. Entre uno y otro no se dibuja nada.",
+    stages: {
+      iconoclasia: {
+        date: "Agosto de 1566",
+        title: "Tormenta de imágenes",
+        text: "En una capilla de Steenvoorde, unos protestantes rompen las estatuas de los santos. En semanas, la ola llega a Amberes y al norte. Hay hambre, impuestos y persecución religiosa. Felipe II decide mandar un ejército.",
+      },
+      camino: {
+        date: "Junio a agosto de 1567",
+        title: "El Camino Español",
+        text: "El mar es de ingleses, franceses y piratas, así que el duque de Alba va andando. Sale del norte de Italia con unos 10.000 hombres. Mapas, víveres y alojamiento se preparan antes, etapa por etapa. La mejor marca, de 1578, fue de 32 días.",
+        figure: ["56", "días tardó Alba"],
+      },
+      brielle: {
+        date: "1 de abril de 1572",
+        title: "Los mendigos del mar",
+        text: "Los rebeldes, a los que llamaban mendigos, viven en barcos. Expulsados de Inglaterra, prueban suerte en Brielle y la encuentran sin soldados. En pocos meses, muchas ciudades se unen a Guillermo de Orange. Haarlem resiste siete meses antes de caer.",
+        figure: ["7", "meses resistió Haarlem"],
+      },
+      leiden: {
+        date: "3 de octubre de 1574",
+        title: "Navegar por los campos",
+        text: "Leiden se muere de hambre. Los rebeldes rompen sus propios diques, inundan los prados y esperan a que suba el agua. Por fin, barcos planos llegan remando hasta la ciudad con pan y arenques. Cada 3 de octubre lo siguen celebrando.",
+      },
+      amberes: {
+        date: "4 de noviembre de 1576",
+        title: "Un ejército sin sueldo",
+        text: "El rey se ha declarado en bancarrota y los soldados llevan mucho sin cobrar. Se cobran solos: durante tres días saquean Amberes, la ciudad más rica del norte. Cuatro días después, casi todas las provincias se unen contra ellos.",
+        figure: ["7000", "muertos como mínimo"],
+        doubt: "Un testigo inglés habló de 17.000. La cifra exacta no se conoce.",
+      },
+      utrecht: {
+        date: "1579 a 1581",
+        title: "Despedir a un rey",
+        text: "Las provincias del norte se unen en Utrecht. Dos años después firman algo muy raro para su época: declaran que un rey que maltrata a su pueblo deja de ser su rey. Las del sur vuelven a la obediencia de Felipe II.",
+      },
+      farnesio: {
+        date: "Julio de 1584 a agosto de 1585",
+        title: "Un puente contra Amberes",
+        text: "Alejandro Farnesio cierra el río Escalda con un puente fortificado de más de 700 metros. Los sitiados le lanzan barcos cargados de pólvora, y uno mata a unos 800 hombres. No basta. Amberes se rinde, y mucha gente se va a Ámsterdam.",
+        figure: ["60.000", "habitantes se van de Amberes, que tenía unos 100.000"],
+      },
+      breda: {
+        date: "1601 a 1625",
+        title: "Las lanzas de Breda",
+        text: "La guerra se atasca en asedios carísimos. Ostende aguanta tres años. Hay una tregua de 1609 a 1621. En 1625, Ambrosio Spinola toma Breda, y Velázquez pinta la entrega de las llaves. Doce años después, Breda vuelve a cambiar de manos.",
+        figure: ["3", "años duró el sitio de Ostende"],
+      },
+      despues: {
+        date: "Mapa de 1650",
+        title: "Un país donde había una provincia",
+        text: "En 1648, España reconoce en Münster a las Provincias Unidas. El sur sigue siendo suyo. Compara los mapas: la línea que quedó entre los dos ejércitos se parece mucho a la frontera de hoy entre Países Bajos y Bélgica.",
+      },
+    },
+  },
+  destino: {
+    title: "Destino Manifiesto",
+    subtitle: "De un océano a otro",
+    years: "1783 a 1869",
+    lead: "Aquí avanza una frontera. En menos de un siglo, trece estados junto al Atlántico llegan al Pacífico: comprando, pactando, luchando y expulsando a quienes ya vivían allí.",
+    big: [
+      ["13", "estados en 1783"],
+      ["42 %", "del México de entonces, sin contar Texas, cedido en 1848"],
+      ["1845", "año en que alguien escribió «destino manifiesto»"],
+    ],
+    method:
+      "Cada etapa usa el mapa de Estados Unidos de ese año o del más cercano. En dorado va lo que se acaba de incorporar. Los mapas siguen la ley de Estados Unidos: no dibujan las naciones indígenas que vivían en esas tierras, ni tampoco México o Canadá.",
+    stages: {
+      trece: {
+        date: "1783",
+        title: "Un país hasta el Misisipi",
+        text: "La paz con Gran Bretaña da a los trece estados tierras hasta el río Misisipi. Al otro lado manda España. Casi todo lo que hay entre los montes Apalaches y el río es tierra de naciones indígenas, a las que nadie consulta.",
+      },
+      luisiana: {
+        date: "20 de diciembre de 1803",
+        title: "La mitad de un país, por correo",
+        text: "Jefferson quería comprar Nueva Orleans. Napoleón, falto de dinero y sin ejército en América, le ofrece todo lo demás. El territorio se duplica. En dorado, la compra.",
+        figure: ["$15 millones", "por unos 2.140.000 km²"],
+        doubt:
+          "Francia apenas controlaba esas tierras. Lo que vendió fue, sobre todo, el derecho a ser el primero en negociar con las naciones que vivían allí, o en conquistarlas.",
+      },
+      clark: {
+        date: "1804 a 1806",
+        title: "Ir a ver qué hemos comprado",
+        text: "Lewis y Clark remontan el Misuri, cruzan las Rocosas y llegan al Pacífico. Sacagawea, una joven shoshone, viaja con ellos con su bebé y los ayuda a entenderse. Vuelven con mapas, animales y la certeza de que no hay un paso fácil por agua.",
+      },
+      florida: {
+        date: "22 de febrero de 1821",
+        title: "España se retira",
+        text: "Tras varias invasiones de Andrew Jackson, España entrega la Florida. El mismo tratado dibuja, por primera vez, una frontera hasta el Pacífico entre Estados Unidos y la Nueva España, que ese mismo año será México independiente.",
+      },
+      lagrimas: {
+        date: "1838 a 1839",
+        title: "El Sendero de las Lágrimas",
+        text: "Una ley de 1830 permite expulsar a los pueblos del sureste. Los cheroquis tienen escuelas, un periódico y una constitución, y ganan en el Tribunal Supremo. Da igual: el ejército los saca de sus casas. Unos 1600 km hasta el Territorio Indio, muchos a pie.",
+        figure: ["60.000", "personas de varias naciones, desplazadas"],
+        doubt: "Entre los cheroquis murieron unas 4000. En total, entre 13.200 y 16.700.",
+      },
+      texas: {
+        date: "1836 a 1845",
+        title: "Nace la frase",
+        text: "Los colonos de Texas se separan de México en 1836. Nueve años después, Texas entra en la Unión. Ese verano, una revista escribe que es «nuestro destino manifiesto» extendernos por el continente. Es un eslogan, no un plan, pero cuaja.",
+        doubt: "Se le atribuye a John O’Sullivan. Otros creen que lo escribió Jane Cazneau.",
+      },
+      oregon: {
+        date: "1846",
+        title: "Carretas hacia el oeste",
+        text: "Gran Bretaña y Estados Unidos se reparten Oregón por el paralelo 49. Para entonces ya hay familias en camino desde Misuri. Lo que más mata no son los ataques, sino el cólera.",
+        figure: ["400.000", "personas usaron la ruta y sus ramales"],
+      },
+      mexico: {
+        date: "1846 a 1848",
+        title: "Una guerra y medio país",
+        text: "Las tropas de Estados Unidos desembarcan en Veracruz y toman la Ciudad de México. En el tratado, México cede lo que hoy son California, Nevada, Utah, casi toda Arizona y más. Unos días antes de firmar, alguien encuentra oro en California.",
+        figure: ["1.370.000 km²", "cedidos a cambio de $15 millones"],
+        doubt: "La línea hasta la capital es esquemática. Hubo otros ejércitos por el norte.",
+      },
+      mesilla: {
+        date: "1854",
+        title: "La última pieza del sur",
+        text: "Estados Unidos compra a México una franja desértica para un futuro ferrocarril. Ese mismo año nacen los territorios de Kansas y Nebraska, y se decide que sus colonos votarán si permiten la esclavitud. Correrá la sangre: es un ensayo de la guerra civil.",
+      },
+      alaska: {
+        date: "18 de octubre de 1867",
+        title: "Una nevera muy barata",
+        text: "Rusia necesita dinero y teme perder Alaska contra Gran Bretaña. Se la vende a Estados Unidos. Algunos periódicos se ríen de la compra. Luego aparecerán el oro y el petróleo. A los pueblos que vivían allí tampoco los consulta nadie.",
+        figure: ["$7,2 millones", "por 1.518.800 km²"],
+      },
+      despues: {
+        date: "10 de mayo de 1869",
+        title: "Un clavo de oro",
+        text: "Dos vías se encuentran en Promontory, Utah. Lo que costaba meses pasa a costar días. Buena parte de la vía del oeste la levantaron obreros chinos. Para los pueblos de las Llanuras, el tren trae más colonos y el fin de los bisontes.",
+        figure: ["3075 km", "de vía entre Council Bluffs y la bahía de San Francisco"],
+      },
+    },
+  },
+  napoleon: {
+    title: "Napoleón",
+    subtitle: "Veinte años de Europa en guerra",
+    years: "1796 a 1815",
+    lead: "Un general corso de veintiséis años baja a Italia con un ejército mal vestido. Veinte años después, media Europa ha cambiado de leyes, de reyes y de fronteras, y él está en una isla del Atlántico.",
+    big: [
+      ["35", "años tenía al coronarse emperador"],
+      ["600.000", "personas, como mínimo, entraron en Rusia con él"],
+      ["2", "veces perdió el trono"],
+    ],
+    method:
+      "Se muestran las campañas principales, no todas. Las rutas son las del grueso del ejército, simplificadas. El fondo son los mapas de 1800 y de 1815. Orbe no tiene uno de 1812, cuando el imperio era más grande, así que no lo inventa.",
+    stages: {
+      italia: {
+        date: "1796 a 1797",
+        title: "Italia lo hace famoso",
+        text: "Se mueve más deprisa que los austriacos y los derrota por partes: Montenotte, Arcole, Rívoli. Escribe sus propios boletines, en los que siempre sale bien. Firma la paz casi sin pedir permiso a París.",
+      },
+      egipto: {
+        date: "1798 a 1799",
+        title: "Soldados y sabios",
+        text: "Lleva a Egipto un ejército y también científicos, para cortar el camino inglés a la India. Gana junto a las Pirámides, pero Nelson le hunde la flota días después. Queda atrapado. Un oficial encuentra la piedra de Rosetta.",
+        figure: ["38.000", "personas, más o menos, en unos 300 barcos"],
+      },
+      marengo: {
+        date: "14 de junio de 1800",
+        title: "Los Alpes, otra vez",
+        text: "Vuelve a Francia, da un golpe de Estado y cruza los Alpes con nieve, en mula y no en el caballo blanco del cuadro. En Marengo va perdiendo hasta que llega Desaix con refuerzos y muere en el ataque que da la victoria.",
+        figure: ["24.000", "franceses contra unos 30.000 austriacos"],
+      },
+      trafalgar: {
+        date: "21 de octubre de 1805",
+        title: "El mar es de otro",
+        text: "Ya es emperador y quiere invadir Inglaterra. La flota francesa y española sale de Cádiz, y Nelson la parte en dos junto al cabo de Trafalgar. Nelson muere, pero Napoleón no volverá a disputar el mar. Intentará ahogar a Inglaterra prohibiendo comerciar con ella.",
+      },
+      austerlitz: {
+        date: "2 de diciembre de 1805",
+        title: "Fingir debilidad",
+        text: "El ejército que iba a invadir Inglaterra cruza Europa en semanas. En Austerlitz deja débil su lado derecho para tentar a rusos y austriacos. Cuando bajan de la colina para atacarlo, él sube y los corta en dos.",
+        figure: ["72.000", "franceses contra unos 85.000 aliados"],
+      },
+      tilsit: {
+        date: "1806 a 1807",
+        title: "Paz sobre una balsa",
+        text: "Prusia cae en un mes tras Jena y Auerstedt. Rusia pierde en Friedland. Napoleón y el zar Alejandro se reúnen en una balsa en medio del río Niemen y se reparten las influencias de Europa. Nunca tendrá más poder.",
+        figure: ["140.000", "prisioneros prusianos en un mes"],
+      },
+      espana: {
+        date: "1808",
+        title: "La úlcera española",
+        text: "Pone a su hermano José en el trono de España y el país se rebela. En Bailén se rinde un ejército francés entero. Napoleón viene en persona y toma Madrid, pero se marcha pronto. La guerrilla no se acaba nunca.",
+      },
+      wagram: {
+        date: "5 y 6 de julio de 1809",
+        title: "Ganar, pero por poco",
+        text: "Austria lo intenta de nuevo. En Wagram se juntan unas 300.000 personas y cientos de cañones. Vence, pero ya sin trucos: a cañonazos y con muchísimas bajas. Los demás ejércitos han aprendido a luchar como él.",
+        figure: ["37.000 a 39.000", "bajas en cada bando"],
+      },
+      rusia: {
+        date: "1812",
+        title: "Hasta Moscú",
+        text: "El zar vuelve a comerciar con Inglaterra y Napoleón lo invade. Entra en Moscú el 14 de septiembre, la ciudad arde y nadie se rinde. La retirada destruye su ejército. Esta campaña merece verse de cerca.",
+      },
+      leipzig: {
+        date: "Octubre de 1813 a abril de 1814",
+        title: "Todos contra uno",
+        text: "Rusia, Prusia, Austria y Suecia lo cercan en Leipzig durante cuatro días. Por el sur llega Wellington desde España. París cae en marzo. Napoleón abdica y lo mandan a Elba, una isla con unos 12.000 habitantes, de la que lo hacen soberano.",
+        figure: ["191.000", "contra más de 300.000 en Leipzig"],
+      },
+      waterloo: {
+        date: "Marzo a junio de 1815",
+        title: "Cien días más",
+        text: "Se escapa de Elba con unos mil hombres. Los soldados que mandan a detenerlo se pasan a su lado. En Waterloo ataca a Wellington bajo el barro y casi rompe su línea, hasta que llegan los prusianos de Blücher.",
+        figure: ["72.000", "franceses contra 118.000 aliados, más o menos"],
+      },
+      despues: {
+        date: "Mapa de 1815",
+        title: "Lo que quedó",
+        text: "Los vencedores redibujan Europa en Viena para que Francia no vuelva a crecer. Él muere en Santa Elena en 1821. Pero no todo vuelve atrás: sus leyes civiles siguen en muchos países y el Sacro Imperio, de mil años, ya no existe.",
+      },
+    },
+  },
+  rusia: {
+    title: "Rusia, 1812",
+    subtitle: "El ejército que se deshizo",
+    years: "Junio a diciembre de 1812",
+    lead: "El ancho de la línea es el número de personas que seguían en marcha. Un color es la ida. El otro, la vuelta. Un ingeniero francés, Charles Minard, lo dibujó así en 1869, y aún hoy se pone de ejemplo.",
+    big: [
+      ["422.000", "cruzan el Niemen"],
+      ["100.000", "llegan a Moscú"],
+      ["10.000", "vuelven a cruzarlo"],
+    ],
+    method:
+      "Las cifras y los puntos son los del gráfico de Minard, pasados a datos por Leland Wilkinson y publicados en el paquete HistData. Minard simplificó: juntó cuerpos de ejército y no contó los refuerzos posteriores. Otras fuentes dan más de 600.000 en total. El fondo es el mapa de 1815.",
+    stages: {
+      niemen: {
+        date: "24 de junio de 1812",
+        title: "Un río de gente",
+        text: "Medio continente cruza el Niemen: franceses, polacos, alemanes, italianos, españoles. Napoleón busca una batalla rápida. Los rusos se retiran y queman lo que dejan. El calor, el hambre y el tifus empiezan a vaciar las filas antes del primer combate grande.",
+        figure: ["422.000", "en la línea de Minard"],
+      },
+      smolensk: {
+        date: "Agosto de 1812",
+        title: "Dos meses, dos tercios menos",
+        text: "En Vítebsk ya faltan más de la mitad: unos se quedan guardando el camino, otros enferman o desertan. En Smolensk, los rusos luchan dos días, incendian la ciudad y se van otra vez. Todavía no ha nevado.",
+        figure: ["145.000", "siguen en la columna principal"],
+        doubt: "Una parte de la bajada son tropas desviadas al norte, no muertos.",
+      },
+      borodino: {
+        date: "7 de septiembre de 1812",
+        title: "El día más sangriento",
+        text: "A las puertas de Moscú, el general Kutúzov por fin planta cara. Doce horas de cañones y cargas de frente. Napoleón se queda con el campo, no con la victoria que buscaba: el ejército ruso se retira entero.",
+        figure: ["70.000", "bajas en un día, como mínimo, entre los dos bandos"],
+        doubt: "Las cifras de bajas varían mucho según el autor.",
+      },
+      moscu: {
+        date: "14 de septiembre a 19 de octubre de 1812",
+        title: "Una capital sin nadie",
+        text: "Entra en una ciudad casi vacía, y esa noche empieza a arder. Durante cinco semanas espera una carta del zar que no llega. Cuando decide irse, el invierno está a la vuelta de la esquina.",
+        figure: ["35", "días esperando"],
+        doubt: "Se sigue discutiendo quién prendió el fuego. Muchos señalan al gobernador ruso.",
+      },
+      retirada: {
+        date: "19 de octubre a mediados de noviembre de 1812",
+        title: "Por el camino ya comido",
+        text: "Quiere volver por el sur, donde hay comida. En Maloyaroslávets los rusos le cierran el paso, y tiene que usar el mismo camino arrasado de la ida. Llega el frío, y los caballos sin herraduras de invierno se caen en el hielo.",
+        figure: ["−26 °C", "a mediados de noviembre, según Minard"],
+      },
+      berezina: {
+        date: "Finales de noviembre de 1812",
+        title: "Dos puentes en el hielo",
+        text: "El río Berézina no está helado del todo y el puente ha ardido. Los pontoneros levantan dos en el agua helada, y casi ninguno sobrevive. Pasa buena parte de los que aún pueden luchar. Miles de rezagados quedan en la otra orilla.",
+        figure: ["28.000", "de los 50.000 que se juntan aquí salen al otro lado, en el gráfico"],
+        doubt: "En francés, «une bérézina» todavía significa un desastre.",
+      },
+      despues: {
+        date: "Diciembre de 1812",
+        title: "Los que quedaron",
+        text: "Napoleón se adelanta en trineo hacia París. Los restos cruzan el Niemen a mediados de diciembre. Prusia y Austria toman nota y cambian de bando. Mira las dos líneas juntas: en el mismo punto, la ida es más de cuarenta veces más ancha que la vuelta.",
+        figure: ["1 de cada 42", "vuelve, según los números de Minard"],
+      },
+    },
+  },
+}

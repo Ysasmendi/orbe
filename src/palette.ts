@@ -77,6 +77,13 @@ export const plain = "#a9adb0"
 export const repeated = "#f8efcf"
 export const missed = "#0c1424"
 
+/** "Grandes campañas": the land and the roads of each side, what a stage
+ * adds to the map, and everybody else. */
+export const campaign = {
+  land: { own: "#eea999", foe: "#99c7eb", third: "#a3d3ab", fresh: "#eacb8f", rest: "#d8d2c2" },
+  line: { own: "#f3b19d", foe: "#a9cdf0", third: "#b4dcb4" },
+} as const
+
 /** The same colours for the style sheets, as var(--border-water) and so on. */
 export const paletteVariables: Record<string, string> = {
   ...Object.fromEntries(Object.entries(borderColors).map(([kind, color]) => ["--border-" + kind, color])),
@@ -84,4 +91,6 @@ export const paletteVariables: Record<string, string> = {
   "--past-focus-fill": past.focus.fill,
   "--present": present.line,
   "--repeated": repeated,
+  ...Object.fromEntries(Object.entries(campaign.land).map(([side, color]) => ["--land-" + side, color])),
+  ...Object.fromEntries(Object.entries(campaign.line).map(([side, color]) => ["--march-" + side, color])),
 }

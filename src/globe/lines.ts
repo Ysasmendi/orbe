@@ -21,6 +21,8 @@ import { drawVeil } from "./veil.ts"
 import { Veil } from "../invisible/veil.ts"
 import { drawMosaic } from "./mosaic.ts"
 import { Mosaic } from "../themes/mosaic.ts"
+import { drawMarch } from "./campaign.ts"
+import { March } from "../campaigns/march.ts"
 import { drawQuest } from "./questmap.ts"
 import type { Sketch } from "../quest/sketch.ts"
 import { drawFilm } from "../films/paint.ts"
@@ -42,7 +44,7 @@ export type BorderStyle = {
   cursor?: Position
   hotspot?: Discovery
   tracer?: Tracer
-  world?: Lab | Veil | Mosaic
+  world?: Lab | Veil | Mosaic | March
   machine?: Machine
   quest?: Sketch
   film?: Scenery
@@ -240,6 +242,7 @@ export class Boundaries {
       const project = (points: Point[]) => this.path(points, view, tiles, relief)
       const { world } = style
       if (world instanceof Veil) return drawVeil(ctx, view, tiles, project, relief, world)
+      if (world instanceof March) return drawMarch(ctx, view, tiles, project, relief, world)
       if (world instanceof Mosaic) return drawMosaic(ctx, view, tiles, project, relief, world)
       return drawWorld(ctx, view, tiles, project, relief, world)
     }

@@ -8,6 +8,7 @@ import type { TileCache } from "./tiles.ts"
 import { split } from "./worldmap.ts"
 
 type Project = (points: Point[]) => { path: Path2D }
+export type Box = { x: number; y: number; w: number; h: number }
 type Row = { text: string; size: number; gap: number; widths: number[]; shift: number }
 const FONT = "'Source Serif 4 Variable', Georgia, serif"
 const INK = "#1b2233"
@@ -41,6 +42,8 @@ export function drawMosaic(
   project: Project,
   relief: boolean,
   mosaic: Mosaic,
+  /** Room that other words need, and the names that must not draw the eye. */
+  { busy = [], quiet }: { busy?: Box[]; quiet?: (territory: number) => boolean } = {},
 ) {
   const { chart, sheet, shown: mode, selected, chosen } = mosaic.snapshot()
   if (!chart || !sheet || !mode) return
@@ -90,7 +93,7 @@ export function drawMosaic(
   for (const { territory, i } of names) {
     if (written >= 110) break
     const { spine, frame } = territory
-    const alpha = mosaic.reached(frame)
+    const alpha = mosaic.reached(frame) * (quiet?.(i) ? 0.45 : 1)
     if (!alpha) continue
     const dots = spine!.points.map(([lon, lat]) => dot({ lon, lat }))
     if (dots.some((p) => !p.visible || p.facing < 0.24)) continue
@@ -113,6 +116,12 @@ export function drawMosaic(
     const letters = rows.flatMap((row) => place(row, line))
     const cells = new Set(letters.map(({ x, y }) => Math.round(x / 15) + "," + Math.round(y / 13)))
     if ([...cells].some((c) => taken.has(c))) continue
+    if (
+      letters.some((l) =>
+        busy.some((b) => l.x > b.x - 7 && l.x < b.x + b.w + 7 && l.y > b.y - 7 && l.y < b.y + b.h + 7),
+      )
+    )
+      continue
     for (const c of cells) {
       const [x, y] = c.split(",").map(Number)
       for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) taken.add(x + dx + "," + (y + dy))
