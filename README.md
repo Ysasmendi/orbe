@@ -242,6 +242,7 @@ Al final del texto hay fuentes y enlaces entre relatos. Desde [el té de Boston]
 Abre [**Llévate Orbe**](https://orbe.jaimedelatorre.com/#sin-conexion) en **Explorar** o en **Ajustes del mapa** para añadirlo a la pantalla de inicio y usarlo sin conexión.
 
 - Lo que has visitado se guarda por sí solo y vuelve a abrirse sin red.
+- Puedes cambiar de idioma sin conexión y conservar el lugar que estabas viendo. Los nombres del mapa se guardan en ambos idiomas. Los relatos y las voces se descargan en el idioma elegido.
 - **El atlas entero** descarga todas las fronteras, los mapas históricos, los relatos y el relieve de los continentes. **Paisajes de cerca** añade el detalle de los viajes y los vuelos. **Música y voces** añade los instrumentos.
 - **Guardar una zona** conserva el relieve, el suelo y las imágenes de satélite alrededor del lugar que estás mirando. Requiere **Detalle en línea** y admite hasta doce zonas.
 - Al publicar una versión nueva, quien vuelve con conexión la recibe en esa misma visita. Si la red tarda más de un segundo y medio, se abre la copia guardada y Orbe avisa cuando la nueva está lista. Las descargas se ponen al día solas y solo traen los archivos que han cambiado.

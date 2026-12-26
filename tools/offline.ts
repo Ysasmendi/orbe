@@ -37,9 +37,14 @@ export function writeOffline(root: string) {
     all.update(path + hash)
     if (path.startsWith("assets/")) {
       if (!otherAlphabets.test(path)) shell.push(path)
-    } else if (path === "orbe.svg" || path.startsWith("app/")) shell.push(path)
-    else files[path] = [hash, data.length]
+    } else if (path === "atlas/en/names.json" || path === "orbe.svg" || path.startsWith("app/")) {
+      // Both entry pages must open the saved atlas. The English page needs
+      // its dictionary even if the first visit was in Spanish.
+      shell.push(path)
+    } else files[path] = [hash, data.length]
   }
+  // Moving a file between the shell and a pack also changes the worker.
+  all.update(JSON.stringify(shell))
   const version = all.digest("hex").slice(0, 12)
   for (const [page, text] of html) {
     if (!text.includes("</title>")) throw new Error(page + " has no title")

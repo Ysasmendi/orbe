@@ -156,9 +156,13 @@ test("later visits open on a host that shortens addresses", async ({ page, conte
     await opened(page)
     for (const address of ["en.html", "en"]) {
       await page.goto(site.address + address)
+      await opened(page)
       await expect(page.locator("html")).toHaveAttribute("lang", "en")
       await expect(page.getByRole("button", { name: "Explore" })).toBeVisible()
     }
+    await page.goto(site.address + "en#frontera/ESP-FRA")
+    await expect(page).toHaveTitle("Spain · France · Orbe")
+    await expect(page.locator(".details")).toContainText("Pyrenees")
   } finally {
     site.close()
   }
@@ -177,7 +181,9 @@ test("the whole atlas can be downloaded and opens places never visited", async (
     })
     expect(site.asked).toContain("/earth/globe-phone.webp")
     expect(site.asked).not.toContain("/earth/globe.webp")
-    expect(site.asked.some((path) => path.includes("/en/"))).toBe(false)
+    // The shell contains the names used at launch. No English content
+    // packs, layers or voice recordings should be fetched in Spanish.
+    expect(site.asked.filter((path) => path.includes("/en/"))).toEqual(["/atlas/en/names.json"])
 
     await context.setOffline(true)
     await expect(dialog).toContainText("Sin conexión")
