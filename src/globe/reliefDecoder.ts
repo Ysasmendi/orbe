@@ -1,14 +1,13 @@
 import WorkerModule from "./relief.worker.ts?worker&inline"
-import { reliefPixels } from "./relief.ts"
+import { preparePixels } from "./preparePixels.ts"
 import { readImage } from "./tiles.ts"
-import type { Pixels } from "./tiles.ts"
+import type { Pixels, TerrainMap } from "./tiles.ts"
 
-type Job = { bitmap: ImageBitmap; resolve: (pixels: Pixels) => void; reject: (error: unknown) => void }
-
-function decode(bitmap: ImageBitmap) {
-  const image = readImage(bitmap)
-  reliefPixels(image)
-  return image
+type Job = {
+  bitmap: ImageBitmap
+  map: TerrainMap
+  resolve: (pixels: Pixels) => void
+  reject: (error: unknown) => void
 }
 
 export class ReliefDecoder {
@@ -34,14 +33,23 @@ export class ReliefDecoder {
     }
   }
 
-  read = async (bitmap: ImageBitmap) => {
-    if (!this.worker) return decode(bitmap)
-    const image = readImage(bitmap)
+  read = async (bitmap: ImageBitmap, map: TerrainMap) => {
+    if (!this.worker) return preparePixels(readImage(bitmap), map)
     const id = this.counter++
     return new Promise<Pixels>((resolve, reject) => {
-      this.pending.set(id, { bitmap, resolve, reject })
+      this.pending.set(id, { bitmap, map, resolve, reject })
+      if (typeof OffscreenCanvas !== "undefined") {
+        try {
+          // Retain the original for recovery until the worker replies.
+          this.worker!.postMessage({ id, bitmap, map })
+          return
+        } catch {
+          // Some browsers support transferring but not cloning a bitmap.
+        }
+      }
       try {
-        this.worker!.postMessage({ id, image }, [image.rgba.buffer])
+        const image = readImage(bitmap)
+        this.worker!.postMessage({ id, image, map }, [image.rgba.buffer])
       } catch {
         this.fallback()
       }
@@ -53,9 +61,9 @@ export class ReliefDecoder {
   private fallback = () => {
     this.worker?.terminate()
     this.worker = undefined
-    for (const { bitmap, resolve, reject } of this.pending.values()) {
+    for (const { bitmap, map, resolve, reject } of this.pending.values()) {
       try {
-        resolve(decode(bitmap))
+        resolve(preparePixels(readImage(bitmap), map))
       } catch (error) {
         reject(error)
       }

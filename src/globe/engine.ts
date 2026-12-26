@@ -3,7 +3,7 @@ import { countryAt, types } from "../atlas.ts"
 import type { Areas, Atlas, Segment, Selection } from "../atlas.ts"
 import { clamp, smooth, wrap } from "../geo.ts"
 import type { Place, Position } from "../geo.ts"
-import { CameraRig, Projection } from "./camera.ts"
+import { CameraRig } from "./camera.ts"
 import type { Pixel, Pose } from "./camera.ts"
 import { TouchPair, Trackpad } from "./navigation.ts"
 import { CanvasRenderer } from "./fallback.ts"
@@ -88,6 +88,7 @@ export class Globe {
   expedition?: Expedition
   film?: Director
   private heading?: Pose
+  private openingLink = false
   private pilot?: Pilot
   private signs?: Signs
   private tracer?: Tracer
@@ -211,7 +212,8 @@ export class Globe {
       { signal },
     )
     const { tiles } = this.painter
-    this.relief = tiles.load().then(() => tiles.base?.height.data)
+    this.openingLink = this.hardware && !!location.hash
+    this.relief = tiles.load(this.openingLink).then(() => tiles.base?.height.data)
     this.relief.catch(() => {
       if (!this.destroyed)
         this.events.error(
@@ -481,6 +483,7 @@ export class Globe {
       h = this.node.clientHeight
     if (!w || !h) return
     this.rig.resize(w, h)
+    this.heading = undefined
     this.resizePending = true
     this.redraw()
   }
@@ -591,7 +594,10 @@ export class Globe {
     if (drifting) this.clock += elapsed
     const interval =
       painter.lowPower || strained ? (rig.pose.range < 2500 ? 1800 : 970) : rig.pose.range < 2500 ? 130 : 260
-    const drawWeather = drifting && this.hardware && now - this.lastDraw > interval
+    // Software rasterizers can take longer to draw one cloud frame than
+    // the entire weather interval. Leave time for input and tile decodes.
+    const weatherDelay = painter.lowPower ? Math.max(interval, this.frameCost * 3) : interval
+    const drawWeather = drifting && this.hardware && now - this.lastDraw > weatherDelay
     const view = rig.projection
     const updated = this.dirty
     const detail = this.lastMove || rig.flying || turning ? this.pacer.scale : 1
@@ -611,9 +617,9 @@ export class Globe {
         detail,
         refresh: this.dirty || moved,
         allowDownload:
-          !rig.flying &&
-          (!this.lastMove || rig.reducedMotion || !!following) &&
-          (!this.pointers.size || !!this.pilot),
+          (rig.readyForTiles(now) || !!following) &&
+          (!rig.flying || this.hardware) &&
+          ((!this.pointers.size && !this.gesture) || !!this.pilot),
         world: this.lab,
         past: this.past,
         cast: this.cast(),
@@ -698,10 +704,15 @@ export class Globe {
     this.events.hover()
   }
 
-  /** Fetch the next stop of a film before the camera gets there. */
+  /** A known landing takes precedence over the next stop of a film. */
   private prepare() {
     const { tiles } = this.painter
-    const next = this.film?.next()
+    const flight = this.rig.flying
+    // On a direct link to a valley, keep orbital maps off the connection.
+    // Night lights are the first global layer to come back, at 260 km.
+    const target = flight?.to ?? this.rig.pose
+    if (!this.openingLink && (target.range > 250 || Math.abs(target.lat) > 80)) tiles.prepareOrbit()
+    const next = flight ? { pose: flight.to, urgent: true } : this.film?.next()
     if (!next || !this.hardware) {
       tiles.ahead = undefined
       this.heading = undefined
@@ -709,12 +720,11 @@ export class Globe {
     }
     if (this.heading !== next.pose) {
       this.heading = next.pose
-      const { width, height, cx, cy } = this.rig.projection
-      const view = new Projection()
-      view.update(next.pose, width, height, cx - width / 2, cy - height / 2, tiles.elevation(next.pose))
+      const view = this.rig.destination(next.pose, this.layers.relief ? tiles.elevation(next.pose) : 0)
       tiles.ahead = { cells: visibleCells(view, false, this.layers.ultra), view, urgent: next.urgent }
     }
     tiles.ahead!.urgent = next.urgent
+    tiles.ahead!.landing = !!flight
   }
 
   private down = (e: PointerEvent) => {
@@ -1099,6 +1109,7 @@ export class Globe {
     if (this.pilot) return
     if (event.type === "gestureend" || this.pointers.size) {
       this.gesture = undefined
+      this.redraw()
       return
     }
     const e = event as MouseEvent & { scale: number; rotation: number }
@@ -1191,6 +1202,11 @@ export class Globe {
     this.rig.fly(place, tilt, bearing)
   }
 
+  linkOpened() {
+    this.openingLink = false
+    this.redraw()
+  }
+
   setAtlas(atlas: Atlas, areas: Areas) {
     this.areas = areas
     this.atlas = atlas
@@ -1200,6 +1216,12 @@ export class Globe {
   styleMap(style: BorderStyle, layers: Layers, sheet: boolean, spin: boolean) {
     this.style = style
     const resize = layers.ultra !== this.layers.ultra || layers.lite !== this.layers.lite
+    if (
+      this.rig.sheet !== sheet ||
+      this.layers.prominence !== layers.prominence ||
+      this.layers.relief !== layers.relief
+    )
+      this.heading = undefined
     if (this.layers !== layers || this.rig.sheet !== sheet) this.dirty = true
     this.layers = layers
     this.rig.projection.prominence = layers.prominence

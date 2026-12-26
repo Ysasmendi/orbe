@@ -61,6 +61,13 @@ test("the shared shadow texture spans the date line and occludes a trace from on
   const cells = [n - 1, 0].map((x) => ({ x, y: n / 2, z: 10, id: "10/" + x + "/512", cap: 0 }))
   assert.equal(field.rebuild(p, 128, cells, tiles), true)
   assert.equal(field.rebuild(p, 128, cells, tiles), false)
+  const expected = field.pixels.slice()
+  const outside = { ...cells[1], id: "10/80/512", x: 80 }
+  assert.equal(field.rebuild(p, 128, [...cells, outside], [...tiles, tile(80)]), false)
+  assert.equal(field.rebuild(p, 128, cells, [tiles[0], undefined]), true)
+  assert.notDeepEqual(field.pixels, expected)
+  assert.equal(field.rebuild(p, 128, cells, tiles), true)
+  assert.deepEqual(field.pixels, expected)
   const [a, , s] = field.crop(cells[0]),
     [b] = field.crop(cells[1])
   close(a + s, b)

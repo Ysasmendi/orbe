@@ -22,7 +22,7 @@ import {
   Vector4,
   WebGLRenderer,
 } from "three"
-import { terrainPixels } from "./terrain.ts"
+import { updateTerrainEdges } from "./terrain.ts"
 import elevationShader from "./elevation.glsl?raw"
 import { R, RAD, fromWorld, smooth, unit } from "../geo.ts"
 import type { Vector } from "../geo.ts"
@@ -34,7 +34,7 @@ import { ReliefDecoder } from "./reliefDecoder.ts"
 import { visibleCells, transitionEdges, skirtEdges } from "./quadtree.ts"
 import type { Raster } from "./tiles.ts"
 import type { Cell } from "./quadtree.ts"
-import { coverWeights, textureGrain } from "./cover.ts"
+import { textureGrain } from "./cover.ts"
 import { ShadowField, vaporVolume } from "./lighting.ts"
 import { Firmament } from "./firmament.ts"
 import type { Heavens } from "../sky/heavens.ts"
@@ -46,6 +46,7 @@ import regionalShader from "./regional.glsl?raw"
 import centuriesShader from "./centuries.glsl?raw"
 import closeShader from "./closeup.glsl?raw"
 import { canopySurface, rockSurface } from "./ground.ts"
+import GroundWorker from "./ground.worker.ts?worker&inline"
 import fragmentShader from "./terrain.frag.glsl?raw"
 import atmosphereShader from "./atmosphere.frag.glsl?raw"
 import type { Sheet, Veil } from "../time/sheet.ts"
@@ -166,6 +167,9 @@ export class GlobeRenderer implements Painter {
   private visible: Cell[] = []
   private worldPixels?: Uint8Array
   private canopy = this.empty
+  private groundWorker?: Worker
+  private asyncGround: boolean
+  private redraw: () => void
   private worldPlates: [Texture, Texture] = [this.empty, this.empty]
   private pastSheets = new Map<Sheet, Texture>()
   private scenery?: Scenery
@@ -241,6 +245,8 @@ export class GlobeRenderer implements Painter {
     // Still-image exports have no frame budget. Use the same mesh density
     // as a hardware-accelerated browser even on a headless build machine.
     this.lowPower = !still && /swiftshader|llvmpipe|software/i.test(driver)
+    this.asyncGround = !still
+    this.redraw = redraw
     this.tiles = new TileCache(redraw, (r) => {
       this.textures.get(r)?.dispose()
       this.textures.delete(r)
@@ -404,11 +410,42 @@ export class GlobeRenderer implements Painter {
     p.plot.value.set((x * step) % 64, (y * step) % 64, step)
   }
 
-  // Half a megabyte of texture that only a close view needs.
-  private groundTextures() {
-    if (this.shared.rockMap.value !== this.empty) return
+  // Start during the approach. Still-image exports need the pixels on
+  // the first frame, as do browsers that cannot run an inline worker.
+  private groundTextures(close: boolean) {
+    if (this.canopy !== this.empty || this.groundWorker) return
     const size = this.lowPower ? 128 : 512
-    const [rock, canopy] = [rockSurface(size), canopySurface(size)].map((pixels) => {
+    if (this.asyncGround) {
+      try {
+        const worker = (this.groundWorker = new GroundWorker())
+        const stop = () => {
+          worker.terminate()
+          this.groundWorker = undefined
+          this.asyncGround = false
+          this.redraw()
+        }
+        worker.onmessage = ({ data }) => {
+          this.installGround(size, data.rock, data.canopy)
+          stop()
+        }
+        worker.onerror = (error) => {
+          error.preventDefault()
+          stop()
+        }
+        worker.onmessageerror = stop
+        worker.postMessage(size)
+        return
+      } catch {
+        this.groundWorker?.terminate()
+        this.groundWorker = undefined
+        this.asyncGround = false
+      }
+    }
+    if (close) this.installGround(size, rockSurface(size), canopySurface(size))
+  }
+
+  private installGround(size: number, stone: Uint8Array, trees: Uint8Array) {
+    const [rock, canopy] = [stone, trees].map((pixels) => {
       const t = new DataTexture(pixels, size, size)
       t.wrapS = t.wrapT = RepeatWrapping
       t.magFilter = LinearFilter
@@ -426,7 +463,7 @@ export class GlobeRenderer implements Painter {
     const existing = this.textures.get(r)
     if (existing) return existing
     const { w, h } = r.data!
-    const t = new DataTexture(coverWeights(r.data!), w, h)
+    const t = new DataTexture(r.data!.packed!, w, h)
     t.magFilter = LinearFilter
     t.minFilter = LinearMipmapLinearFilter
     t.generateMipmaps = true
@@ -437,11 +474,25 @@ export class GlobeRenderer implements Painter {
 
   private terrainTexture(r: Raster, cell: Pick<Cell, "x" | "y" | "z">) {
     const existing = this.textures.get(r)
+    const revision = this.tiles.demRevision
+    if (existing?.userData.revision === revision) return existing
     const { w, h } = r.data!
     const { mask, samples } = this.tiles.neighbours(cell.x, cell.y, cell.z, r.data!)
-    if (existing?.userData.mask === mask) return existing
-    existing?.dispose()
-    const result = new DataTexture(terrainPixels(r.data!, cell.y, cell.z, samples), w + 2, h + 2)
+    if (existing instanceof DataTexture) {
+      existing.userData.revision = revision
+      if (existing.userData.mask !== mask) {
+        updateTerrainEdges(existing.image.data as Uint8Array, r.data!, cell.y, cell.z, samples)
+        existing.userData.mask = mask
+        existing.needsUpdate = true
+      }
+      return existing
+    }
+    const pixels = r.data!.packed!
+    // The worker has already filled the gutters with edge samples. The
+    // centre bit in the mask is the tile itself.
+    if (mask & ~(1 << 4)) updateTerrainEdges(pixels, r.data!, cell.y, cell.z, samples)
+    const result = new DataTexture(pixels, w + 2, h + 2)
+    result.userData.revision = revision
     result.userData.mask = mask
     result.minFilter = result.magFilter = LinearFilter
     result.needsUpdate = true
@@ -533,7 +584,11 @@ export class GlobeRenderer implements Painter {
     camera.updateProjectionMatrix()
     this.halo.visible = view.seesSky
     if (moving || refresh || this.visible.length === 0)
-      this.visible = visibleCells(view, active && range >= 2300, layers.ultra)
+      this.visible = visibleCells(
+        view,
+        active && range >= 2300 && (!allowDownload || !!this.tiles.ahead?.landing),
+        layers.ultra,
+      )
     this.tiles.detail = layers.detail && layers.relief
     this.tiles.relief = layers.relief
     this.tiles.natural = layers.natural
@@ -580,11 +635,10 @@ export class GlobeRenderer implements Painter {
     u.lens.value = view.lens
     u.distanceToTarget.value = range
     u.contours.value = layers.contours
-    if (range < 60) {
-      this.groundTextures()
-      u.nightMap.value = this.canopy
-    }
-    u.crags.value = layers.relief ? 1 - smooth(24, 60, range) : 0
+    if (layers.relief && (range < 60 || (this.tiles.ahead?.view.range ?? Infinity) < 60))
+      this.groundTextures(range < 60)
+    if (range < 60) u.nightMap.value = this.canopy
+    u.crags.value = layers.relief && this.canopy !== this.empty ? 1 - smooth(24, 60, range) : 0
     const terrain = new Set<string>(),
       vegetation = new Set<string>(),
       satellite = new Set<string>()
@@ -727,6 +781,7 @@ export class GlobeRenderer implements Painter {
     this.wear()
     this.scenery?.dispose()
     this.tiles.dispose()
+    this.groundWorker?.terminate()
     this.decoder.dispose()
     this.pool.forEach((m) => m.material.dispose())
     this.grids.forEach((g) => g.dispose())

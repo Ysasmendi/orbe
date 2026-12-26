@@ -1,7 +1,7 @@
 import { angular, fromWorld, R, RAD, toWorld } from "../geo.ts"
 import type { Position } from "../geo.ts"
 import type { Projection } from "./camera.ts"
-import { download, planet, roomForDetail } from "../device.ts"
+import { download, phone, planet, roomForDetail } from "../device.ts"
 import { ancestor, tileId } from "./quadtree.ts"
 import { RegionalMesh, heightSample } from "./relief.ts"
 import { terrainElevation } from "./terrain.ts"
@@ -44,7 +44,8 @@ export function nearbySummit(target: Position, range: number) {
   return nearest
 }
 
-export type Pixels = { w: number; h: number; rgba: Uint8ClampedArray }
+export type Pixels = { w: number; h: number; rgba: Uint8ClampedArray; packed?: Uint8Array }
+export type TerrainMap = "regional" | "cover" | { row: number; zoom: number }
 export type Raster = { bitmap: ImageBitmap; data?: Pixels }
 export type Surface = { color?: Raster; height: Raster; remote: boolean; id: string }
 type JobType = "local" | "dem" | "cover" | "optical"
@@ -122,13 +123,14 @@ export function readImage(bitmap: ImageBitmap, limit = Infinity): Pixels {
   return { w, h, rgba: ctx.getImageData(0, 0, w, h).data }
 }
 
-type HeightReader = (bitmap: ImageBitmap) => Promise<Pixels>
+type HeightReader = (bitmap: ImageBitmap, map: TerrainMap) => Promise<Pixels>
 
 export async function raster(
   url: string,
   signal: AbortSignal,
   read: boolean | HeightReader = false,
   priority: RequestPriority = "auto",
+  map: TerrainMap = "regional",
 ): Promise<Raster> {
   const init: RequestInit = { signal, priority, credentials: "same-origin", referrerPolicy: "no-referrer" }
   let blob: Blob
@@ -145,7 +147,7 @@ export async function raster(
   }
   if (typeof read !== "function") return { bitmap, data: read ? readImage(bitmap) : undefined }
   try {
-    const data = await read(bitmap)
+    const data = await read(bitmap, map)
     signal.throwIfAborted()
     return { bitmap, data }
   } finally {
@@ -192,6 +194,8 @@ export class TileCache {
   private highLevel = 5
   /** Grows with every tile that arrives. */
   revision = 0
+  /** Neighbour samples can also change when a cached DEM is evicted. */
+  demRevision = 0
   private invalidate: () => void
   private release: (r: Raster) => void
   private budget = { tiles: 194, pixels: 32 * 1024 ** 2 }
@@ -253,7 +257,7 @@ export class TileCache {
     const controller = new AbortController()
     this.summitRequest = { place, controller }
     const timeout = setTimeout(() => controller.abort("timeout"), 16000)
-    raster("./earth/details/" + place.id + ".webp", controller.signal)
+    raster("./earth/details/" + place.id + ".webp", controller.signal, false, "low")
       .then((bitmap) => {
         if (this.life.signal.aborted || this.summitRequest?.controller !== controller) {
           this.release(bitmap)
@@ -272,16 +276,38 @@ export class TileCache {
       })
   }
 
-  async load() {
+  private refining = false
+
+  async load(deferOrbit = false) {
     const signal = this.life.signal
-    const [color, height] = await Promise.all([
-      raster(planet("preview"), signal),
-      raster("./earth/height.webp", signal, this.readHeight),
-    ])
+    const [color, height] = await this.pair(planet("preview"), "./earth/height.webp", signal)
     if (signal.aborted) return
     this.base = { id: "base", color, height, remote: false }
     this.invalidate()
-    void roomForDetail.then(() => this.refine(color, signal))
+    if (!deferOrbit) this.prepareOrbit()
+  }
+
+  // A cancellation can catch just one half of a regional tile. Release
+  // the other bitmap even if its download finished before the abort.
+  private async pair(color: string, height: string, signal: AbortSignal) {
+    const [a, b] = await Promise.allSettled([raster(color, signal), raster(height, signal, this.readHeight)])
+    if (a.status === "fulfilled" && b.status === "fulfilled" && !signal.aborted)
+      return [a.value, b.value] as const
+    if (a.status === "fulfilled") this.release(a.value)
+    if (b.status === "fulfilled") this.release(b.value)
+    if (a.status === "rejected") throw a.reason
+    if (b.status === "rejected") throw b.reason
+    throw signal.reason
+  }
+
+  prepareOrbit() {
+    if (this.refining || !this.base) return
+    this.refining = true
+    const color = this.base.color!
+    const { signal } = this.life
+    void roomForDetail.then(() => {
+      if (!signal.aborted) this.refine(color, signal)
+    })
   }
 
   private refine(color: Raster, signal: AbortSignal) {
@@ -321,6 +347,7 @@ export class TileCache {
       return
     }
     if (t.color) this.release(t.color)
+    if (t.remote) this.demRevision++
     this.release(t.height)
   }
 
@@ -339,17 +366,24 @@ export class TileCache {
     this.cache.clear()
   }
 
-  /** The place where a film will arrive next. Its tiles wait behind those on
-   * the screen, or go first while the camera is already on its way. */
-  ahead?: { cells: Cell[]; view: Projection; urgent: boolean }
+  /** A film's next shot or a flight's landing. During a flight use existing
+   * coverage along the way and reserve the network for the destination. */
+  ahead?: { cells: Cell[]; view: Projection; urgent: boolean; landing?: boolean }
 
   plan(cells: Cell[], view: Projection, allowDownload: boolean) {
     const now = performance.now()
     const wants = new Map<string, Request>()
     this.highLevel = 5
     for (const [id, expiry] of this.failed) if (expiry < now) this.failed.delete(id)
-    this.focus(this.relief && this.natural ? nearbySummit(view.origin, view.range) : undefined, allowDownload)
+    const { ahead } = this
+    const target = ahead?.landing ? ahead.view : view
+    this.focus(
+      this.relief && this.natural ? nearbySummit(target.origin, target.range) : undefined,
+      allowDownload,
+    )
+    let residentOnly = false
     const put = (id: string, priority: number, type: JobType) => {
+      if (residentOnly && !this.cache.has(id)) return
       const key = type === "cover" || type === "optical" ? id.slice(type.length + 1) : id
       const bundled =
         type !== "local" && guides[type].has(key)
@@ -365,30 +399,39 @@ export class TileCache {
       let start = cell.z - (type === "cover" ? 1 : 0)
       const prefix = type === "dem" ? "" : type + "/"
       while (start > 7 && this.voids.has(prefix + ancestor(cell, start))) start--
-      const id = prefix + ancestor(cell, start)
+      const child = ancestor(cell, start)
+      const id = prefix + child
       put(id, priority, type)
       if (this.cache.has(id)) return
+      // A guaranteed local child doesn't need a second download for its
+      // parent. Keep a resident fallback and fetch one if the child fails.
+      const fallback = !guides[type].has(child) || this.failed.has(id)
       for (let z = start - 1; z >= 7; z--) {
         const key = ancestor(cell, z)
-        if (this.cache.has(prefix + key) || guides[type].has(key)) {
+        if (
+          this.cache.has(prefix + key) ||
+          (fallback && guides[type].has(key) && !this.failed.has(prefix + key))
+        ) {
           put(prefix + key, priority * 0.73, type)
           break
         }
       }
     }
     const include = (cells: Cell[], view: Projection, delay = 0, shown = false) => {
+      const centre = toWorld(view.origin)
       for (const cell of cells) {
         if (cell.z < 5 || cell.cap !== 0) continue
         const { x, y, z } = cell
         const n = 2 ** z
         const { lon, lat } = fromWorld((x + 0.5) / n, (y + 0.5) / n)
-        const pixel = view.project(lon, lat)
-        const distance = delay + Math.hypot(pixel.x - view.cx, pixel.y - view.cy)
+        const pixel = view.project(lon, lat, view.targetZ)
+        const central = x === Math.floor(centre.x * n) && y === Math.floor(centre.y * n)
+        const distance = delay + (central ? 0 : Math.hypot(pixel.x - view.cx, pixel.y - view.cy))
         put(ancestor(cell, 5), distance * 0.2, "local")
         if (z >= 7 && this.relief && view.range < 2300) {
           const radius = ((R * 2 * Math.PI) / n) * Math.cos(lat * RAD) * 0.75
           if (angular(view.origin, { lon, lat }) * R > view.range * (view.seated ? 7 : 2.6) + radius) continue
-          request(cell, distance + 260, "dem")
+          request(cell, distance + (central ? 1 : 260), "dem")
           if (z >= 8 && view.range < 900 && lat > -60 && lat < 84) {
             request(cell, distance + 366, "cover")
             if (this.natural && view.range < 760 && Math.abs(lat) < 82)
@@ -398,9 +441,9 @@ export class TileCache {
         }
       }
     }
-    const { ahead } = this
-    include(cells, view, ahead?.urgent ? 4000 : 0, true)
     if (ahead) include(ahead.cells, ahead.view, ahead.urgent ? 0 : 4000)
+    residentOnly = !!ahead?.landing
+    include(cells, view, ahead?.urgent ? 4000 : 0, true)
     const ordered = Array.from(wants.values())
       .sort((a, b) => a.priority - b.priority)
       .slice(0, this.budget.tiles)
@@ -411,7 +454,10 @@ export class TileCache {
       if (cached) {
         this.cache.delete(item.id)
         this.cache.set(item.id, cached)
-      } else if (!this.requests.has(item.id) && (this.failed.get(item.id) ?? 0) <= now) {
+      } else if (
+        this.requests.get(item.id)?.signal.aborted !== false &&
+        (this.failed.get(item.id) ?? 0) <= now
+      ) {
         this.pending.push(item)
       }
     }
@@ -429,45 +475,56 @@ export class TileCache {
   }
 
   private pump() {
-    while (this.pending.length > 0 && this.requests.size < 6 && !this.life.signal.aborted) {
+    // Keep headroom for same-origin tiles when several external services
+    // are slow. Preserve the smaller mobile pool and per-provider limits.
+    while (this.pending.length > 0 && this.requests.size < (phone ? 6 : 9) && !this.life.signal.aborted) {
       const i = this.pending.findIndex(
-        (q) => q.type === "local" || q.bundled || this.loading[q.type] < (q.type === "dem" ? 4 : 2),
+        (q) =>
+          !this.requests.has(q.id) &&
+          (q.type === "local" || q.bundled || this.loading[q.type] < (q.type === "dem" ? 4 : 2)),
       )
       if (i < 0) break
       const { id, type, bundled } = this.pending.splice(i, 1)[0]
-      if (this.requests.has(id) || this.cache.has(id)) continue
+      if (this.cache.has(id)) continue
       if (!bundled && type !== "local" && this.retryAfter[type] > performance.now()) continue
       if (type !== "local" && !bundled) this.loading[type]++
       const controller = new AbortController()
       this.requests.set(id, controller)
       const signal = controller.signal
-      const [, x, y] = id.split("/")
+      const [z, x, y] = id.split("/")
       const url = "./earth/tiles/" + x + "-" + y
       const timeout = setTimeout(() => controller.abort("timeout"), 12000)
       const request: Promise<Tile> =
         type === "optical"
           ? raster(bundled ?? opticalUrl(id.slice(8)), signal).then((optical) => ({ optical, id }))
           : type === "cover"
-            ? raster(bundled ?? coverUrl(id.slice(6)), signal, true).then((cover) => ({ cover, id }))
+            ? raster(bundled ?? coverUrl(id.slice(6)), signal, this.readHeight, "auto", "cover").then(
+                (cover) => ({ cover, id }),
+              )
             : type === "dem"
-              ? raster(bundled ?? demUrl(id), signal, true).then((height) => {
-                  if (!bundled && hasVoid(height.data!, Number(id.split("/")[0]))) {
-                    height.bitmap.close()
-                    throw new VoidTile()
-                  }
-                  return { height, id, remote: true }
-                })
-              : Promise.all([
-                  raster(url + ".webp", signal),
-                  raster(url + "-h.webp", signal, this.readHeight),
-                ]).then(([color, height]) => ({ color, height, id, remote: false }))
+              ? raster(bundled ?? demUrl(id), signal, this.readHeight, "auto", { row: +y, zoom: +z }).then(
+                  (height) => {
+                    if (!bundled && hasVoid(height.data!, +z)) {
+                      height.bitmap.close()
+                      throw new VoidTile()
+                    }
+                    return { height, id, remote: true }
+                  },
+                )
+              : this.pair(url + ".webp", url + "-h.webp", signal).then(([color, height]) => ({
+                  color,
+                  height,
+                  id,
+                  remote: false,
+                }))
       request
         .then((tile) => {
-          if (this.life.signal.aborted) {
+          if (this.life.signal.aborted || signal.aborted) {
             this.drop(tile)
             return
           }
           this.cache.set(id, tile)
+          if (type === "dem") this.demRevision++
           this.revision++
           this.settleSoon()
           if (!bundled && type !== "local") {
@@ -486,6 +543,7 @@ export class TileCache {
           }
           if (signal.aborted && signal.reason !== "timeout") return
           this.failed.set(id, performance.now() + 45000)
+          if (type === "local") this.prepareOrbit()
           if (!bundled && type !== "local" && ++this.errors[type] >= 5)
             this.retryAfter[type] = performance.now() + 45000
           this.invalidate()
@@ -543,7 +601,7 @@ export class TileCache {
       const id = "cover/" + ancestor(cell, z)
       if (!this.wanted.has(id)) continue
       const t = this.cache.get(id)
-      if (t && "cover" in t && t.cover.bitmap.width > 1) return { raster: t.cover, z }
+      if (t && "cover" in t && t.cover.data!.w > 1) return { raster: t.cover, z }
     }
   }
 

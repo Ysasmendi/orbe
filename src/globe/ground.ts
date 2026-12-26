@@ -19,10 +19,13 @@ const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10)
 /** Periodic gradient noise, between about -1 and 1. */
 function layer(size: number, cells: number, seed: number) {
   const angles = noise(seed, cells * cells).map((v) => v * Math.PI * 2)
+  // Every pixel samples four corners, but the direction at each corner is fixed.
+  const east = Float64Array.from(angles, Math.cos)
+  const north = Float64Array.from(angles, Math.sin)
   const result = new Float32Array(size * size)
   const at = (i: number, j: number, x: number, y: number) => {
-    const a = angles[((j + cells) % cells) * cells + ((i + cells) % cells)]
-    return Math.cos(a) * x + Math.sin(a) * y
+    const k = ((j + cells) % cells) * cells + ((i + cells) % cells)
+    return east[k] * x + north[k] * y
   }
   for (let y = 0; y < size; y++) {
     const v = (y * cells) / size,
@@ -94,13 +97,15 @@ export function rockSurface(size: number) {
         for (let b = Math.floor(v) - 1; b <= v + 1; b++)
           for (let a = Math.floor(u) - 1; a <= u + 1; a++) {
             const k = 2 * (((b + across) % across) * across + ((a + across) % across))
-            const d = Math.hypot(a + jitter[k] - u, b + jitter[k + 1] - v)
+            const dx = a + jitter[k] - u,
+              dy = b + jitter[k + 1] - v
+            const d = dx * dx + dy * dy
             if (d < first) {
               second = first
               first = d
             } else second = Math.min(second, d)
           }
-        const joint = Math.max(0, 1 - (second - first) / 0.13)
+        const joint = Math.max(0, 1 - (Math.sqrt(second) - Math.sqrt(first)) / 0.13)
         cracks[i] = Math.max(cracks[i], share * joint * Math.min(1, Math.max(0, sound[i] * 2.4 + 0.25)))
       }
   }
@@ -121,14 +126,16 @@ export function canopySurface(size: number, across = 16) {
         for (let i = Math.floor(u) - 1; i <= u + 1; i++) {
           const k = 3 * (((j + across) % across) * across + ((i + across) % across))
           const radius = 0.72 + 0.5 * jitter[k + 2]
-          const d = Math.hypot(i + 0.15 + 0.7 * jitter[k] - u, j + 0.15 + 0.7 * jitter[k + 1] - v) / radius
+          const dx = i + 0.15 + 0.7 * jitter[k] - u,
+            dy = j + 0.15 + 0.7 * jitter[k + 1] - v
+          const d = (dx * dx + dy * dy) / (radius * radius)
           if (d < best) {
             best = d
             id = jitter[k + 2]
           }
         }
       const i = y * size + x
-      height[i] = Math.sqrt(Math.max(0, 1 - best * best * 1.15))
+      height[i] = Math.sqrt(Math.max(0, 1 - best * 1.15))
       crown[i] = id
     }
   return pack(size, height, crown, 1.5)

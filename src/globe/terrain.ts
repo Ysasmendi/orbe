@@ -3,6 +3,10 @@ import type { Pixels } from "./tiles.ts"
 
 export type Neighbours = (Pixels | undefined)[]
 
+function metres(rgba: Uint8ClampedArray, i: number) {
+  return rgba[i] * 256 + rgba[i + 1] + rgba[i + 2] / 256
+}
+
 // Decode before interpolating. In particular 0x9fff and 0xa000 are just
 // one metre apart. The camera, line overlay and GPU share this extension
 // of the pixel lattice into the neighbouring tiles.
@@ -15,7 +19,7 @@ function terrainSample(data: Pixels, x: number, y: number, neighbours?: Neighbou
   const sy = tile ? y - dy * h : clamp(y, 0, h - 1)
   const rgba = (tile ?? data).rgba
   const i = (sy * w + sx) * 4
-  return rgba[i] * 256 + rgba[i + 1] + rgba[i + 2] / 256
+  return metres(rgba, i)
 }
 
 export function terrainElevation(data: Pixels, u: number, v: number, neighbours?: Neighbours) {
@@ -30,36 +34,66 @@ export function terrainElevation(data: Pixels, u: number, v: number, neighbours?
   return clamp((row(j) * (1 - ty) + row(j + 1) * ty - 32768) * 0.001, 0, 9)
 }
 
-// The DEM gives heights at pixel centres. Extend it on all four sides by
-// one sample so two patches evaluate their common edge at the *same* point.
-// The extra sample on either side of the gutter is for central differences.
-export function terrainPixels(data: Pixels, row: number, zoom: number, neighbours: Neighbours) {
-  const { w, h } = data
-  const stride = w + 4
-  const heights = new Float32Array(stride * (h + 4))
-  for (let y = -2; y < h + 2; y++) {
-    const base = (y + 2) * stride + 2
-    for (let x = -2; x < w + 2; x++) {
-      heights[base + x] = terrainSample(data, x, y, neighbours)
-    }
-  }
+function encode(packed: Uint8Array, i: number, z: number, dx: number, dy: number, step: number) {
+  const height = Math.min(65535, Math.round(z))
+  packed[i] = height >> 8
+  packed[i + 1] = height & 255
+  packed[i + 2] = clamp(Math.round((dx / step) * 74) + 128, 0, 255)
+  packed[i + 3] = clamp(Math.round((dy / step) * 74) + 128, 0, 255)
+}
 
-  const packed = new Uint8Array((w + 2) * (h + 2) * 4)
-  const spacing = (2 * Math.PI * R * 1000) / (w * 2 ** zoom)
+// Width of a central difference, in metres at the latitude of this row.
+function stepAt(y: number, row: number, n: number, spacing: number, h: number) {
+  const { lat } = fromWorld(0, (row + (y + 0.5) / h) / n)
+  return 2 * spacing * Math.cos(lat * RAD)
+}
+
+// The one-pixel gutter and the slopes one pixel inside it are the only
+// samples that can depend on a neighbour. Rewrite both when it arrives
+// or leaves the cache, keeping the interior and its GPU texture alive.
+export function updateTerrainEdges(
+  packed: Uint8Array,
+  data: Pixels,
+  row: number,
+  zoom: number,
+  neighbours: Neighbours,
+) {
+  const { w, h } = data
+  const n = 2 ** zoom
+  const spacing = (2 * Math.PI * R * 1000) / (w * n)
+  const at = (x: number, y: number) => terrainSample(data, x, y, neighbours)
   for (let y = -1; y <= h; y++) {
-    const { lat } = fromWorld(0, (row + (y + 0.5) / h) / 2 ** zoom)
-    const step = spacing * Math.cos(lat * RAD)
-    for (let x = -1; x <= w; x++) {
-      const i = (y + 2) * stride + x + 2
-      const j = ((y + 1) * (w + 2) + x + 1) * 4
-      const height = Math.min(65535, Math.round(heights[i]))
-      const dx = (heights[i + 1] - heights[i - 1]) / (2 * step)
-      const dy = (heights[i + stride] - heights[i - stride]) / (2 * step)
-      packed[j] = height >> 8
-      packed[j + 1] = height & 255
-      packed[j + 2] = clamp(Math.round(dx * 74) + 128, 0, 255)
-      packed[j + 3] = clamp(Math.round(dy * 74) + 128, 0, 255)
+    const step = stepAt(y, row, n, spacing, h)
+    const write = (x: number) => {
+      const i = ((y + 1) * (w + 2) + x + 1) * 4
+      encode(packed, i, at(x, y), at(x + 1, y) - at(x - 1, y), at(x, y + 1) - at(x, y - 1), step)
+    }
+    if (y <= 0 || y >= h - 1) {
+      for (let x = -1; x <= w; x++) write(x)
+    } else {
+      write(-1)
+      write(0)
+      write(w - 1)
+      write(w)
     }
   }
+}
+
+export function terrainPixels(data: Pixels, row: number, zoom: number, neighbours: Neighbours) {
+  const { w, h, rgba } = data
+  const packed = new Uint8Array((w + 2) * (h + 2) * 4)
+  const n = 2 ** zoom
+  const spacing = (2 * Math.PI * R * 1000) / (w * n)
+  for (let y = 1; y < h - 1; y++) {
+    const step = stepAt(y, row, n, spacing, h)
+    for (let x = 1; x < w - 1; x++) {
+      const i = (y * w + x) * 4
+      const j = ((y + 1) * (w + 2) + x + 1) * 4
+      const dx = metres(rgba, i + 4) - metres(rgba, i - 4)
+      const dy = metres(rgba, i + 4 * w) - metres(rgba, i - 4 * w)
+      encode(packed, j, metres(rgba, i), dx, dy, step)
+    }
+  }
+  updateTerrainEdges(packed, data, row, zoom, neighbours)
   return packed
 }

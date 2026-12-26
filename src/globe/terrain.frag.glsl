@@ -303,7 +303,7 @@ void main() {
       kind=vec4(material.rgb,frozen)*amount;
     }
     float hollow=0.;
-    if(dist<34. && !interactive){
+    if(dist<34. && !interactive && crags>0.){
       Ground ground=closeUp(color,reliefNormal,normal,kind.rgb,max(kind.a,ice*(1.-kind.a)*.6),rock,
                             smoothstep(-.02,.12,color.r-color.g),east,north,depth,dist);
       color=ground.color;

@@ -102,6 +102,41 @@ test("held controls stop on the last rendered frame even after a slow terrain dr
   }
 })
 
+test("a landing predicts the final framing and automatic ground changes keep the loader running", () => {
+  for (const [w, h] of [
+    [1440, 900],
+    [390, 844],
+  ]) {
+    const rig = new CameraRig()
+    rig.resize(w, h)
+    rig.sheet = true
+    rig.projection.prominence = 0.6
+    const pose = { lon: 9, lat: 46, range: 300, bearing: 25, tilt: 50 }
+    rig.move(pose, 500)
+    const view = rig.destination(pose, 2.45)
+    const start = rig.flying!.start
+    assert.ok(rig.readyForTiles(start))
+    rig.tick(start + 500, 60)
+    rig.setTerrainElevation(2.45)
+    for (let i = 1; i <= 38; i++) {
+      rig.tick(start + 500 + i * 50, 50)
+      assert.ok(rig.readyForTiles(start + 500 + i * 50))
+    }
+    assert.deepEqual(view.eye, rig.projection.eye)
+    assert.equal(view.cx, rig.projection.cx)
+    assert.equal(view.cy, rig.projection.cy)
+    rig.zoomBy(0.25)
+    const now = performance.now()
+    assert.equal(rig.readyForTiles(now), false)
+    for (let i = 1; i <= 5; i++) rig.tick(now + i * 90, 90)
+    assert.ok(rig.readyForTiles(now + 450))
+    const release = rig.hold(() => {}, now + 450)
+    assert.equal(rig.readyForTiles(now + 500), false)
+    release()
+    assert.ok(rig.readyForTiles(now + 500))
+  }
+})
+
 test("panoramas cover the focal mountain ranges, retain detailed northern relief and invert camera rays", () => {
   const proj = new Projection()
   for (const [w, h] of [

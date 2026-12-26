@@ -1768,6 +1768,7 @@ export default function App() {
     if (!atlas) return
     const handle = () => followLink()
     if (location.hash) handle()
+    map.current?.linkOpened()
     window.addEventListener("hashchange", handle)
     return () => window.removeEventListener("hashchange", handle)
   }, [atlas])

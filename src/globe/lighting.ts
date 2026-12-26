@@ -34,7 +34,7 @@ export class ShadowField {
   private left = 0
   private top = 0
   private scale = 0
-  private signature = ""
+  private sources = new Map<string, number>()
   private bitmaps = new WeakMap<Raster, number>()
   private serial = 0
   span = 0
@@ -100,32 +100,48 @@ export class ShadowField {
     const n = 2 ** level
     const left = Math.round(x * n) - 4,
       top = Math.round(y * n) - 4
-    let key = level + ":" + left + ":" + top
-    let have = false
-    for (let i = 0; i < cells.length; i++) {
-      const tile = tiles[i]
-      if (tile) {
-        key += "|" + cells[i].id + "-" + this.identity(tile.height)
-        have = true
-      }
-    }
-    if (!have) {
-      this.span = 0
-      this.signature = ""
-      return false
-    }
-    if (key === this.signature) return false
-    this.signature = key
+    // The quadtree partitions the surface. While tiles arrive into the
+    // same window, only new rectangles need filling. A cell leaving or
+    // changing level can uncover old pixels and requires a clean field.
+    let reset = this.scale !== n || this.left !== left || this.top !== top
     this.scale = n
     this.left = left
     this.top = top
-    this.span = (8 * 2 * Math.PI * R) / n
-    this.pixels.fill(0)
+    const sources = new Map<string, number>()
     const size = this.size
+    let changed = false
+    for (let i = 0; i < cells.length; i++) {
+      const tile = tiles[i]
+      if (!tile) continue
+      const cell = cells[i]
+      const [u, v, s] = this.crop(cell)
+      if (u >= 1 || v >= 1 || u + s <= 0 || v + s <= 0) continue
+      const id = this.identity(tile.height)
+      sources.set(cell.id, id)
+      if (this.sources.get(cell.id) !== id) changed = true
+    }
+    if (!sources.size) {
+      this.span = 0
+      this.sources.clear()
+      return false
+    }
+    const previous = this.sources
+    if (!reset) {
+      for (const id of previous.keys())
+        if (!sources.has(id)) {
+          reset = true
+          break
+        }
+    }
+    if (!reset && !changed) return false
+    this.sources = sources
+    this.span = (8 * 2 * Math.PI * R) / n
+    if (reset || !previous.size) this.pixels.fill(0)
     for (let i = 0; i < cells.length; i++) {
       const source = tiles[i]
       if (!source) continue
       const cell = cells[i]
+      if (!sources.has(cell.id) || (!reset && previous.get(cell.id) === sources.get(cell.id))) continue
       const [u, v, s] = this.crop(cell)
       const x0 = Math.round(u * size),
         y0 = Math.round(v * size)

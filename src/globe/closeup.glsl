@@ -4,6 +4,7 @@
 // picture: devices only promise sixteen for the whole shader.
 uniform sampler2D nightMap;
 uniform sampler2D rockMap;
+uniform float crags;
 varying vec2 vFine;
 varying vec3 vRay;
 

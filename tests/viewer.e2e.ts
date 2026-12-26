@@ -225,6 +225,17 @@ test("guided visits, horizon and terrain remain usable when the online elevation
   await expect(page).not.toHaveURL(/#viaje\/pirineos$/)
 })
 
+test("a summit link defers orbital images until the camera returns to the globe", async ({ page }) => {
+  const requested: string[] = []
+  page.on("request", (r) => requested.push(new URL(r.url()).pathname))
+  await start(page, "#viaje/everest")
+  await expect.poll(() => requested.some((p) => p.startsWith("/earth/guides/dem-"))).toBe(true)
+  const global = ["/earth/globe.webp", "/earth/night.webp", "/earth/clouds.webp"]
+  expect(requested.filter((p) => global.includes(p))).toEqual([])
+  await button(page, "Volver al globo").click()
+  await expect.poll(() => requested.filter((p) => global.includes(p)).sort()).toEqual(global.sort())
+})
+
 test("the optional tour keeps the planet unlabelled and yields to manual controls", async ({ page }) => {
   await page.clock.install()
   await start(page, "#viaje/everest")

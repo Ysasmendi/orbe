@@ -2,7 +2,9 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { skirtEdges, tileId } from "../src/globe/quadtree.ts"
 import type { Pixels } from "../src/globe/tiles.ts"
-import { terrainElevation, terrainPixels } from "../src/globe/terrain.ts"
+import { terrainElevation, terrainPixels, updateTerrainEdges } from "../src/globe/terrain.ts"
+import { preparePixels } from "../src/globe/preparePixels.ts"
+import { coverWeights } from "../src/globe/cover.ts"
 
 const size = 6
 const tile = (height: (x: number, y: number) => number): Pixels => {
@@ -43,6 +45,26 @@ test("adjoining DEM tiles have identical height and slope pairs across all four 
   const [hi, lo, dx, dy] = northWest(size, size)
   assert.equal(hi * 256 + lo - 32768, 8704)
   assert.ok(dx > dy && dy > 128)
+})
+
+test("updating the same packed buffer survives every arrival and eviction of its eight neighbours", () => {
+  const neighbours = near(0, 0)
+  const centre = neighbours[4]
+  const source = centre.rgba.slice()
+  const zoom = 17,
+    row = 2 ** 16
+  const pixels = preparePixels(centre, { row, zoom }).packed!
+  for (let mask = 255; mask >= 0; mask--) {
+    const around = neighbours.map((tile, i) =>
+      i === 4 || mask & (1 << (i < 4 ? i : i - 1)) ? tile : undefined,
+    )
+    updateTerrainEdges(pixels, centre, row, zoom, around)
+    assert.deepEqual(pixels, terrainPixels(centre, row, zoom, around))
+  }
+  assert.deepEqual(centre.rgba, source)
+  const land = { w: 1, h: 1, rgba: new Uint8ClampedArray([0, 100, 200, 255]) }
+  assert.deepEqual(preparePixels(land, "cover").packed, coverWeights(land))
+  assert.deepEqual([...land.rgba], [0, 100, 200, 255])
 })
 
 test("elevation interpolates decoded metres across the byte boundary, even at a junction of four tiles", () => {

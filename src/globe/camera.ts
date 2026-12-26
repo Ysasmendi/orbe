@@ -321,6 +321,7 @@ export class CameraRig {
   private tiltLock = false
   private turn = 0
   private pitch = 0
+  private lastControl = -Infinity
   private held?: { step: (seconds: number) => void; last: number }
   private destinationHeight = 0
 
@@ -484,6 +485,7 @@ export class CameraRig {
 
   zoomBy(factor: number, anchor?: Pixel) {
     if (this.flying || this.velocity.lon || this.velocity.lat) this.cancel()
+    this.lastControl = performance.now()
     this.anchored = anchor
     this.zoomTarget = clamp(this.zoomTarget * factor, MIN_RANGE, this.far)
   }
@@ -507,6 +509,7 @@ export class CameraRig {
   // continuous across north and lets a held button and zoom work together.
   turnBy(turn: number, pitch: number) {
     if (this.flying || this.velocity.lon || this.velocity.lat) this.cancel()
+    this.lastControl = performance.now()
     this.turn += turn
     if (pitch) {
       this.tiltLock = true
@@ -575,16 +578,34 @@ export class CameraRig {
     this.zoomTarget = this.pose.range
   }
 
-  setTerrainElevation(km: number) {
-    this.destinationHeight = km * this.projection.verticalScale * (1 - smooth(1200, 8500, this.pose.range))
+  // Start loading as soon as the view is predictable. Easing the height
+  // or moving a sheet must not suspend the queue with every new DEM.
+  readyForTiles(now: number) {
+    if (this.flying || this.reducedMotion) return true
+    if (
+      this.held ||
+      this.velocity.lon ||
+      this.velocity.lat ||
+      (this.autoSpin && !this.sheet && this.pose.range > 2000)
+    )
+      return false
+    if (!this.turn && !this.pitch && this.pose.range === this.zoomTarget) return true
+    return (
+      now - this.lastControl > 90 &&
+      Math.abs(Math.log(this.zoomTarget / this.pose.range)) < 0.06 &&
+      Math.abs(this.turn) + Math.abs(this.pitch) < 1
+    )
   }
 
-  tick(now: number, dt: number) {
-    let dirty = false
-    const pose = this.pose,
-      f = this.flying
-    const easing = this.reducedMotion ? 1 : 1 - Math.exp(-dt / 110)
-    const adjust = (a: number, b: number) => (Math.abs(a - b) < 0.08 ? b : mix(a, b, easing))
+  private targetHeight(km: number, range: number) {
+    return km * reliefScale(range, this.projection.prominence) * (1 - smooth(1200, 8500, range))
+  }
+
+  setTerrainElevation(km: number) {
+    this.destinationHeight = this.targetHeight(km, this.pose.range)
+  }
+
+  private framing() {
     const slim = this.bottomSheet
     const area = this.sheet ? this.readingArea : undefined
     const dx = area ? area.x - this.width / 2 : this.sheet && !slim ? (this.sideInset - 50) / 2 : 0
@@ -595,6 +616,24 @@ export class CameraRig {
           ? 26 - Math.min(this.height * 0.22, 210)
           : -33
         : 0
+    return { dx, dy }
+  }
+
+  destination(pose: Pose, km: number) {
+    const view = new Projection()
+    view.prominence = this.projection.prominence
+    const { dx, dy } = this.framing()
+    view.update(pose, this.width, this.height, dx, dy, this.targetHeight(km, pose.range))
+    return view
+  }
+
+  tick(now: number, dt: number) {
+    let dirty = false
+    const pose = this.pose,
+      f = this.flying
+    const easing = this.reducedMotion ? 1 : 1 - Math.exp(-dt / 110)
+    const adjust = (a: number, b: number) => (Math.abs(a - b) < 0.08 ? b : mix(a, b, easing))
+    const { dx, dy } = this.framing()
     if (this.offset.x !== dx || this.offset.y !== dy) {
       this.offset = { x: adjust(this.offset.x, dx), y: adjust(this.offset.y, dy) }
       dirty = true
