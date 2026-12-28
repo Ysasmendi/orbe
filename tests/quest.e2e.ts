@@ -135,6 +135,32 @@ test("a finished expedition becomes a challenge that a friend can play on a phon
   expect(log.medals).toHaveProperty("duelo")
 })
 
+test("the mobile tools leave the expedition map and its links in place", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await prepare(page, [], { "ESP-PRT": { best: 910, tries: 1, seen: 20811 } })
+  await start(page, "#expedicion/atlas")
+  await expect(page.getByRole("complementary", { name: "Tu atlas" })).toBeVisible()
+  await button(page, "Mostrar herramientas").click()
+  await expect(button(page, "Ocultar herramientas")).toBeVisible()
+  // A repeated replaceState can restore the old address after a click,
+  // even though the border is already on screen.
+  const writes = await page.evaluateHandle(() => {
+    const replace = history.replaceState.bind(history)
+    const seen: string[] = []
+    history.replaceState = (...args) => {
+      replace(...args)
+      seen.push(location.hash)
+    }
+    return seen
+  })
+  await button(page, "Ocultar herramientas").click()
+  await expect(button(page, "Mostrar herramientas")).toBeVisible()
+  expect(await writes.jsonValue()).not.toContain("#expedicion/atlas")
+  await button(page, "España · Portugal").click()
+  await expect(page.getByRole("article", { name: "Ficha del atlas" })).toContainText("Portugal")
+  await expect(page).toHaveURL(/#frontera\/ESP-PRT$/)
+})
+
 test("the atlas opens what was recovered, and a copy brings it back", async ({ page }, info) => {
   await prepare(page, [], { "ESP-PRT": { best: 910, tries: 1, seen: 20811 } })
   await start(page, "#expedicion/atlas")

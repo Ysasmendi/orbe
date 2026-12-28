@@ -454,9 +454,12 @@ export default function App() {
     toastTimer.current = setTimeout(() => setToast(""), 2600)
   }
 
-  function setHash(hash: string) {
+  // The expedition enters its atlas in an effect that depends on this
+  // callback. A new identity on every frame can reset the camera and
+  // overwrite the border link just as the visitor leaves the atlas.
+  const setHash = useCallback((hash: string) => {
     steps.current?.replace(location.pathname + location.search + hash)
-  }
+  }, [])
 
   function changeHash(destination?: Destination) {
     setHash(destination ? linkOf(destination) : "")
