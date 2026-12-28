@@ -6,6 +6,7 @@ import {
   Bookmark,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   CircleHelp,
   Compass,
   Crosshair,
@@ -32,8 +33,9 @@ import {
 } from "../atlas"
 import { same, t } from "../i18n"
 import { landformName } from "../names"
-import type { Atlas, Border, Category, Country, Segment } from "../atlas"
+import type { Atlas, Border, Category, Country, Segment, Selection } from "../atlas"
 import type { Destination } from "../explore"
+import type { Discovery } from "../layers"
 import { chapters, byChapter, linkOf, surroundings } from "../explore"
 import { coordinate } from "../geo"
 import { Close, Coloring, IconButton, Stroke } from "./common"
@@ -426,6 +428,79 @@ function ChapterInfo({ id, atlas, go, tour, setTour }: { id: string; atlas: Atla
         </button>
       </div>
     </>
+  )
+}
+
+const stretchName = {
+  water: t("Río o lago", "River or lake"),
+  ridge: t("Montaña", "Mountain"),
+  straight: t("Tramo geométrico", "Geometric stretch"),
+  colonial: origins.colonial,
+  history: origins.history,
+  pact: origins.pact,
+  conflict: origins.conflict,
+}
+
+function placeLabel(place: Selection | Discovery, atlas: Atlas) {
+  if ("group" in place)
+    return { title: place.title, subtitle: [place.region, place.badge].filter(Boolean).join(" · ") }
+  if (place.kind === "country") {
+    const country = atlas.countries[place.id]
+    return { title: country.name, subtitle: country.region }
+  }
+  const border = atlas.borders[place.id]
+  const section = place.section === undefined ? undefined : border.sections[place.section]
+  return {
+    title: border.title,
+    type: section?.type ?? border.origin,
+    subtitle: section
+      ? stretchName[section.type] + " · " + approximateLength(section.km)
+      : origins[border.origin],
+  }
+}
+
+/** A tap on the globe identifies the place first. The same swipe or button
+ * as on a folded campaign opens the full article, without a second flight. */
+export function PlacePreview({
+  place,
+  atlas,
+  expand,
+  close,
+}: {
+  place: Selection | Discovery
+  atlas: Atlas
+  expand: () => void
+  close: () => void
+}) {
+  const { title, subtitle, type } = placeLabel(place, atlas)
+  return (
+    <article
+      className="details place-preview glass"
+      data-window
+      data-folded
+      data-snap="peek"
+      aria-label={t("Lugar seleccionado", "Selected place")}
+    >
+      <div className="sheet-actions">
+        <button
+          className="open-place"
+          data-unfold
+          aria-label={t("Abrir ficha de ", "Open panel for ") + title}
+          aria-description={subtitle}
+          onClick={expand}
+        >
+          <span>
+            <strong>{title}</strong>
+            <small>
+              {type && <Stroke type={type} small />}
+              {subtitle}
+            </small>
+          </span>
+          <ChevronUp size={19} />
+        </button>
+        <Close onClick={close} label={t("Cerrar ficha", "Close panel")} />
+      </div>
+    </article>
   )
 }
 

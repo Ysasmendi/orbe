@@ -14,6 +14,17 @@ const FIXED = "input, select, textarea, canvas, [data-still]"
 const upright = matchMedia("(max-width: 729px) and (min-height: 501px) and (pointer: coarse)")
 const calm = matchMedia("(prefers-reduced-motion: reduce)")
 
+// Keep the same tools when a phone is turned on its side. A short desktop
+// window with a mouse still has space for its usual controls.
+const phone = matchMedia(
+  "(max-width: 729px), (pointer: coarse) and (orientation: landscape) and (max-height: 500px)",
+)
+export const phoneLayout = () => phone.matches
+export function watchPhone(change: () => void) {
+  phone.addEventListener("change", change)
+  return () => phone.removeEventListener("change", change)
+}
+
 /** Where a panel comes to rest. `speed` is in pixels per millisecond,
  * positive when the panel grows. */
 export function restingSnap(

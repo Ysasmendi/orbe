@@ -19,7 +19,9 @@ import {
   Compass,
   CircleHelp,
   Eye,
+  EyeOff,
   Maximize,
+  Menu,
   Minimize,
   SlidersHorizontal,
   X,
@@ -77,12 +79,12 @@ import { NavControls } from "./ui/CameraControls"
 import { SearchBox } from "./ui/Search"
 import { Catalog, tabs } from "./ui/Explore"
 import type { CatalogStart, Tab } from "./ui/Explore"
-import { Details } from "./ui/Details"
+import { Details, PlacePreview } from "./ui/Details"
 import { Announcer } from "./ui/Announcer"
 import { Steps } from "./steps"
 import { later } from "./ui/later"
 import { useOffline } from "./offline/store"
-import { keepAwake, moveWithThumb } from "./touch"
+import { keepAwake, moveWithThumb, phoneLayout, watchPhone } from "./touch"
 import { FirstVisit } from "./ui/FirstVisit"
 import { Music } from "./ui/Music"
 import { atRest } from "./score"
@@ -201,6 +203,10 @@ export default function App() {
   const [catalog, setCatalog] = useState<CatalogStart>({ tab: "indice" })
   const [hover, setHover] = useState<Hover>()
   const [target, setTarget] = useState<Destination>()
+  const [picked, setPicked] = useState<Selection | Discovery>()
+  const phone = useSyncExternalStore(watchPhone, phoneLayout)
+  const [tools, setTools] = useState(() => readStored<unknown>("phoneTools", false) === true)
+  const compact = phone && !tools
   const [trail, setTrail] = useState<
     (Destination | { flight: string } | { world: string } | { film: string })[]
   >([])
@@ -222,9 +228,9 @@ export default function App() {
     setLayers((prev) => ({ ...prev, cycle: v }))
   }
   const [spin, setSpin] = useState(false)
-  // The first minute hides every control and shows the lines step by step.
+  // On phones the first minute is opt-in, through Explore, Help or #bienvenida.
   const [welcome, setWelcome] = useState<{ lines: boolean; pair?: string } | undefined>(() =>
-    location.hash || readStored("visited", false) ? undefined : { lines: true },
+    phone || location.hash || readStored("visited", false) ? undefined : { lines: true },
   )
   const welcomePick = useRef<((s?: Selection) => void) | undefined>(undefined)
   const [tour, setTour] = useState(false)
@@ -291,6 +297,9 @@ export default function App() {
   const [plate, setPlate] = useState<PlateSpot>()
   const [from, setFrom] = useState<{ link: string; mark: Mark }>()
   const sheet = (!!target || !!discovery) && !epoch && !expedition
+  // Only a direct tap asks for a preview. Search results, shared links and
+  // the back button still open the article, even for the very same place.
+  const preview = phone && sheet && picked === (discovery ?? target) ? picked : undefined
   const onDiscover = useRef<(item: Discovery) => void>(() => {})
   const close = () => setPanel(undefined)
   const interrupt = () => {
@@ -395,7 +404,7 @@ export default function App() {
             : tracer || lab || veil || film || quest || age
               ? { ...layers, clouds: false }
               : layers,
-      (sheet ||
+      ((sheet && !preview) ||
         !!scene ||
         !!tracer ||
         !!lab ||
@@ -421,6 +430,7 @@ export default function App() {
     hidden,
     panoramic,
     sheet,
+    preview,
     overlay,
     epoch,
     expedition,
@@ -1305,6 +1315,7 @@ export default function App() {
     world.exitTime()
     world.switchLayer(item.group, true)
     world.select(item)
+    setPicked(undefined)
     setTarget(undefined)
     setTrail([])
     setHash(planetLink(item))
@@ -1479,6 +1490,7 @@ export default function App() {
     close()
     setShown(types)
     if (next.kind === "country" || next.kind === "border") setEnabled(true)
+    setPicked(undefined)
     setTarget(next)
     changeHash(next)
     focus(next, automatic)
@@ -1597,13 +1609,17 @@ export default function App() {
   }
 
   onDiscover.current = (item) => {
-    if (!hidden && !panel) find(item)
+    if (hidden || panel) return
+    find(item)
+    if (compact) setPicked(item)
   }
   onPick.current = (s) => {
     if (welcome) return welcomePick.current?.(s)
     if (hidden || panel || tracer || studio || !atlas) return
-    if (s) visit(s)
-    else if (!epoch && !film) dismiss()
+    if (s) {
+      visit(s)
+      if (compact) setPicked(s)
+    } else if (!epoch && !film) dismiss()
   }
 
   const launched = useRef(false)
@@ -1913,6 +1929,11 @@ export default function App() {
     setDisplay(hidden ? "visible" : "hidden")
     setHover(undefined)
   }
+  function toggleTools() {
+    close()
+    setTools(!tools)
+    store("phoneTools", !tools)
+  }
   useEffect(() => {
     if (!cycle || panoramic) return
     let last = performance.now()
@@ -2124,6 +2145,8 @@ export default function App() {
       ref={room}
       className={
         "app" +
+        (phone ? " phone" : "") +
+        (compact ? " compact" : "") +
         (sheet || traced ? " has-detail" : "") +
         (tracer ? " trace-mode" : "") +
         (lab || veil || mosaic || march ? " realm-mode" : "") +
@@ -2203,13 +2226,13 @@ export default function App() {
               <small>{t("Atlas de fronteras", "An atlas of borders")}</small>
             </span>
           </button>
-          <SearchBox
-            {...{ atlas, close, launch }}
-            activate={() => setPanel("search")}
-            relief={hardware}
-            open={panel === "search"}
-          />
           <div className="top-controls" data-window>
+            <SearchBox
+              {...{ atlas, close, launch }}
+              activate={() => setPanel("search")}
+              relief={hardware}
+              open={panel === "search"}
+            />
             <Music
               open={panel === "music"}
               togglePanel={() => open("music")}
@@ -2272,6 +2295,30 @@ export default function App() {
             >
               <CircleHelp size={18} />
             </IconButton>
+            {phone && (
+              <>
+                <IconButton
+                  label={t("Solo mapa", "Map only")}
+                  className="round map-only"
+                  tip="none"
+                  aria-keyshortcuts="H"
+                  onClick={hide}
+                >
+                  <EyeOff />
+                </IconButton>
+                <IconButton
+                  label={
+                    tools ? t("Ocultar herramientas", "Hide tools") : t("Mostrar herramientas", "Show tools")
+                  }
+                  className="round phone-menu"
+                  tip="none"
+                  aria-expanded={tools}
+                  onClick={toggleTools}
+                >
+                  {tools ? <X /> : <Menu />}
+                </IconButton>
+              </>
+            )}
           </div>
         </header>
         {panel === "settings" && (
@@ -2616,6 +2663,8 @@ export default function App() {
               />
             )}
           </div>
+        ) : atlas && preview ? (
+          <PlacePreview atlas={atlas} place={preview} expand={() => setPicked(undefined)} close={dismiss} />
         ) : discovery ? (
           <Finding
             key={discovery.id}

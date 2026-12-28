@@ -18,6 +18,7 @@ import {
   Layers,
   LayoutGrid,
   Maximize,
+  Menu,
   MousePointer2,
   Move3d,
   Radar,
@@ -34,6 +35,14 @@ const gestures = [
     body: t(
       "Arrastra el globo para desplazarte. Usa la rueda, un doble clic o un doble toque para acercarte a un punto. Los botones + y − acercan y alejan la vista.",
       "Drag the globe to move around. Scroll, double-click or double-tap to close in on a point. The + and − buttons zoom in and out.",
+    ),
+  },
+  {
+    icon: Menu,
+    title: t("Herramientas en el móvil", "Tools on your phone"),
+    body: t(
+      "Toca las tres rayas para mostrar la brújula, el zoom, las capas y los ajustes. La cruz del menú vuelve a la vista compacta. Orbe recuerda tu elección. Para dejar solo el mapa, toca el ojo tachado. Toca el ojo de nuevo para volver.",
+      "Tap the three lines to show the compass, zoom, layers and settings. Close the menu to return to the compact view. Orbe remembers your choice. Tap the crossed-out eye for just the map, then the eye to return.",
     ),
   },
   {
@@ -64,8 +73,8 @@ const gestures = [
     icon: MousePointer2,
     title: t("Leer una frontera", "Read a border"),
     body: t(
-      "Pulsa una línea para abrir su ficha o un país para ver sus vecinos. En la ficha del país, pulsa un color para filtrar los límites y la lista de vecinos a la vez.",
-      "Select a line to learn about it, or a country to see its neighbours. In a country’s panel, select a colour to filter both its borders and its list of neighbours.",
+      "Pulsa una línea o un país. En la vista compacta, toca el nombre para abrir la ficha. En la ficha del país, pulsa un color para filtrar los límites y la lista de vecinos a la vez.",
+      "Select a line or a country. In compact view, tap the name to open the panel. In a country’s panel, select a colour to filter both its borders and its list of neighbours.",
     ),
   },
   {

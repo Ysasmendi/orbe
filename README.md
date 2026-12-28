@@ -8,7 +8,11 @@ Un globo topográfico en 3D para explorar por qué una frontera sigue un río, s
 
 ## Por dónde empezar
 
-La primera vez, Orbe enseña a leer el mapa en un minuto. Tocas una frontera de verdad y descubres qué la puso ahí. Puedes repetirlo en [El mapa en un minuto](https://orbe.jaimedelatorre.com/#bienvenida) o desde **Ayuda**.
+En el móvil entras directamente al globo. Toca un país, una frontera o un símbolo del mapa para ver su nombre. Toca el nombre para abrir la ficha. La lupa busca lugares y **Explorar** abre el índice.
+
+El botón **☰** muestra la brújula, el zoom, la leyenda, las capas y los ajustes. Pulsa **×** en la misma esquina para volver a la vista compacta. Orbe recuerda tu elección en ese navegador. El ojo tachado deja solo el mapa y el ojo recupera la vista anterior.
+
+En el ordenador, Orbe enseña a leer el mapa en la primera visita. También puedes abrir [El mapa en un minuto](https://orbe.jaimedelatorre.com/#bienvenida) desde **Explorar** o **Ayuda** en cualquier dispositivo.
 
 Todo lo que se puede hacer está en [**Explorar**](https://orbe.jaimedelatorre.com/#explorar), en seis apartados: mirar, viajar, entender, imaginar, jugar y escuchar. Se abre con el botón de abajo o con `E`. Cada día propone algo distinto.
 

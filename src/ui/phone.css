@@ -1,0 +1,300 @@
+/* The phone layout follows the viewport, including landscape. The header
+   keeps a single row of touch targets in both views. */
+.phone {
+  --phone-left: max(var(--margin), env(safe-area-inset-left));
+  --phone-right: max(var(--margin), env(safe-area-inset-right));
+}
+.phone .interface > header {
+  left: var(--phone-left);
+  right: var(--phone-right);
+  height: 44px;
+}
+.phone .brand {
+  min-height: 44px;
+  min-width: 44px;
+  gap: 7px;
+}
+.phone .brand img {
+  width: 36px;
+  height: 36px;
+}
+.phone .brand strong {
+  font-size: var(--text-title);
+}
+.phone .brand small {
+  display: none;
+}
+.phone .top-controls {
+  --round: 44px;
+  gap: 0;
+  background: #0c1421ae;
+  border-radius: var(--corner-pill);
+  box-shadow: inset 0 0 0 1px #dce7ff24;
+}
+.phone .top-controls :is(.round, .music-button) {
+  --size: 18px;
+  width: var(--round);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.phone .top-controls .music-control {
+  position: static;
+}
+.phone .top-controls .music-pop {
+  right: 0;
+  top: 54px;
+  max-width: 100%;
+}
+.phone .top-controls .music-label,
+.phone .footer-links {
+  display: none;
+}
+.phone .top-controls .phone-menu {
+  --size: 21px;
+  color: var(--gold);
+}
+.phone .map-only {
+  color: #ccd6e3;
+}
+.phone .reveal {
+  top: var(--top);
+  bottom: auto;
+  right: var(--phone-right);
+  width: 44px;
+  height: 44px;
+  opacity: 0.65;
+}
+.phone .reveal:is(:focus-visible, :active) {
+  opacity: 1;
+}
+@media (max-width: 540px) {
+  .phone:not(.compact) .brand span {
+    display: none;
+  }
+}
+@media (max-width: 389px) {
+  .phone:not(.compact) .top-controls {
+    --round: 40px;
+  }
+}
+@media (max-width: 449px) {
+  .phone .top-controls .saved-btn {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  /* The language switch is also available in Map settings. */
+  .phone .top-controls:has(.settings-btn) .language-link {
+    display: none;
+  }
+  .phone:not(.compact, .has-detail, .searching, .quest-mode) .top-controls:not(:has(.index-btn)) .phone-help {
+    display: inline-flex !important;
+  }
+}
+
+/* Keep the real input under the magnifier so the first tap also opens the
+   software keyboard. The open field always has a full row of its own. */
+.phone .search-wrapper:not(.expanded) {
+  position: relative;
+  inset: auto;
+  transform: none;
+  width: var(--round);
+  transition: none;
+}
+.phone .search-wrapper:not(.expanded) .search {
+  width: var(--round);
+  height: 44px;
+  justify-content: center;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--cream);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.phone .search-wrapper:not(.expanded) input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.compact.has-detail:not(.trace-mode) .search-wrapper {
+  display: block;
+}
+.phone .search kbd,
+.compact .top-controls > :not(.index-btn, .phone-menu, .map-only, .search-wrapper, .music-control),
+.compact .music-control:not(:has(.music-pop)),
+.compact
+  :is(.layer-dock, .nav-tools, .location, .shuffle, .split, .mobile-layers, .legend:not(.mobile-open)) {
+  display: none !important;
+}
+.phone.searching .brand,
+.phone.searching .top-controls > :not(.search-wrapper) {
+  display: none !important;
+}
+.phone.searching .search-wrapper {
+  display: block;
+  width: min(100%, 520px);
+  top: 0;
+  transition: none;
+}
+.phone.searching .search {
+  height: 44px;
+}
+.phone.searching .search input {
+  font-size: var(--text-lead);
+}
+.phone.searching .clear-search {
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+}
+.phone.searching .result-list {
+  max-height: calc(100dvh - var(--top) - var(--bottom) - 114px);
+}
+.phone.searching :is(.details, .nav-tools, .layer-dock, footer) {
+  visibility: hidden;
+}
+.phone.searching .search-wrapper.expanded {
+  visibility: visible;
+}
+@media (max-width: 729px) and (min-height: 501px) {
+  .phone .layer-dock {
+    top: calc(var(--top) + 56px);
+    height: 42px;
+  }
+  .phone .world-panel {
+    top: calc(var(--top) + 106px);
+    max-height: calc(100dvh - var(--top) - var(--bottom) - 109px);
+  }
+}
+
+.compact .explore-control {
+  bottom: 0;
+  height: 46px;
+  border-color: #efca915c;
+  box-shadow: 0 3px 14px #0003;
+  background: #101927bf;
+}
+.compact .explore {
+  border-radius: inherit;
+  padding-inline: 17px 19px;
+  gap: 9px;
+  font-size: var(--text-body);
+}
+.compact .explore svg {
+  width: 19px;
+  height: 19px;
+}
+.compact .interface > header,
+.compact .explore-control {
+  transition: opacity var(--calm) var(--ease);
+}
+.compact .globe.dragging ~ .interface > header,
+.compact .globe.dragging ~ .interface .explore-control {
+  opacity: 0.3;
+}
+.compact .interface::before {
+  background: linear-gradient(#02091878, transparent 90px);
+}
+
+/* Touching a place gives it a name without covering the map with the article. */
+.app.phone .details.place-preview {
+  width: min(360px, 100% - 32px);
+  max-height: none;
+  top: auto;
+  bottom: var(--bottom);
+  margin: 0 auto;
+  left: env(safe-area-inset-left);
+  right: env(safe-area-inset-right);
+  border-radius: var(--corner-l);
+  --glass: #0b131fd9;
+}
+.place-preview .sheet-actions {
+  border: 0;
+  padding: 7px 7px 7px 17px;
+}
+.place-preview .open-place {
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
+  min-height: 48px;
+  padding-block: 4px;
+  text-align: left;
+}
+.open-place span {
+  flex: 1;
+  min-width: 0;
+}
+.open-place strong,
+.open-place small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.open-place strong {
+  font: 500 20px/1.2 var(--serif);
+  color: var(--cream);
+}
+.open-place small {
+  margin-top: 2px;
+  font-size: var(--text-small);
+  color: #c1ccdc;
+}
+.open-place .sample {
+  margin-right: 7px;
+  vertical-align: middle;
+}
+.open-place svg {
+  margin-right: 8px;
+  color: var(--gold);
+}
+.place-preview .sheet-actions .bare {
+  width: 44px;
+  height: 44px;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .phone {
+    --bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  .phone .nav-tools {
+    right: var(--phone-right);
+  }
+  .phone :is(.layer-dock, .legend, .world-panel, .mobile-layers),
+  .phone.has-detail .details {
+    left: var(--phone-left);
+  }
+  .phone .settings {
+    right: var(--phone-right);
+  }
+  .phone .mobile-layers {
+    bottom: var(--bottom);
+  }
+  .phone .explore-control {
+    left: calc(var(--phone-left) - var(--margin) + 60px);
+    transform: none;
+  }
+  .compact .explore-control {
+    left: calc(var(--phone-left) - var(--margin));
+  }
+  .phone:not(.compact, .searching) .top-controls .phone-help {
+    display: inline-flex !important;
+  }
+  .app.phone .details.place-preview {
+    left: var(--phone-left);
+    right: auto;
+    width: min(300px, 46vw);
+  }
+}
+@media (orientation: landscape) and (max-width: 600px) {
+  .phone .top-controls .saved-btn {
+    display: none;
+  }
+}

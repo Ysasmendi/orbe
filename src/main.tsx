@@ -14,6 +14,7 @@ import "./ui/discover.css"
 import "./ui/pilot.css"
 import "./ui/first.css"
 import "./ui/touch.css"
+import "./ui/phone.css"
 import { paletteVariables } from "./palette"
 
 for (const [name, color] of Object.entries(paletteVariables))

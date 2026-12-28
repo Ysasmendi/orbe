@@ -419,6 +419,7 @@ test("compact screens, legend and chapters without WebGL", async ({ page }) => {
   })
   await page.setViewportSize({ width: 320, height: 568 })
   await start(page, "", "2d")
+  await button(page, "Mostrar herramientas").click()
   await button(page, "Leyenda de fronteras").click()
   await expect(page.getByRole("complementary", { name: "Leyenda" })).toBeVisible()
   await button(page, "Cerrar leyenda").click()
@@ -455,6 +456,7 @@ test.describe("interactive 3D flight", () => {
     await button(page, "Explorar").tap()
     await page.getByText("Los Pirineos", { exact: true }).tap()
     await expect(details(page)).toContainText("Los Pirineos")
+    await button(page, "Mostrar herramientas").tap()
     await expect(button(page, "Ver el horizonte")).toBeVisible()
     await expect(button(page, "Vista cenital")).toBeVisible()
     await button(page, "Ver el horizonte").tap()
@@ -617,6 +619,7 @@ test("narrow sheets leave room for every camera control at desktop and phone siz
     [320, 568],
   ]) {
     await page.setViewportSize({ width, height })
+    if (width === 667) await button(page, "Mostrar herramientas").click()
     const sheet = details(page)
     await expect(sheet).toBeInViewport()
     const box = (await sheet.boundingBox())!
@@ -702,6 +705,7 @@ test.describe("touchscreen camera gestures", () => {
       [145, 380, 245, 420],
     ])
     await expect(angles).toHaveText(["338°", "13°"])
+    await button(page, "Mostrar herramientas").tap()
     await button(page, "Orientar al norte").tap()
     await expect(angles).toHaveText(["0°", "13°"])
     await button(page, "Girar a la izquierda").tap()
@@ -820,6 +824,7 @@ test.describe("relief on mobile", () => {
     await start(page, "#relieve/europa")
     await expect(button(page, "Mostrar controles")).toBeVisible({ timeout: 30000 })
     await button(page, "Mostrar controles").tap()
+    await button(page, "Mostrar herramientas").tap()
     await button(page, "Ajustes del mapa").tap()
     await button(page, "Intenso").tap()
     await expect(button(page, "Intenso")).toHaveAttribute("aria-pressed", "true")
